@@ -220,3 +220,9 @@ Nunca se guarda el tipo de discapacidad ni ningún dato de salud. Se pide consen
 | Nueva estancia | Habitación en espejo; el perfil se adapta y solo pregunta una cosa | — |
 
 Se explican pero no se construyen: el escaneo con LiDAR, NaviLens real y el barrido que lee varios códigos a la vez.
+
+## Diagrama de casos de uso
+
+&#91;embedded content: casos de uso · 4 actores, 22 casos\]
+
+Cerrar la habitación y sustituir un objeto incluyen siempre un aviso al huésped: es el vínculo entre los dos lados. Seguir el recorrido guiado es una extensión opcional del check-in, y cerrar la habitación no es posible sin confirmar lo imprescindible.

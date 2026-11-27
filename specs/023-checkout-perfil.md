@@ -1,0 +1,68 @@
+---
+id: SPEC-023
+titulo: "Check-out: guardar o borrar el perfil, y volver con él"
+estado: libre
+owner: —
+prioridad: P1
+area: web-huesped
+estimacion: 3.5h
+depende_de: [SPEC-005, SPEC-013]
+integra_con: [SPEC-014, SPEC-019]
+casos_de_uso: [CU-20, CU-49, CU-51, CU-52]
+---
+
+# SPEC-023 · Check-out: guardar o borrar el perfil, y volver con él
+
+## Para qué
+
+Es el tercer punto que las bases piden enseñar: cómo se conservan y se recuperan las preferencias para una futura estancia, si el huésped lo autoriza. Al irse, Lucía decide: guardar o borrar. Por defecto se borra. Si lo guarda, se guarda lo último que dejó en la habitación, y recibe un código para cargarlo la próxima vez.
+
+Aunque sea P1, conviene hacerla: sin ella, este punto de las bases solo se puede contar.
+
+Incluye la parte de API.
+
+## Alcance
+
+**Entra**
+
+- API: `POST /estancias/{id}/checkout` y `POST /estancias/{id}/perfil/cargar`.
+- `/huesped/checkout`:
+  - Explica qué pasa con sus datos.
+  - Dos opciones: «Borrar todo» (la marcada por defecto) y «Guardar mi perfil para la próxima vez».
+  - Si guarda, enseña y lee el código de perfil.
+- En `/huesped/vincular`, después de vincular una estancia nueva: «¿Tienes un código de perfil?».
+- La estancia `est-vuelta` de la semilla (código `214002`) sirve para enseñarlo.
+
+**No entra**
+
+- Adaptar el perfil a una habitación distinta o en espejo (SPEC-024): aquí la habitación nueva es del mismo tipo.
+- «¿Te dejas algo?» (CU-50).
+- Exportar el perfil a un archivo.
+
+## Criterios de aceptación
+
+1. **Borrar.** Con «Borrar todo», la respuesta trae `codigo_perfil: null` y no queda ningún perfil guardado.
+2. **Guardar.** Con «Guardar», la respuesta trae un código de perfil. La pantalla lo enseña en grande y lo lee cifra a cifra.
+3. **Se guarda lo que dejó.** El perfil guardado tiene cada objeto donde lo vio la última captura de entrada, no donde decía el perfil de casa.
+4. **El hotel borra su copia.** Tras el check-out, la estancia está `finalizada`, y sus objetos personales y sus avisos ya no existen.
+5. **El código caduca.** Vincular de nuevo con `214001` da 410, y la app dice «Esta estancia ha terminado».
+6. **Por defecto, borrar.** Al abrir la pantalla, la opción marcada es «Borrar todo».
+7. **Volver.** Tras vincular con `214002` y cargar el código de perfil, el estado enseña los objetos del perfil en su sitio, «sin confirmar».
+8. **Código incorrecto.** Un código de perfil que no existe da 404 y la app lo dice sin perder la vinculación.
+9. **Sin datos de más.** El perfil guardado solo contiene clase, origen, nivel, noche, zona y posición.
+10. **Sin ver la pantalla.** El check-out y la carga se completan con VoiceOver y con TalkBack.
+
+## Contrato
+
+Implementa `POST /estancias/{id}/checkout` y `POST /estancias/{id}/perfil/cargar` del [contrato, §6](CONTRATO.md#perfil-y-check-out--p1-y-p2).
+
+## Notas
+
+- El código de perfil es del huésped y vale para cualquier hotel: se guarda aparte de las estancias.
+- Formato sugerido: `MS-` y seis caracteres sin los que se confunden al oído o a la vista (0 y O, 1 e I).
+- Para leerlo cifra a cifra, sepáralo con espacios o comas en el texto que se anuncia.
+- No depende de SPEC-019: funciona con el perfil de la semilla y con lo que vean las capturas.
+
+## Plan y tareas
+
+- [ ] …

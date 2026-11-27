@@ -1,0 +1,66 @@
+{
+  "habitaciones": [
+    {
+      "id": "214",
+      "nombre": "Habitación 214",
+      "planta": "segunda planta",
+      "tipo": "doble-estandar",
+      "descripcion_audio": "Al entrar, el baño queda a tu derecha. La cama está al fondo, con una mesilla a cada lado. El escritorio está a la izquierda, frente a la cama.",
+      "zonas": [
+        { "id": "mesilla-derecha", "nombre": "mesilla derecha", "articulo": "la", "area": "dormitorio" },
+        { "id": "mesilla-izquierda", "nombre": "mesilla izquierda", "articulo": "la", "area": "dormitorio" },
+        { "id": "escritorio", "nombre": "escritorio", "articulo": "el", "area": "dormitorio" },
+        { "id": "lavabo", "nombre": "lavabo", "articulo": "el", "area": "bano" }
+      ],
+      "pasos": [
+        { "id": "entrada-cama", "nombre": "de la entrada a la cama" },
+        { "id": "cama-bano", "nombre": "de la cama al baño" }
+      ],
+      "riesgos": [
+        { "id": "escalon-ducha", "area": "bano", "frase": "Atención: la ducha tiene un escalón de 12 centímetros a la entrada." },
+        { "id": "puerta-bano", "area": "bano", "frase": "La puerta del baño abre hacia dentro." }
+      ],
+      "recorrido": [
+        { "orden": 1, "texto": "Entra y da dos pasos. A tu derecha, la puerta del baño; abre hacia dentro.", "zona_id": null, "riesgo_id": "puerta-bano" },
+        { "orden": 2, "texto": "Sigue recto unos tres metros hasta el pie de la cama. El camino está despejado.", "zona_id": null, "riesgo_id": null },
+        { "orden": 3, "texto": "A la derecha del cabecero está tu mesilla. Busca el punto en relieve y escanea la etiqueta.", "zona_id": "mesilla-derecha", "riesgo_id": null },
+        { "orden": 4, "texto": "Atención: la ducha tiene un escalón de 12 centímetros a la entrada. En el baño, el lavabo queda a la izquierda al entrar.", "zona_id": "lavabo", "riesgo_id": "escalon-ducha" }
+      ],
+      "objetos_hotel": [
+        { "clase": "mando", "nivel": "importante", "noche": false, "zona_id": "mesilla-derecha", "posicion": { "lateral": "izquierda", "fondo": "delante" } },
+        { "clase": "telefono", "nivel": "importante", "noche": false, "zona_id": "escritorio", "posicion": { "lateral": "izquierda", "fondo": "centro" } },
+        { "clase": "vaso", "nivel": "importante", "noche": false, "zona_id": "lavabo", "posicion": { "lateral": "derecha", "fondo": "detras" } }
+      ]
+    }
+  ],
+  "estancias": [
+    {
+      "id": "est-demo",
+      "codigo": "214001",
+      "habitacion_id": "214",
+      "desde": "2026-12-03",
+      "hasta": "2026-12-07",
+      "estado": "activa",
+      "consentimiento": null,
+      "perfil": {
+        "objetos": [
+          { "clase": "botella", "origen": "personal", "nivel": "imprescindible", "noche": true, "zona_id": null, "posicion": null },
+          { "clase": "cepillo", "origen": "personal", "nivel": "importante", "noche": false, "zona_id": null, "posicion": null },
+          { "clase": "libro", "origen": "personal", "nivel": "secundario", "noche": false, "zona_id": null, "posicion": null }
+        ],
+        "pasos_despejados": ["entrada-cama", "cama-bano"],
+        "preferencias": { "avisar_antes": true, "no_tocar": [] }
+      }
+    },
+    {
+      "id": "est-vuelta",
+      "codigo": "214002",
+      "habitacion_id": "214",
+      "desde": "2027-03-10",
+      "hasta": "2027-03-13",
+      "estado": "reservada",
+      "consentimiento": null,
+      "perfil": null
+    }
+  ]
+}

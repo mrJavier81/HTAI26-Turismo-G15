@@ -1,0 +1,76 @@
+---
+id: SPEC-001
+titulo: Esqueleto del repo
+estado: libre
+owner: —
+prioridad: P0
+area: infra
+estimacion: 2h
+depende_de: []
+integra_con: []
+casos_de_uso: []
+---
+
+# SPEC-001 · Esqueleto del repo
+
+## Para qué
+
+Que los cuatro podamos trabajar en paralelo desde el primer commit. Una web y una API que arrancan, con los tipos del contrato y un mock cargado con la semilla, para que nadie tenga que esperar a que otro termine su parte.
+
+Es la única spec que bloquea a todas las demás: se coge la primera y se mergea rápido.
+
+## Alcance
+
+**Entra**
+
+- `web/`: Vite + React + TypeScript con `react-router`. Todas las rutas del [contrato, §5](CONTRATO.md#5-rutas-de-la-web) como pantallas vacías con su `<h1>`.
+- `web/src/contrato/tipos.ts` con los tipos del [contrato, §2](CONTRATO.md#2-tipos).
+- `web/src/api/`: un cliente con dos implementaciones tras la misma interfaz. La real hace `fetch` a `VITE_API_URL`; el mock responde en memoria con `datos/semilla.json` cuando `VITE_API_MOCK=1`.
+- Selector de rol en `/`: guarda el rol en el dispositivo y el cliente lo manda en `X-Rol`.
+- Base accesible, para que las demás specs partan de [WCAG 2.2 AA](FUNDAMENTOS.md#accesibilidad-wcag-22-nivel-aa) sin tener que montarlo cada una:
+  - `lang="es"`, `<main>` y un título de documento distinto por ruta.
+  - Foco al `<h1>` al cambiar de ruta.
+  - Una región `aria-live` global.
+  - `tokens.css` con colores de contraste AA, un indicador de foco visible para todos los controles y los tamaños de botón del huésped (44 px) y del personal (56 px).
+  - El lint de accesibilidad `eslint-plugin-jsx-a11y` dentro de ESLint.
+- Manifest de PWA mínimo (nombre, icono, `display: standalone`).
+- `api/`: FastAPI con `GET /salud`, CORS abierto, `api/app/contrato.py` con los modelos Pydantic del contrato y la carga de `datos/semilla.json` al arrancar.
+- Vitest y pytest con una prueba de ejemplo cada uno. ESLint, Prettier y Ruff con la configuración por defecto.
+- `.env.example` en `web/` y en `api/`.
+- Comandos reales en el `README.md` y en `AGENTS.md`.
+
+**No entra**
+
+- Pantallas con contenido ni endpoints de negocio.
+- Despliegue y HTTPS (SPEC-002).
+- Integración continua.
+
+## Criterios de aceptación
+
+1. **Arranca en cinco minutos.** Con el repo recién clonado y siguiendo el README, la web y la API están en marcha en menos de cinco minutos.
+2. **Salud.** `GET /salud` devuelve 200 y `{ "estado": "ok" }`.
+3. **Rutas.** Cada ruta del contrato §5 abre una pantalla con su `<h1>` y su título de documento. Al navegar, el foco queda en el `<h1>`.
+4. **Teclado.** El selector de rol y la navegación entre rutas se usan solo con teclado, y el foco se ve en todo momento.
+5. **Mock.** Con `VITE_API_MOCK=1` y la API parada, el cliente devuelve la habitación 214 de la semilla, vincula con el código `214001` y devuelve la ficha y el estado.
+6. **Rol.** El rol elegido se conserva al recargar y viaja en `X-Rol` en cada petición.
+7. **Mismos nombres.** Los tipos de TypeScript y los modelos Pydantic cubren el contrato §2 con los mismos nombres de campo.
+8. **Comprobaciones.** `npm run build`, `npm test`, `npm run lint`, `pytest` y `ruff check` terminan sin errores. El lint incluye las reglas de accesibilidad.
+9. **Documentado.** `README.md` y `AGENTS.md` tienen los comandos reales para arrancar, probar y pasar el lint.
+
+## Contrato
+
+Expone, para el resto de specs:
+
+- `web/src/contrato/tipos.ts` y `api/app/contrato.py`.
+- `web/src/api/`: un método por endpoint del contrato §6. El mock cubre habitación, vincular, ficha y estado; cada spec de web le añade las respuestas fijas que necesite, sin lógica.
+- La función que anuncia en la región `aria-live` global (la usará SPEC-014 para la voz).
+
+## Notas
+
+- Vite no deja importar fuera de `web/` por defecto: hay que añadir la raíz del repo a `server.fs.allow`, o copiar la semilla en un paso previo.
+- La semilla trae campos que la API no devuelve tal cual: el `codigo` de la estancia es secreto y el `perfil` tiene su propio endpoint.
+- Sin librería de componentes: los botones son `<button>` y se les da estilo en `tokens.css`.
+
+## Plan y tareas
+
+- [ ] …

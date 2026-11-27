@@ -1,4 +1,4 @@
-# Mi Sitio — Propuesta fusionada
+# Mi Sitio — Propuesta
 
 27 nov 2026 · fabgs
 
@@ -210,6 +210,407 @@ Al irse, Lucía decide qué pasa con su perfil, y por defecto se borra. Si lo gu
 2. El motor traduce cada ubicación relativa a la nueva habitación. "Al alcance desde la cama, por el lado del que me levanto" pasa a ser la mesilla izquierda si la cama está orientada al revés.
 3. Solo pregunta lo que no puede resolver: "Este lavabo solo tiene repisa a la izquierda. ¿Dejo ahí el neceser?".
 4. Lucía llega sabiendo dónde está todo. Y si al llegar lo cambia, vuelve a valer lo que ella deje.
+
+## Casos de uso
+
+Hay un diagrama general y uno por fase; al final, el catálogo completo con el actor, la fase y la prioridad de cada caso. Los actores son los de la tabla del resumen: huésped (Lucía y Andrés), recepción y gestión (Marta), limpieza (Rosa) y mantenimiento (Javi).
+
+**Cómo leer los diagramas**
+
+- El recuadro es el sistema; lo que queda fuera son los actores.
+- Una línea continua une a un actor con los casos de uso en los que participa. El actor que inicia el caso está a la izquierda; el que solo recibe el resultado, a la derecha.
+- `«include»`: el caso de origen siempre ejecuta el de destino.
+- `«extend»`: el caso de origen solo ocurre a veces, y amplía al de destino.
+
+### 1 · Visión general
+
+```mermaid
+flowchart LR
+    H["👤 Huésped"]
+
+    subgraph SYS["Mi Sitio"]
+        direction TB
+        G2(["Activar el servicio y,<br/>si quiere, preparar el perfil<br/>Fase 1"])
+        G4(["Entrar y conocer la habitación<br/>sin acompañante · Fase 2"])
+        G5(["Consultar y fijar dónde<br/>está cada cosa · Fase 3"])
+        G6(["Pedir ayuda"])
+        G10(["Hacer el check-out y<br/>decidir sobre el perfil · Fase 6"])
+        G11(["Reutilizar el perfil<br/>en otra habitación · Fase 6"])
+        G1(["Preparar las habitaciones<br/>del hotel · Fase 0"])
+        G3(["Asignar habitación<br/>a la estancia · Fase 2"])
+        G7(["Limpiar dejando todo<br/>en su sitio · Fase 4"])
+        G8(["Reparar o sustituir<br/>sin descolocar · Fase 5"])
+        G9(["Avisar al huésped<br/>de lo ocurrido"])
+    end
+
+    M["👤 Recepción y gestión"]
+    R["👤 Limpieza"]
+    J["👤 Mantenimiento"]
+
+    H --- G2
+    H --- G4
+    H --- G5
+    H --- G6
+    H --- G10
+    H --- G11
+    H --- G9
+
+    G1 --- M
+    G3 --- M
+    G6 --- M
+    G7 --- R
+    G8 --- J
+
+    G7 -.->|"«include»"| G9
+    G8 -.->|"«include»"| G9
+
+    classDef actor fill:none,stroke:none,font-weight:bold
+    class H,M,R,J actor
+```
+
+Cada vez que el personal toca la habitación, el caso termina con un aviso al huésped. Ese es el vínculo entre los casos del hotel y los del huésped.
+
+### 2 · El hotel prepara las habitaciones y gestiona las estancias (Fase 0)
+
+```mermaid
+flowchart LR
+    M["👤 Recepción y gestión"]
+
+    subgraph SYS["Mi Sitio · panel de gestión"]
+        direction TB
+        CU01(["CU-01 · Preparar tipo<br/>de habitación"])
+        CU02(["CU-02 · Vincular etiquetas<br/>de zona y de paso"])
+        CU03(["CU-03 · Registrar riesgos<br/>con su frase de voz"])
+        CU04(["CU-04 · Definir zonas de paso<br/>por defecto"])
+        CU05(["CU-05 · Registrar objetos<br/>del hotel"])
+        CU06(["CU-06 · Generar y revisar<br/>la descripción en audio"])
+        CU07(["CU-07 · Copiar a habitaciones<br/>del mismo tipo"])
+        CU08(["CU-08 · Asignar habitación<br/>a la estancia"])
+        CU09(["CU-09 · Consultar estado<br/>y avisos de una estancia"])
+        CU10(["CU-10 · Atender petición<br/>de ayuda"])
+        CU11(["CU-11 · Imprimir ficha en<br/>braille o letra grande"])
+        CU54(["CU-54 · Adaptar el perfil<br/>a la habitación"])
+    end
+
+    H["👤 Huésped"]
+
+    M --- CU01
+    M --- CU07
+    M --- CU08
+    M --- CU09
+    M --- CU10
+    M --- CU11
+
+    CU01 -.->|"«include»"| CU02
+    CU01 -.->|"«include»"| CU03
+    CU01 -.->|"«include»"| CU04
+    CU01 -.->|"«include»"| CU05
+    CU01 -.->|"«include»"| CU06
+    CU08 -.->|"«include»"| CU54
+
+    CU08 --- H
+    CU10 --- H
+    CU11 --- H
+
+    classDef actor fill:none,stroke:none,font-weight:bold
+    class M,H actor
+```
+
+- CU-01 se hace una vez por tipo de habitación. CU-07 lo copia y marca las habitaciones simétricas (en espejo).
+- En CU-08 el huésped recibe el número de habitación. Si no hay perfil, CU-54 aplica la distribución por defecto del hotel.
+- En CU-09 y CU-10 recepción ve los objetos personales solo por su nombre genérico.
+- CU-11 es la salida para un huésped con el móvil sin batería o sin datos.
+
+### 3 · Reserva y perfil desde casa (Fase 1)
+
+```mermaid
+flowchart LR
+    H["👤 Huésped"]
+
+    subgraph SYS["Mi Sitio · app del huésped"]
+        direction TB
+        CU12(["CU-12 · Activar Mi Sitio<br/>en la reserva"])
+        CU13(["CU-13 · Vincular el móvil con<br/>el código de estancia"])
+        CU20(["CU-20 · Cargar un perfil<br/>guardado"])
+        CU14(["CU-14 · Elegir modo de uso:<br/>lista, plano táctil o voz"])
+        CU15(["CU-15 · Explorar la habitación<br/>desde casa"])
+        CU16(["CU-16 · Preparar el perfil:<br/>objetos, nivel y ubicación"])
+        CU17(["CU-17 · Marcar zonas<br/>despejadas"])
+        CU18(["CU-18 · Indicar preferencias<br/>de servicio"])
+        CU19(["CU-19 · Dar el consentimiento"])
+        CU21(["CU-21 · Preparar la habitación<br/>según el perfil"])
+    end
+
+    R["👤 Limpieza"]
+
+    H --- CU12
+    H --- CU14
+    H --- CU15
+    H --- CU16
+    H --- CU18
+
+    CU12 -.->|"«include»"| CU13
+    CU20 -.->|"«extend»"| CU12
+    CU17 -.->|"«extend»"| CU16
+    CU16 -.->|"«include»"| CU19
+
+    CU21 --- R
+
+    classDef actor fill:none,stroke:none,font-weight:bold
+    class H,R actor
+```
+
+- Solo CU-12 es obligatorio. Sin perfil, la referencia será lo que el huésped deje en la habitación.
+- En CU-16 el nombre real de cada objeto personal se queda en el móvil; al hotel llega "objeto personal 1 · imprescindible · noche".
+- En CU-19 el huésped elige "solo esta estancia" o "guardar para próximas veces".
+- CU-21 solo ocurre si hay perfil: limpieza prepara la habitación, la escanea y queda marcada como "lista".
+
+### 4 · Llegada y estancia (Fases 2 y 3)
+
+```mermaid
+flowchart LR
+    H["👤 Huésped"]
+
+    subgraph SYS["Mi Sitio · app del huésped"]
+        direction TB
+        CU22(["CU-22 · Escanear la puerta<br/>y oír el estado"])
+        CU23(["CU-23 · Hacer el recorrido<br/>guiado"])
+        CU24(["CU-24 · Consultar<br/>«¿Qué hay aquí?»"])
+        CU25(["CU-25 · Preguntar<br/>«¿Dónde está…?»"])
+        CU26(["CU-26 · Fijar un objeto<br/>con «Colocar aquí»"])
+        CU27(["CU-27 · Repasar<br/>la habitación"])
+        CU28(["CU-28 · Bloquear una zona<br/>con «No tocar»"])
+        CU29(["CU-29 · Deshacer un cambio<br/>anotado en el perfil"])
+        CU30(["CU-30 · Pedir ayuda<br/>a recepción"])
+        CU31(["CU-31 · Avisar al huésped"])
+    end
+
+    M["👤 Recepción y gestión"]
+
+    H --- CU22
+    H --- CU23
+    H --- CU24
+    H --- CU25
+    H --- CU26
+    H --- CU27
+    H --- CU28
+    H --- CU31
+
+    CU30 -.->|"«extend»"| CU25
+    CU29 -.->|"«extend»"| CU31
+
+    CU30 --- M
+
+    classDef actor fill:none,stroke:none,font-weight:bold
+    class H,M actor
+```
+
+- El huésped no tiene que usar ninguno de estos casos para que el servicio funcione: coloca sus cosas y el siguiente escaneo del personal lo registra.
+- CU-22 guía con sonido hasta el código y avisa si la puerta no es la suya. Al volver a la habitación cuenta lo ocurrido desde que salió.
+- CU-23 anuncia cada riesgo antes de llegar a él.
+- CU-27 incluye la comprobación de noche: un repaso rápido de los objetos marcados como "noche".
+- CU-31 lo inicia el sistema: limpieza va a entrar, limpieza terminada, mantenimiento ha cambiado algo o "he anotado el neceser a la izquierda del lavabo". En este último, el huésped puede deshacerlo (CU-29).
+- CU-30 se ofrece cuando el huésped no encuentra un objeto.
+
+### 5 · Limpieza (Fase 4)
+
+```mermaid
+flowchart LR
+    R["👤 Limpieza"]
+
+    subgraph SYS["Mi Sitio · app del personal"]
+        direction TB
+        CU32(["CU-32 · Consultar la lista<br/>del día"])
+        CU33(["CU-33 · Avisar de la entrada<br/>con «Voy»"])
+        CU34(["CU-34 · Abrir la ficha<br/>escaneando la puerta"])
+        CU35(["CU-35 · Hacer la captura<br/>de entrada"])
+        CU38(["CU-38 · Hacer la captura<br/>de salida"])
+        CU44(["CU-44 · Cerrar la habitación"])
+        CU36(["CU-36 · Escanear la zona<br/>y detectar los objetos"])
+        CU37(["CU-37 · Fijar la referencia<br/>y actualizar el perfil"])
+        CU39(["CU-39 · Comparar con<br/>la referencia"])
+        CU41(["CU-41 · Comprobar las zonas<br/>despejadas"])
+        CU40(["CU-40 · Recolocar y<br/>volver a escanear"])
+        CU42(["CU-42 · Marcar un cambio<br/>justificado"])
+        CU43(["CU-43 · Confirmar a mano<br/>con «Hecho»"])
+        CU45(["CU-45 · Abrir incidencia por<br/>etiqueta ilegible"])
+        CU31(["CU-31 · Avisar al huésped"])
+    end
+
+    H["👤 Huésped"]
+
+    R --- CU32
+    R --- CU33
+    R --- CU34
+    R --- CU35
+    R --- CU38
+    R --- CU44
+
+    CU35 -.->|"«include»"| CU36
+    CU35 -.->|"«include»"| CU37
+    CU38 -.->|"«include»"| CU36
+    CU38 -.->|"«include»"| CU39
+    CU38 -.->|"«include»"| CU41
+    CU40 -.->|"«extend»"| CU38
+    CU42 -.->|"«extend»"| CU38
+    CU43 -.->|"«extend»"| CU36
+    CU45 -.->|"«extend»"| CU36
+    CU33 -.->|"«include»"| CU31
+    CU44 -.->|"«include»"| CU31
+
+    CU31 --- H
+
+    classDef actor fill:none,stroke:none,font-weight:bold
+    class R,H actor
+```
+
+- CU-36 es el paso común de las dos capturas: escanear la etiqueta de la zona, hacer una foto y traducir la posición de cada objeto a un tercio de la superficie. La foto no sale del móvil.
+- En CU-37, si lo que hay difiere del perfil, se actualiza el perfil; la habitación no se "corrige".
+- CU-40 ocurre cuando CU-39 encuentra una diferencia; se repite hasta que la zona pasa a verde.
+- CU-42 cubre las excepciones de seguridad e higiene: retirado para lavar, colgado o guardado, apartado del paso, en reparación, sustituido.
+- CU-43 ocurre cuando ni el detector del móvil ni el del servidor reconocen un objeto.
+- CU-45 ocurre cuando una etiqueta no se lee en 3 escaneos seguidos.
+- CU-44 solo se activa con lo imprescindible y las zonas despejadas confirmados. Lo importante que quede pendiente se cierra con un motivo.
+
+### 6 · Mantenimiento (Fase 5)
+
+```mermaid
+flowchart LR
+    J["👤 Mantenimiento"]
+
+    subgraph SYS["Mi Sitio · app del personal"]
+        direction TB
+        CU46(["CU-46 · Atender una incidencia"])
+        CU47(["CU-47 · Sustituir un objeto<br/>del hotel"])
+        CU48(["CU-48 · Marcar un objeto como<br/>no disponible"])
+        CU34(["CU-34 · Abrir la ficha<br/>escaneando la puerta"])
+        CU35(["CU-35 · Hacer la captura<br/>de entrada"])
+        CU38(["CU-38 · Hacer la captura<br/>de salida"])
+        CU44(["CU-44 · Cerrar la habitación"])
+        CU31(["CU-31 · Avisar al huésped"])
+    end
+
+    H["👤 Huésped"]
+
+    J --- CU46
+
+    CU46 -.->|"«include»"| CU34
+    CU46 -.->|"«include»"| CU35
+    CU46 -.->|"«include»"| CU38
+    CU46 -.->|"«include»"| CU44
+    CU47 -.->|"«extend»"| CU46
+    CU48 -.->|"«extend»"| CU46
+    CU44 -.->|"«include»"| CU31
+
+    CU31 --- H
+
+    classDef actor fill:none,stroke:none,font-weight:bold
+    class J,H actor
+```
+
+- Mantenimiento reutiliza CU-34, CU-35, CU-38 y CU-44 de limpieza, pero solo captura las zonas en las que va a trabajar.
+- Solo ve los objetos del hotel y las zonas despejadas; los objetos personales le aparecen como "no tocar".
+- En CU-47 no hace falta pegatina: el detector ve el objeto nuevo en el mismo tercio de la zona.
+- Si mueve un mueble y bloquea una zona de paso, CU-38 lo detecta y CU-44 no le deja cerrar.
+
+### 7 · Check-out y nueva estancia (Fase 6)
+
+```mermaid
+flowchart LR
+    H["👤 Huésped"]
+
+    subgraph SYS["Mi Sitio · app del huésped"]
+        direction TB
+        CU49(["CU-49 · Hacer el check-out"])
+        CU50(["CU-50 · Revisar si se deja algo"])
+        CU51(["CU-51 · Decidir qué hacer<br/>con el perfil"])
+        CU52(["CU-52 · Borrar la copia<br/>del hotel"])
+        CU53(["CU-53 · Exportar o borrar<br/>el perfil"])
+        CU20(["CU-20 · Cargar un perfil<br/>guardado"])
+        CU54(["CU-54 · Adaptar el perfil<br/>a la habitación"])
+        CU55(["CU-55 · Resolver una duda<br/>de adaptación"])
+    end
+
+    H --- CU49
+    H --- CU53
+    H --- CU20
+
+    CU49 -.->|"«include»"| CU50
+    CU49 -.->|"«include»"| CU51
+    CU49 -.->|"«include»"| CU52
+    CU20 -.->|"«include»"| CU54
+    CU55 -.->|"«extend»"| CU54
+
+    classDef actor fill:none,stroke:none,font-weight:bold
+    class H actor
+```
+
+- En CU-51 hay tres opciones: guardar en el código de perfil (vale en cualquier hotel), guardar solo en este hotel o borrar. Si el huésped no responde, se borra.
+- Lo que se guarda es la última distribución que dejó en la habitación, no la que preparó desde casa.
+- CU-53 está disponible en cualquier momento, no solo en el check-out.
+- CU-54 traduce cada ubicación relativa a la nueva habitación, también si es simétrica. CU-55 solo aparece cuando no puede resolverlo: "Este lavabo solo tiene repisa a la izquierda. ¿Dejo ahí el neceser?".
+
+### Catálogo de casos de uso
+
+La prioridad es la del apartado *Prioridades*. Un guion indica que ese caso no tiene prioridad asignada.
+
+| ID | Caso de uso | Actor principal | Fase | Prioridad |
+| --- | --- | --- | --- | --- |
+| CU-01 | Preparar tipo de habitación | Recepción y gestión | 0 | Extra |
+| CU-02 | Vincular etiquetas de zona y de paso | Recepción y gestión | 0 | Extra |
+| CU-03 | Registrar riesgos con su frase de voz | Recepción y gestión | 0 | Extra |
+| CU-04 | Definir zonas de paso por defecto | Recepción y gestión | 0 | Extra |
+| CU-05 | Registrar objetos del hotel | Recepción y gestión | 0 | Extra |
+| CU-06 | Generar y revisar la descripción en audio | Recepción y gestión | 0 | Extra |
+| CU-07 | Copiar a habitaciones del mismo tipo | Recepción y gestión | 0 | Extra |
+| CU-08 | Asignar habitación a la estancia | Recepción y gestión | 2 | — |
+| CU-09 | Consultar estado y avisos de una estancia | Recepción y gestión | 3 | Extra |
+| CU-10 | Atender petición de ayuda | Recepción y gestión | 3 | — |
+| CU-11 | Imprimir ficha en braille o letra grande | Recepción y gestión | 3 | — |
+| CU-12 | Activar Mi Sitio en la reserva | Huésped | 1 | — |
+| CU-13 | Vincular el móvil con el código de estancia | Huésped | 1 | — |
+| CU-14 | Elegir modo de uso: lista, plano táctil o voz | Huésped | 1 | Extra (plano táctil) |
+| CU-15 | Explorar la habitación desde casa | Huésped | 1 | — |
+| CU-16 | Preparar el perfil: objetos, nivel y ubicación | Huésped | 1 | Muy recomendable |
+| CU-17 | Marcar zonas despejadas | Huésped | 1 | Muy recomendable |
+| CU-18 | Indicar preferencias de servicio | Huésped | 1 | — |
+| CU-19 | Dar el consentimiento | Huésped | 1 | Imprescindible |
+| CU-20 | Cargar un perfil guardado | Huésped | 1 y 6 | Extra |
+| CU-21 | Preparar la habitación según el perfil | Limpieza | 1 | — |
+| CU-22 | Escanear la puerta y oír el estado | Huésped | 2 y 3 | Imprescindible |
+| CU-23 | Hacer el recorrido guiado | Huésped | 2 | Muy recomendable |
+| CU-24 | Consultar «¿Qué hay aquí?» | Huésped | 2 y 3 | — |
+| CU-25 | Preguntar «¿Dónde está…?» | Huésped | 3 | — |
+| CU-26 | Fijar un objeto con «Colocar aquí» | Huésped | 3 | — |
+| CU-27 | Repasar la habitación | Huésped | 3 | — |
+| CU-28 | Bloquear una zona con «No tocar» | Huésped | 3 | — |
+| CU-29 | Deshacer un cambio anotado en el perfil | Huésped | 3 | — |
+| CU-30 | Pedir ayuda a recepción | Huésped | 3 | — |
+| CU-31 | Avisar al huésped | Sistema | 3, 4 y 5 | Imprescindible |
+| CU-32 | Consultar la lista del día | Limpieza | 4 | — |
+| CU-33 | Avisar de la entrada con «Voy» | Limpieza | 4 | — |
+| CU-34 | Abrir la ficha escaneando la puerta | Limpieza, Mantenimiento | 4 y 5 | Imprescindible |
+| CU-35 | Hacer la captura de entrada | Limpieza, Mantenimiento | 4 y 5 | Imprescindible |
+| CU-36 | Escanear la zona y detectar los objetos | Limpieza, Mantenimiento | 4 y 5 | Imprescindible |
+| CU-37 | Fijar la referencia y actualizar el perfil | Sistema | 4 y 5 | Imprescindible (referencia), muy recomendable (perfil) |
+| CU-38 | Hacer la captura de salida | Limpieza, Mantenimiento | 4 y 5 | Imprescindible |
+| CU-39 | Comparar con la referencia | Sistema | 4 y 5 | Imprescindible |
+| CU-40 | Recolocar y volver a escanear | Limpieza, Mantenimiento | 4 y 5 | Imprescindible |
+| CU-41 | Comprobar las zonas despejadas | Limpieza, Mantenimiento | 4 y 5 | Muy recomendable |
+| CU-42 | Marcar un cambio justificado | Limpieza, Mantenimiento | 4 y 5 | — |
+| CU-43 | Confirmar a mano con «Hecho» | Limpieza, Mantenimiento | 4 y 5 | Imprescindible |
+| CU-44 | Cerrar la habitación | Limpieza, Mantenimiento | 4 y 5 | Imprescindible |
+| CU-45 | Abrir incidencia por etiqueta ilegible | Limpieza, Mantenimiento | 4 y 5 | — |
+| CU-46 | Atender una incidencia | Mantenimiento | 5 | — |
+| CU-47 | Sustituir un objeto del hotel | Mantenimiento | 5 | — |
+| CU-48 | Marcar un objeto como no disponible | Mantenimiento | 5 | — |
+| CU-49 | Hacer el check-out | Huésped | 6 | — |
+| CU-50 | Revisar si se deja algo | Huésped | 6 | — |
+| CU-51 | Decidir qué hacer con el perfil | Huésped | 6 | — |
+| CU-52 | Borrar la copia del hotel | Sistema | 6 | — |
+| CU-53 | Exportar o borrar el perfil | Huésped | Cualquiera | — |
+| CU-54 | Adaptar el perfil a la habitación | Sistema | 2 y 6 | Extra |
+| CU-55 | Resolver una duda de adaptación | Huésped | 6 | Extra |
 
 ## Stack tecnológico
 

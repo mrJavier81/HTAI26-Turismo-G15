@@ -1,0 +1,75 @@
+---
+id: SPEC-014
+titulo: "Huésped: escanear la puerta, estado y avisos por voz"
+estado: libre
+owner: —
+prioridad: P0
+area: web-huesped
+estimacion: 4h
+depende_de: [SPEC-001]
+integra_con: [SPEC-003, SPEC-006, SPEC-008, SPEC-013]
+casos_de_uso: [CU-22, CU-31]
+---
+
+# SPEC-014 · Huésped: escanear la puerta, estado y avisos por voz
+
+## Para qué
+
+Lucía vuelve a su habitación, escanea la puerta y oye qué ha pasado mientras no estaba: «Limpieza terminada a las 11:42. Todo en su sitio». Es el final del bucle y la frase con la que acaba la demo.
+
+Aquí se construye también la voz de la app, que usan el resto de pantallas del huésped.
+
+## Alcance
+
+**Entra**
+
+- `web/src/voz/`:
+  - `decir(texto, opciones)`: lo anuncia por la región `aria-live` y, si la voz de la app está activada, también con `speechSynthesis` en español.
+  - Preferencia «Voz de la app», desactivada por defecto. Se pregunta la primera vez: «¿Usas un lector de pantalla como VoiceOver o TalkBack?».
+  - `repetir()`: vuelve a decir lo último.
+- `/huesped`, el inicio:
+  - El resumen del estado, a la vista y con botón «Escuchar».
+  - Los avisos, del más reciente al más antiguo, con su hora.
+  - Botones: «Escanear», «Repetir el último aviso» y «Privacidad».
+- Escanear la puerta con `<LectorQR>`:
+  - Si es su habitación, dice el resumen y los avisos que aún no había oído.
+  - Si es otra, dice «Esta es la 216. Tu habitación es la 214».
+- Pregunta por avisos nuevos cada 10 segundos mientras la app está abierta.
+
+**No entra**
+
+- Notificaciones push con la app cerrada.
+- Indicar hacia dónde está su puerta («la segunda a tu izquierda»).
+- «¿Qué hay aquí?» y «¿Dónde está…?» (SPEC-017), recorrido (SPEC-018).
+- Deshacer un aviso (SPEC-020).
+
+## Criterios de aceptación
+
+1. **Con lector de pantalla.** Con VoiceOver o TalkBack activados y la voz de la app apagada, `decir` se oye una vez, no dos.
+2. **Sin lector de pantalla.** Con la voz de la app encendida, `decir` se oye en español por el altavoz.
+3. **Inicio.** `/huesped` enseña el resumen del estado y la lista de avisos.
+4. **Mi puerta.** Escanear la puerta de la 214 dice el resumen y, después, los avisos nuevos desde la última vez.
+5. **Otra puerta.** Escanear la puerta de otra habitación dice de cuál se trata y cuál es la suya, y no revela nada de la otra.
+6. **Aviso nuevo.** Con la app abierta, un aviso creado en el servidor se anuncia en 15 segundos o menos, y una sola vez.
+7. **Repetir.** «Repetir el último aviso» lo vuelve a decir.
+8. **Sin red.** Si la API no responde, la app lo dice y conserva el último estado conocido con su hora.
+9. **Sin vincular.** Sin estancia vinculada, `/huesped` redirige a `/huesped/vincular`.
+10. **Al reabrir.** Al volver a abrir la app no se repiten en voz alta los avisos ya oídos.
+
+## Contrato
+
+Consume `GET /estancias/{id}/estado` y `GET /estancias/{id}/avisos?desde=`. Usa `<LectorQR>` (SPEC-008) y la estancia vinculada (SPEC-013).
+
+Expone `decir`, `repetir` y la preferencia de voz. Los usan SPEC-013, SPEC-017, SPEC-018 y SPEC-019.
+
+## Notas
+
+- Desde la web no se puede saber si hay un lector de pantalla activo. Por eso se pregunta, y por eso la voz propia está apagada por defecto: con VoiceOver encendido, las dos voces se pisan.
+- En iPhone, `speechSynthesis` no suena hasta que el usuario toca algo. El primer toque (aceptar la pregunta de la voz) lo desbloquea.
+- Para anunciar dos veces seguidas la misma frase en una región `aria-live`, hay que vaciarla antes de volver a escribirla.
+- Usa `aria-live="polite"` para estados y avisos, y `assertive` solo para riesgos y errores.
+- La marca del último aviso oído se guarda en el dispositivo.
+
+## Plan y tareas
+
+- [ ] …

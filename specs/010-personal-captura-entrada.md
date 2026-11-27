@@ -1,0 +1,71 @@
+---
+id: SPEC-010
+titulo: "Personal: captura de entrada"
+estado: libre
+owner: —
+prioridad: P0
+area: web-personal
+estimacion: 3.5h
+depende_de: [SPEC-001]
+integra_con: [SPEC-005, SPEC-007, SPEC-008, SPEC-009]
+casos_de_uso: [CU-35, CU-36, CU-37]
+---
+
+# SPEC-010 · Personal: captura de entrada
+
+## Para qué
+
+Antes de limpiar, Rosa recorre las zonas: escanea la etiqueta y hace una foto. En un minuto queda registrado cómo ha dejado las cosas el huésped, y eso es lo que tendrá que volver a estar igual cuando termine.
+
+Aquí se construye el paso «escanear zona, foto, detectar», que la captura de salida reutiliza.
+
+## Alcance
+
+**Entra**
+
+- `/personal/intervencion/:id/entrada`: la lista de zonas de la intervención, cada una como pendiente o capturada.
+- `<PasoZona>`, reutilizable:
+  1. Escanear la etiqueta de la zona, o elegirla a mano.
+  2. Hacer la foto.
+  3. Analizarla con el detector.
+  4. Enseñar lo que se ha visto, con su posición en palabras. Se puede repetir la foto.
+  5. Entregar las detecciones a quien lo usa.
+- «Añadir objeto» a mano: se elige la clase y una casilla de una cuadrícula de 3 × 3.
+- Quitar una detección que es un error.
+- La miniatura de cada foto se guarda solo en el dispositivo, para usarla de guía en la salida.
+- «Fijar referencia» cuando todas las zonas están capturadas. Después, una pantalla que dice «Ya puedes limpiar» y un botón para empezar la captura de salida.
+
+**No entra**
+
+- La captura de salida y el checklist (SPEC-011).
+- Zonas de paso (SPEC-012 a mano, SPEC-021 con foto).
+- Mandar el recorte de un objeto no reconocido al servidor (SPEC-027).
+
+## Criterios de aceptación
+
+1. **Una zona.** Escanear la etiqueta de la mesilla derecha, hacer la foto y aceptar deja esa zona como capturada, con la lista de lo que se ha visto.
+2. **Etiqueta equivocada.** Con la etiqueta de otra habitación, o con una etiqueta de puerta o de paso, la app lo dice y no avanza.
+3. **Repetir.** Repetir la foto de una zona ya capturada sustituye lo anterior.
+4. **Zona vacía.** Si no se ve nada, la app pregunta «No veo objetos en esta zona. ¿Es correcto?» y deja continuar.
+5. **A mano.** Con el detector apagado o roto, se puede capturar la zona añadiendo los objetos a mano.
+6. **La foto se queda en el móvil.** En la pestaña de red, la petición solo lleva el JSON de las detecciones. La miniatura está en el almacenamiento del dispositivo.
+7. **Fijar.** «Fijar referencia» solo se puede pulsar con todas las zonas capturadas; mientras tanto dice cuáles faltan.
+8. **Reanudar.** Recargar la página a mitad no pierde las zonas ya capturadas.
+9. **Se entiende sin mirar.** «Analizando la foto» y el resultado («Mesilla derecha: mando y botella») se anuncian.
+10. **Con guantes.** Botones de 56 px o más. Capturar una zona son tres toques: escanear, foto, aceptar.
+
+## Contrato
+
+Consume `PUT /intervenciones/{id}/entrada/{zona_id}` y `POST /intervenciones/{id}/entrada/fijar`. Usa `<LectorQR>` (SPEC-008) y `detectar` (SPEC-007); mientras no estén, la entrada manual de zona y «Añadir objeto» bastan para avanzar.
+
+Expone `<PasoZona>` y el almacén local de miniaturas (guardar, leer y borrar por intervención), que usan SPEC-011, SPEC-012 y SPEC-021.
+
+## Notas
+
+- Para la foto, `<input type="file" accept="image/*" capture="environment">` abre la cámara del sistema y es lo más fiable en iPhone y Android.
+- El `texto` de cada posición lo da el servidor en el checklist; para enseñar lo detectado antes de enviarlo, vale la tabla del contrato §4 en la web. Es la única frase que la web compone.
+- La cuadrícula de 3 × 3 para añadir a mano son nueve botones con su nombre («delante a la izquierda»), no una imagen.
+
+## Plan y tareas
+
+- [ ] …

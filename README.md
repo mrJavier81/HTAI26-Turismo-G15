@@ -8,6 +8,18 @@ Partimos con el objetivo de facilitar a desenvolverse con autonomía, comodidad 
 
 Tenemos como meta una habitación que recuerde sus estados y sepa identificar y avisar en caso de un cambio inesperado de organización en las etapas de preparación y limpieza de la habitación por parte del hotel. donde un objeto no está donde debería, perjudicando al usuario.
 
+## Cómo trabajamos
+
+El MVP se construye por specs: cada trozo de trabajo está descrito en [`specs/`](specs/README.md), con lo que hay que hacer y cómo se comprueba. Cada spec se coge, se hace en su rama y entra a `main` por PR.
+
+| Para | Lee |
+| --- | --- |
+| Ver qué hay que hacer y qué está libre | [specs/README.md](specs/README.md) y `node scripts/tablero.mjs --libres` |
+| Coger una spec, ramas y PR | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| Alcance del MVP, stack y reglas comunes | [specs/FUNDAMENTOS.md](specs/FUNDAMENTOS.md) |
+| Tipos, etiquetas QR, rutas y API | [specs/CONTRATO.md](specs/CONTRATO.md) |
+| La propuesta completa | [docs/Mi Sitio - Propuesta.md](docs/Mi%20Sitio%20-%20Propuesta.md) |
+
 # Autores  Grupo 15 - *Los Maldeanos*
 
 

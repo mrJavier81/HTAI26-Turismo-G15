@@ -1,0 +1,66 @@
+---
+id: SPEC-008
+titulo: "Etiquetas QR: lector e imprimibles"
+estado: libre
+owner: —
+prioridad: P0
+area: web
+estimacion: 3.5h
+depende_de: [SPEC-001]
+integra_con: [SPEC-002, SPEC-009, SPEC-010, SPEC-014]
+casos_de_uso: [CU-22, CU-34, CU-36]
+---
+
+# SPEC-008 · Etiquetas QR: lector e imprimibles
+
+## Para qué
+
+Las etiquetas dicen a la app dónde está el móvil: en qué puerta, en qué zona, en qué paso. Las usan el huésped y el personal, así que el lector es una pieza común. Esta spec lo construye una vez, junto con la hoja de etiquetas para imprimir y pegar en la habitación simulada.
+
+## Alcance
+
+**Entra**
+
+En `web/src/qr/`:
+
+- `parsearEtiqueta(texto)`: función pura que entiende el formato del [contrato, §3](CONTRATO.md#3-etiquetas-qr).
+- `<LectorQR onLeida>`: abre la cámara trasera y lee con `@zxing/browser`.
+  - Mientras busca, un tono suave y periódico. Al leer, un tono distinto, vibración donde el navegador la permita y el anuncio «Etiqueta leída».
+  - Si no hay cámara o no hay permiso, lo explica y ofrece la entrada manual.
+- `<EntradaManual>`: teclear el número de habitación, o elegir la zona o el paso en una lista de botones.
+- Las rutas `/q/…`: reciben una lectura hecha con la cámara del sistema y redirigen según el rol.
+- `/dev/qr`: banco de pruebas del lector.
+- `/dev/etiquetas?habitacion=214`: hoja A4 para imprimir con todas las etiquetas de la habitación.
+
+**No entra**
+
+- Guiar con sonido hacia dónde mover el móvil para encuadrar.
+- Qué hace cada pantalla con la lectura: lo decide quien usa el lector.
+- NaviLens y NFC.
+
+## Criterios de aceptación
+
+1. **Parser.** `parsearEtiqueta` entiende `https://cualquier.host/q/214/puerta`, `…/q/214/zona/mesilla-derecha` y `…/q/214/paso/cama-bano`, con cualquier host. Cualquier otro texto devuelve `null`. Con pruebas.
+2. **Leer.** Apuntando a una etiqueta impresa a unos 30 cm, el lector la lee en menos de dos segundos en un iPhone y en un Android.
+3. **Se nota sin mirar.** Al leer hay tono, vibración (donde se pueda) y anuncio. Con VoiceOver activado se oye el anuncio una sola vez.
+4. **Sin permiso.** Si se deniega la cámara, la pantalla explica cómo darlo y deja la entrada manual a la vista y con el foco.
+5. **Entrada manual.** Con la lista de botones se puede elegir cualquier zona o paso de la habitación, usando solo el lector de pantalla.
+6. **Suelta la cámara.** Al salir de la pantalla, la cámara se apaga: el indicador del móvil desaparece.
+7. **Desde la cámara del sistema.** Abrir `/q/214/puerta` lleva a `/huesped` con rol huésped y a `/personal/habitacion/214` con rol de personal. Sin rol, pasa por el selector y luego continúa.
+8. **Imprimibles.** `/dev/etiquetas?habitacion=214` saca en un A4 la puerta, las cuatro zonas y los dos pasos, cada una con su nombre en letra grande. Las etiquetas impresas se leen con el lector.
+9. **Etiqueta ajena.** El lector entrega también las etiquetas de otra habitación; no las filtra.
+
+## Contrato
+
+Expone `parsearEtiqueta`, `<LectorQR>` y `<EntradaManual>`. `onLeida` recibe `{ habitacion, tipo, id }`, con `tipo` igual a `puerta`, `zona` o `paso`.
+
+## Notas
+
+- La URL base de las etiquetas es la del despliegue (SPEC-002). Si aún no existe, la hoja la toma de `window.location.origin`; el lector solo mira la ruta.
+- En iPhone, el sonido y la voz necesitan un toque previo del usuario: el lector se abre desde un botón.
+- Un punto en relieve pegado junto a cada etiqueta ayuda a encontrarla al tacto. La hoja puede marcar dónde va.
+- Pide `facingMode: "environment"` para la cámara trasera.
+
+## Plan y tareas
+
+- [ ] …

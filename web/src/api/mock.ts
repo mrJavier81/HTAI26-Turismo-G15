@@ -1,9 +1,9 @@
 // El cliente en memoria (VITE_API_MOCK=1): responde con datos/semilla.json
 // sin que la API esté en marcha.
 //
-// Cubre habitación, vincular, ficha y estado. Cada spec de web le añade las
-// respuestas fijas que necesite, sin lógica: el comportamiento de verdad está
-// en la API. Lo que no está aquí falla con un FalloApi que dice qué falta.
+// Cubre habitación, vincular, consentimiento, borrar datos, ficha y estado.
+// Cada spec de web le añade las respuestas fijas que necesite, sin lógica: el
+// comportamiento de verdad está en la API. Lo que no está aquí falla con un FalloApi que dice qué falta.
 
 import type { Estancia, Habitacion, ObjetoEstancia } from "../contrato/tipos";
 import type { ClienteApi } from "./cliente";
@@ -95,7 +95,7 @@ export function crearClienteMock(): ClienteApi {
         if (!estancia) {
           throw new FalloApi(
             404,
-            "Ese código no corresponde a ninguna estancia. Revísalo y vuelve a escribirlo.",
+            "Ese código no existe. Revisa las seis cifras del mensaje de tu reserva.",
           );
         }
         if (estancia.estado === "finalizada") {
@@ -144,8 +144,22 @@ export function crearClienteMock(): ClienteApi {
         };
       }),
 
-    consentimiento: noEstaEnElMock("consentimiento"),
-    borrarDatos: noEstaEnElMock("borrarDatos"),
+    // SPEC-013: respuestas fijas. El mock no recuerda el consentimiento ni
+    // borra nada; la web guarda la estancia que le devuelve.
+    consentimiento: (estanciaId, cuerpo) =>
+      responder(() => ({
+        ...comoEstancia(buscarEstancia(estanciaId)),
+        consentimiento: {
+          aceptado: cuerpo.aceptado,
+          guardar_perfil: cuerpo.guardar_perfil,
+          fecha: new Date().toISOString(),
+        },
+      })),
+
+    borrarDatos: (estanciaId) =>
+      responder(() => {
+        buscarEstancia(estanciaId);
+      }),
     reiniciar: noEstaEnElMock("reiniciar"),
 
     crearIntervencion: noEstaEnElMock("crearIntervencion"),

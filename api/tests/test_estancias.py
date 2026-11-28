@@ -45,8 +45,8 @@ def test_vincular_con_un_codigo_que_no_existe_da_404_con_una_frase(cliente):
 
     assert respuesta.status_code == 404
     assert respuesta.json() == {
-        "detail": "Ese código no corresponde a ninguna estancia. "
-        "Revísalo y vuelve a escribirlo."
+        "detail": "Ese código no existe. "
+        "Revisa las seis cifras del mensaje de tu reserva."
     }
 
 

@@ -5,12 +5,7 @@
 // respuestas fijas que necesite, sin lógica: el comportamiento de verdad está
 // en la API. Lo que no está aquí falla con un FalloApi que dice qué falta.
 
-import type {
-  Estancia,
-  Habitacion,
-  Intervencion,
-  ObjetoEstancia,
-} from "../contrato/tipos";
+import type { Estancia, Habitacion, ObjetoEstancia } from "../contrato/tipos";
 import type { ClienteApi } from "./cliente";
 import { FalloApi } from "./errores";
 import {
@@ -18,7 +13,7 @@ import {
   type EstanciaSemilla,
   type HabitacionSemilla,
 } from "./semilla";
-import { guardarCodigoEstancia, leerRol } from "./sesion";
+import { guardarCodigoEstancia } from "./sesion";
 
 /** Frase fija del mock. En la API la genera el servidor (SPEC-006). */
 const RESUMEN_VOZ_MOCK = "Habitación 214. Todavía no hay ninguna revisión.";
@@ -153,24 +148,7 @@ export function crearClienteMock(): ClienteApi {
     borrarDatos: noEstaEnElMock("borrarDatos"),
     reiniciar: noEstaEnElMock("reiniciar"),
 
-    // Respuesta fija (SPEC-009): una intervención nueva, en la entrada, que
-    // cubre todas las zonas. El mock no la recuerda: la ficha sigue diciendo
-    // que no hay ninguna abierta.
-    crearIntervencion: (estanciaId) =>
-      responder((): Intervencion => {
-        const estancia = buscarEstancia(estanciaId);
-        const habitacion = buscarHabitacion(estancia.habitacion_id);
-        return {
-          id: "int-mock",
-          estancia_id: estancia.id,
-          rol: leerRol() === "mantenimiento" ? "mantenimiento" : "limpieza",
-          fase: "entrada",
-          zonas: habitacion.zonas.map((zona) => zona.id),
-          zonas_capturadas: [],
-          iniciada_en: new Date().toISOString(),
-          cerrada_en: null,
-        };
-      }),
+    crearIntervencion: noEstaEnElMock("crearIntervencion"),
     capturarEntrada: noEstaEnElMock("capturarEntrada"),
     fijarEntrada: noEstaEnElMock("fijarEntrada"),
     capturarSalida: noEstaEnElMock("capturarSalida"),

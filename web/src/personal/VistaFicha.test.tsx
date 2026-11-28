@@ -9,7 +9,10 @@ import { VistaFicha } from "./VistaFicha";
 const mock = crearClienteMock();
 const habitacion: Habitacion = await mock.habitacion("214");
 /** La ficha de la 214 al empezar la demo: los objetos del hotel, sin capturas. */
-const inicial: Ficha = await mock.ficha("214");
+const inicial: Ficha = {
+  ...(await mock.ficha("214")),
+  intervencion_abierta: null,
+};
 
 const botella: ObjetoEstancia = {
   ...inicial.objetos[0],

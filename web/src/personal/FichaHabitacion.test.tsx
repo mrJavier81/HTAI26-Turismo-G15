@@ -66,12 +66,25 @@ async function pulsar(texto: string) {
 
 const destino = () => contenedor.querySelector("#destino")?.textContent;
 
+const nueva: Intervencion = {
+  id: "int-1",
+  estancia_id: "est-demo",
+  rol: "limpieza",
+  fase: "entrada",
+  zonas: [],
+  zonas_capturadas: [],
+  iniciada_en: "2026-12-04T11:00:00+01:00",
+  cerrada_en: null,
+};
+
 describe("ir a la intervención desde la ficha", () => {
   beforeEach(() => {
     const mock = crearClienteMock();
     api.habitacion.mockImplementation(mock.habitacion);
     api.ficha.mockImplementation(mock.ficha);
-    api.crearIntervencion.mockImplementation(mock.crearIntervencion);
+    // La intervención se la inventa la prueba: el mock de crearIntervencion
+    // lo pone SPEC-010, y esta prueba no depende de cómo lo haga.
+    api.crearIntervencion.mockResolvedValue(nueva);
     contenedor = document.createElement("div");
     document.body.append(contenedor);
     raiz = createRoot(contenedor);
@@ -106,7 +119,7 @@ describe("ir a la intervención desde la ficha", () => {
 
     expect(api.crearIntervencion).toHaveBeenCalledWith("est-demo");
     expect(destino()).toBe(
-      "/personal/intervencion/int-mock/entrada|214|mesilla derecha, mesilla izquierda, escritorio, lavabo",
+      "/personal/intervencion/int-1/entrada|214|mesilla derecha, mesilla izquierda, escritorio, lavabo",
     );
   });
 

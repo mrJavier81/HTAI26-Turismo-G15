@@ -125,14 +125,19 @@ export function anuncioFicha(habitacion: Habitacion, ficha: Ficha): string {
 
 /**
  * Lo que se espera entre leer una etiqueta y abrir la ficha. En ese tiempo el
- * lector dice y escribe «Etiqueta leída. Habitación 214, abriendo su ficha.»:
- * si se cambia de pantalla en el acto, VoiceOver en el iPhone no lo dice.
+ * lector dice y escribe «Etiqueta leída. Habitación 214.». Al abrir la ficha,
+ * el foco va al título y VoiceOver corta lo que estaba diciendo: la frase
+ * tiene que caber, con margen, antes de cambiar de pantalla. Con 2,5 s y una
+ * frase más larga se cortaba a veces en el iPhone.
  */
-export const ESPERA_TRAS_LEER_MS = 2500;
+export const ESPERA_TRAS_LEER_MS = 3000;
 
-/** Cómo dice el lector la etiqueta leída: cualquiera lleva a la ficha de su habitación. */
+/**
+ * Cómo dice el lector la etiqueta leída. Corta a propósito: cualquier etiqueta
+ * lleva a la ficha de su habitación, así que basta con el número.
+ */
 export function describirLectura(habitacion: string): string {
-  return `Habitación ${habitacion}, abriendo su ficha`;
+  return `Habitación ${habitacion}`;
 }
 
 /** «mesilla derecha» → «Mesilla derecha», para títulos y listas. */

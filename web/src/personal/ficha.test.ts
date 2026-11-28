@@ -318,9 +318,9 @@ describe("anuncioFicha", () => {
 });
 
 describe("describirLectura", () => {
-  it("dice la habitación leída y que se abre su ficha", () => {
+  it("dice solo la habitación leída, para que quepa antes de cambiar de pantalla", () => {
     // El lector la anuncia como «Etiqueta leída. <esto>.»
-    expect(describirLectura("214")).toBe("Habitación 214, abriendo su ficha");
+    expect(describirLectura("214")).toBe("Habitación 214");
   });
 });
 

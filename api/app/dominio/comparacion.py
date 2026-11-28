@@ -19,6 +19,7 @@ from app.contrato import (
     Posicion,
     Ubicacion,
 )
+from app.dominio.textos import bloqueo_objeto, bloqueo_paso
 
 TOLERANCIA_MISMO_SITIO = 0.15
 """Distancia máxima entre centros, en fracción de la foto, para ser el mismo sitio.
@@ -138,12 +139,12 @@ def evaluar_cierre(
         if item.estado in RESUELTOS:
             continue
         if item.nivel == "imprescindible":
-            bloqueos.append(_bloqueo_objeto(item))
+            bloqueos.append(bloqueo_objeto(item.clase, item.nivel))
         elif not motivos.get(item.objeto_id, "").strip():
             requiere_motivo.append(item.objeto_id)
     for paso in pasos:
         if paso.estado != "despejado":
-            bloqueos.append(_bloqueo_paso(paso))
+            bloqueos.append(bloqueo_paso(paso.nombre))
     return Cierre(
         puede_cerrar=not bloqueos and not requiere_motivo,
         bloqueos=bloqueos,
@@ -192,8 +193,9 @@ def _item(
         motivo = confirmacion.motivo
         nueva_zona_id = confirmacion.nueva_zona_id
 
-    # Los textos son de SPEC-006: hasta que esté, `visto.texto` va vacío
-    # e `instruccion` sin rellenar.
+    # `visto.texto` e `instruccion` necesitan los nombres de las zonas, que
+    # `comparar` no recibe: los rellena SPEC-005 con `textos.texto_ubicacion`
+    # y `textos.instruccion`.
     return ItemChecklist(
         objeto_id=objeto.id,
         clase=objeto.clase,
@@ -212,14 +214,3 @@ def _item(
         motivo=motivo,
         nueva_zona_id=nueva_zona_id,
     )
-
-
-# Frases provisionales: SPEC-006 las sustituye por `textos.bloqueo(...)`.
-
-
-def _bloqueo_objeto(item: ItemChecklist) -> str:
-    return f"Falta confirmar: {item.clase} ({item.nivel})."
-
-
-def _bloqueo_paso(paso: PasoChecklist) -> str:
-    return f"Falta confirmar la zona de paso {paso.nombre}."

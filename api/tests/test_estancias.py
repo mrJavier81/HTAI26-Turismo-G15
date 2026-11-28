@@ -118,7 +118,7 @@ def test_estado_devuelve_los_objetos_del_hotel_con_su_texto(cliente):
     estado = Estado.model_validate(respuesta.json())
     assert estado.estancia_id == "est-demo"
     assert estado.habitacion_id == "214"
-    assert estado.resumen_voz == "Habitación 214."
+    assert estado.resumen_voz == "Habitación 214. Preparada."
     assert estado.ultima_intervencion is None
     assert [(o.clase, o.origen, o.texto) for o in estado.objetos] == [
         ("mando", "hotel", "mesilla derecha, delante a la izquierda"),

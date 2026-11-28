@@ -5,6 +5,7 @@ cada endpoint comprueba que la intervención está en la suya y, si no, da 409.
 Las fotos no llegan nunca: solo las detecciones (`clase`, `posicion`, centro).
 """
 
+from datetime import UTC, datetime
 from typing import Annotated
 from uuid import uuid4
 
@@ -13,7 +14,6 @@ from fastapi.responses import JSONResponse
 
 from app.almacen import Almacen
 from app.contrato import (
-    Aviso,
     Checklist,
     CuerpoCaptura,
     CuerpoCerrar,
@@ -26,6 +26,7 @@ from app.contrato import (
     RespuestaCerrar,
     Rol,
 )
+from app.dominio.avisos import registrar_aviso
 from app.dominio.intervencion import (
     TrabajoIntervencion,
     aplicar_cierre,
@@ -334,7 +335,8 @@ def cerrar(
             ).model_dump(),
         )
 
-    fecha = ahora()
+    momento = datetime.now(UTC)
+    fecha = momento.isoformat(timespec="seconds")
     habitacion = _habitacion(almacen, intervencion)
     objetos = aplicar_cierre(
         almacen.objetos(intervencion.estancia_id),
@@ -349,17 +351,13 @@ def cerrar(
     trabajo.checklist_cierre = checklist.model_copy(
         update={"intervencion": intervencion}
     )
-    # Cuando SPEC-006 esté en develop: `avisos.registrar_aviso(...)`.
-    aviso = Aviso(
-        id=f"av-{uuid4().hex[:8]}",
-        estancia_id=intervencion.estancia_id,
-        fecha=fecha,
-        tipo="intervencion_cerrada",
-        texto=aviso_cierre(intervencion, checklist.items, habitacion.zonas),
-        se_puede_deshacer=False,
-    )
+    # El texto se compone antes de guardar nada: si fallara, no queda a medias.
+    texto = aviso_cierre(intervencion, checklist.items, habitacion.zonas)
     almacen.guardar_objetos(intervencion.estancia_id, objetos)
     almacen.guardar_trabajo(intervencion_id, trabajo)
     almacen.guardar_intervencion(intervencion)
-    almacen.guardar_aviso(aviso)
+    # Mismo instante que `cerrada_en`, con microsegundos (ver `registrar_aviso`).
+    aviso = registrar_aviso(
+        almacen, intervencion.estancia_id, "intervencion_cerrada", texto, fecha=momento
+    )
     return RespuestaCerrar(intervencion=intervencion, aviso=aviso)

@@ -1,7 +1,7 @@
 ---
 id: SPEC-013
 titulo: "Huésped: vincular la estancia, consentimiento y privacidad"
-estado: en curso
+estado: hecha
 owner: javi
 prioridad: P0
 area: web-huesped
@@ -97,4 +97,4 @@ La 013 se apoya en la rama de SPEC-014 (`spec/014-huesped-puerta-avisos-voz`), q
 - [x] **Sobre la rama de SPEC-014.** Traer su rama; olvidar su marca y su último estado al desvincular; usar su voz; su botón «Privacidad» del inicio en lugar de un enlace en la cabecera.
 - [x] **Comprobar en el navegador.** Recorrido entero en Edge a 320 px y con la letra al 200 %: guardia, error, vincular, `?codigo=`, pregunta de la voz, «Escuchar», aceptar, cambiar la elección, «No acepto», diálogo con Escape y borrado. Orden y foco visible con teclado (criterio 10).
 - [x] **Comprobaciones del repo.** `npm run build`, `npm test`, `npm run lint`, `pytest`, `ruff check .` y `ruff format --check .`.
-- [ ] **VoiceOver y TalkBack** en móvil, el recorrido entero (criterio 9).
+- [x] **VoiceOver y TalkBack** en móvil, el recorrido entero (criterio 9). En los mismos móviles, sin lector: teclado numérico, pegar y autocompletar el código, y la voz de la app por el altavoz. Lo hace Javier.

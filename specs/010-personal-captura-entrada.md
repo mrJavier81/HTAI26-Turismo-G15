@@ -1,8 +1,8 @@
 ---
 id: SPEC-010
 titulo: "Personal: captura de entrada"
-estado: libre
-owner: —
+estado: hecha
+owner: saul
 prioridad: P0
 area: web-personal
 estimacion: 3.5h
@@ -68,4 +68,18 @@ Expone `<PasoZona>` y el almacén local de miniaturas (guardar, leer y borrar po
 
 ## Plan y tareas
 
-- [ ] …
+- [x] **Lógica pura con pruebas** (`personal/captura.ts`): frase de posición con la tabla del §4, los nueve centros de la cuadrícula de «Añadir objeto», añadir y quitar detecciones (un objeto por clase y zona), validar la etiqueta leída (otra habitación, puerta, paso o zona fuera de la intervención), la frase del anuncio («Mesilla derecha: mando y botella») y qué zonas faltan para fijar. Criterios 2, 7 y 9.
+- [x] **Almacén local de capturas** (`personal/miniaturas.ts`): miniatura JPEG de unos 320 px y detecciones de cada zona en IndexedDB; guardar, leer y borrar por intervención. Si IndexedDB no está, en memoria. Criterios 6 y 8.
+- [x] **`<PasoZona>`** (`personal/PasoZona.tsx`): escanear con `<LectorQR>` o elegir la zona a mano → foto con `<input capture="environment">` → `detectar()` → revisar (quitar, «Añadir objeto», repetir foto; si no hay nada, «No veo objetos en esta zona. ¿Es correcto?») → `onAceptar`. Si el detector falla, sigue a mano. Criterios 1, 3, 4, 5, 9 y 10, con `PasoZona.test.tsx` (lector, detector y foto simulados).
+- [x] **Pantalla** (`personal/CapturaEntrada.tsx`): saca la habitación de `location.state` o del registro local; si no, manda a escanear la puerta. Con `habitacion()` y `ficha()` sabe qué zonas están capturadas. Lista de zonas (pendiente o capturada, con icono y palabra), `PUT entrada/{zona}` solo con JSON, «Fijar referencia» desactivado con las que faltan, y después «Ya puedes limpiar» con el botón a la salida. Criterios 1, 3, 6, 7 y 8; `CapturaEntrada.test.tsx` comprueba contra el mock el 7, el 8, la entrada sin habitación y «Ya puedes limpiar».
+- [x] **Mock**: `capturarEntrada` y `fijarEntrada`, y que la ficha devuelva la intervención abierta, para probar con `VITE_API_MOCK=1`.
+- [x] **Comprobar**: pruebas, lint y build en verde. A mano, Saúl: pestaña de red e IndexedDB en Chrome (criterio 6), y en un iPhone con VoiceOver sobre la vista previa de Render del PR los anuncios (criterio 9), los tres toques y los botones con el dedo (criterio 10).
+
+**Decisiones tomadas:**
+
+- La ruta solo trae el id de la intervención y no hay endpoint que la devuelva. La ficha (SPEC-009) navega con `state: { habitacion }` (`EstadoIntervencion`, con la `Habitacion` entera); la pantalla recuerda el id de la habitación en el dispositivo, así que también vale en otra pestaña del mismo móvil. Si llega sin nada (la URL abierta a mano en otro sitio), manda a escanear la puerta y pulsar «Continuar» en la ficha. Las zonas capturadas salen de `ficha.intervencion_abierta`: la verdad está en el servidor; lo visto en cada zona, del almacén local. La captura de salida recibe el mismo `state`.
+- El mock recuerda las intervenciones en `localStorage` (crear, capturar entrada, fijar) para que la ficha diga cuál está abierta y la recarga funcione con `VITE_API_MOCK=1`. El checklist que devuelve al fijar va vacío: la comparación es de la API.
+- Reutiliza lo de la SPEC-009: `EstadoIntervencion` para el `state`, nombres e iconos de `personal/clases.ts` y los estilos de `personal/personal.css`.
+- «Sí, es correcto» sustituye a «Aceptar» cuando la lista está vacía: la pregunta del criterio 4 no añade un toque.
+- Cuando están todas las zonas, `<PasoZona>` se recoge y el foco pasa a «Fijar referencia»; «Repetir una zona» lo vuelve a abrir.
+- En la entrada solo cuentan los seis objetos: los obstáculos que vea el detector no se enseñan ni se mandan (la API también los ignora al fijar).

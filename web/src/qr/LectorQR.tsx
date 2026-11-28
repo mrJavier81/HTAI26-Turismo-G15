@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { IScannerControls } from "@zxing/browser";
 
 import { anunciar } from "../voz/anunciar";
@@ -7,6 +7,16 @@ import { parsearEtiqueta, type EtiquetaQR } from "./parsearEtiqueta";
 interface Props {
   onLeida: (etiqueta: EtiquetaQR) => void;
   onFallo?: () => void;
+  /** Cómo nombrar la etiqueta en el anuncio, p. ej. con los nombres de la habitación. */
+  describir?: (etiqueta: EtiquetaQR) => string;
+}
+
+/** Sin nombres a mano, la etiqueta se dice con sus identificadores. */
+function describirPorId(etiqueta: EtiquetaQR): string {
+  const base = `Habitación ${etiqueta.habitacion}`;
+  return etiqueta.tipo === "puerta"
+    ? `${base}, puerta`
+    : `${base}, ${etiqueta.tipo} ${etiqueta.id.replaceAll("-", " ")}`;
 }
 
 function tono(
@@ -40,8 +50,11 @@ async function permisoCamara(): Promise<PermissionState | null> {
   }
 }
 
-export function LectorQR({ onLeida, onFallo }: Props) {
-  const idEstado = useId();
+export function LectorQR({
+  onLeida,
+  onFallo,
+  describir = describirPorId,
+}: Props) {
   const video = useRef<HTMLVideoElement>(null);
   const flujo = useRef<MediaStream | null>(null);
   const escaner = useRef<IScannerControls | null>(null);
@@ -133,7 +146,7 @@ export function LectorQR({ onLeida, onFallo }: Props) {
           tono(audio.current, 880, 0.18);
           navigator.vibrate?.(100);
           setFase("parado");
-          mostrar("Etiqueta leída");
+          mostrar(`Etiqueta leída. ${describir(etiqueta)}.`);
           onLeida(etiqueta);
         },
       );
@@ -166,10 +179,12 @@ export function LectorQR({ onLeida, onFallo }: Props) {
   return (
     <section>
       <h2>Lector de QR</h2>
-      <p id={idEstado}>{mensaje}</p>
+      {/* El estado se anuncia por la región aria-live. No va como descripción
+          del botón: VoiceOver lo releería al cambiar el botón y pisaría el
+          anuncio. */}
+      <p>{mensaje}</p>
       <button
         type="button"
-        aria-describedby={idEstado}
         onClick={() => {
           if (fase === "parado") {
             void iniciar();

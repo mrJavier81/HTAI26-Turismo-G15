@@ -16,12 +16,8 @@ export function BancoQr() {
   return (
     <Pantalla titulo="Banco de pruebas: lector de QR">
       <LectorQR
-        onLeida={(e) => {
-          setEtiqueta(e);
-          // Sustituye a «Etiqueta leída» del lector: anunciar() se queda con
-          // el último mensaje, así VoiceOver lo dice una sola vez.
-          anunciar(`Etiqueta leída. ${describirEtiqueta(e)}.`);
-        }}
+        onLeida={setEtiqueta}
+        describir={describirEtiqueta}
         onFallo={() => alternativa.current?.focus()}
       />
       {etiqueta && <p>Última etiqueta: {describirEtiqueta(etiqueta)}.</p>}

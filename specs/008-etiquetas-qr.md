@@ -25,7 +25,7 @@ En `web/src/qr/`:
 
 - `parsearEtiqueta(texto)`: función pura que entiende el formato del [contrato, §3](CONTRATO.md#3-etiquetas-qr).
 - `<LectorQR onLeida>`: abre la cámara trasera y lee con `@zxing/browser`.
-  - Mientras busca, un tono suave y periódico. Al leer, un tono distinto, vibración donde el navegador la permita y el anuncio «Etiqueta leída».
+  - Mientras busca, un tono suave y periódico. Al leer, un tono distinto, vibración donde el navegador la permita y el anuncio «Etiqueta leída» seguido de lo leído, por ejemplo «Habitación 214, zona mesilla derecha».
   - Si no hay cámara o no hay permiso, lo explica y ofrece la entrada manual.
 - `<EntradaManual>`: teclear el número de habitación, o elegir la zona o el paso en una lista de botones.
 - Las rutas `/q/…`: reciben una lectura hecha con la cámara del sistema y redirigen según el rol.
@@ -42,7 +42,7 @@ En `web/src/qr/`:
 
 1. **Parser.** `parsearEtiqueta` entiende `https://cualquier.host/q/214/puerta`, `…/q/214/zona/mesilla-derecha` y `…/q/214/paso/cama-bano`, con cualquier host. Cualquier otro texto devuelve `null`. Con pruebas.
 2. **Leer.** Apuntando a una etiqueta impresa a unos 30 cm, el lector la lee en menos de dos segundos en un iPhone y en un Android.
-3. **Se nota sin mirar.** Al leer hay tono, vibración (donde se pueda) y anuncio. Con VoiceOver activado se oye el anuncio una sola vez.
+3. **Se nota sin mirar.** Al leer hay tono, vibración (donde se pueda) y anuncio de la habitación y la etiqueta leídas. Con VoiceOver activado se oye el anuncio una sola vez.
 4. **Sin permiso.** Si se deniega la cámara, la pantalla explica cómo darlo y deja la entrada manual a la vista y con el foco.
 5. **Entrada manual.** Con la lista de botones se puede elegir cualquier zona o paso de la habitación, usando solo el lector de pantalla.
 6. **Suelta la cámara.** Al salir de la pantalla, la cámara se apaga: el indicador del móvil desaparece.
@@ -52,7 +52,7 @@ En `web/src/qr/`:
 
 ## Contrato
 
-Expone `parsearEtiqueta`, `<LectorQR>` y `<EntradaManual>`. `onLeida` recibe `{ habitacion, tipo, id }`, con `tipo` igual a `puerta`, `zona` o `paso`.
+Expone `parsearEtiqueta`, `<LectorQR>` y `<EntradaManual>`. `onLeida` recibe `{ habitacion, tipo, id }`, con `tipo` igual a `puerta`, `zona` o `paso`. `<LectorQR>` acepta `describir(etiqueta)` para nombrar la etiqueta en el anuncio; sin ella, usa los identificadores.
 
 ## Notas
 

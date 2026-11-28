@@ -21,8 +21,15 @@ describe("hoja de etiquetas", () => {
     expect(hoja).toContain("/q/214/paso/cama-bano");
   });
 
-  it("ofrece volver a la habitación de demo si la habitación no existe", () => {
-    const hoja = renderizar("/dev/etiquetas?habitacion=999");
+  it("de una habitación que no está en la demo, imprime solo la puerta", () => {
+    const hoja = renderizar("/dev/etiquetas?habitacion=315");
+    expect(hoja.match(/<svg\b/g)).toHaveLength(1);
+    expect(hoja).toContain("/q/315/puerta");
+    expect(hoja).toContain("no está en la demo");
+  });
+
+  it("ofrece volver a la habitación de demo si el número no es válido", () => {
+    const hoja = renderizar("/dev/etiquetas?habitacion=abc");
     expect(hoja).not.toContain("<svg");
     expect(hoja).toContain("?habitacion=214");
   });

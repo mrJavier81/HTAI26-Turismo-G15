@@ -36,7 +36,9 @@ export function Etiquetas() {
   const id = parametros.get("habitacion") ?? semilla.habitaciones[0].id;
   const habitacion = semilla.habitaciones.find((entrada) => entrada.id === id);
 
-  if (!habitacion) {
+  // Una habitación que no está en la demo solo tiene la puerta: sirve para
+  // comprobar que el lector entrega también las etiquetas ajenas.
+  if (!habitacion && !/^\d+$/.test(id)) {
     return (
       <Pantalla titulo="Etiquetas para imprimir">
         <p>
@@ -47,25 +49,32 @@ export function Etiquetas() {
     );
   }
 
-  const base = new URL(`/q/${habitacion.id}/`, window.location.origin);
+  const nombreHabitacion = habitacion?.nombre ?? `Habitación ${id}`;
+  const base = new URL(`/q/${id}/`, window.location.origin);
   const etiquetas = [
     { nombre: "Puerta", ruta: "puerta" },
-    ...habitacion.zonas.map((zona) => ({
+    ...(habitacion?.zonas ?? []).map((zona) => ({
       nombre: zona.nombre,
       ruta: `zona/${zona.id}`,
     })),
-    ...habitacion.pasos.map((paso) => ({
+    ...(habitacion?.pasos ?? []).map((paso) => ({
       nombre: paso.nombre,
       ruta: `paso/${paso.id}`,
     })),
   ];
 
   return (
-    <Pantalla titulo={`Etiquetas para imprimir · ${habitacion.nombre}`}>
+    <Pantalla titulo={`Etiquetas para imprimir · ${nombreHabitacion}`}>
       <section
         className="hoja-qr"
-        aria-label={`Etiquetas de ${habitacion.nombre}`}
+        aria-label={`Etiquetas de ${nombreHabitacion}`}
       >
+        {!habitacion && (
+          <p>
+            La {nombreHabitacion.toLowerCase()} no está en la demo: solo sale la
+            etiqueta de la puerta, para probar etiquetas de otra habitación.
+          </p>
+        )}
         <p className="hoja-qr-acciones">
           <button type="button" onClick={() => window.print()}>
             Imprimir etiquetas

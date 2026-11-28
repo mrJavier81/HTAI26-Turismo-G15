@@ -30,7 +30,7 @@ En `web/src/qr/`:
 - `<EntradaManual>`: teclear el número de habitación, o elegir la zona o el paso en una lista de botones.
 - Las rutas `/q/…`: reciben una lectura hecha con la cámara del sistema y redirigen según el rol.
 - `/dev/qr`: banco de pruebas del lector.
-- `/dev/etiquetas?habitacion=214`: hoja A4 para imprimir con todas las etiquetas de la habitación.
+- `/dev/etiquetas?habitacion=214`: hoja A4 para imprimir con todas las etiquetas de la habitación. Con una habitación que no está en la demo (por ejemplo `?habitacion=315`), saca solo la puerta, para probar el criterio 9.
 
 **No entra**
 
@@ -48,7 +48,7 @@ En `web/src/qr/`:
 6. **Suelta la cámara.** Al salir de la pantalla, la cámara se apaga: el indicador del móvil desaparece.
 7. **Desde la cámara del sistema.** Abrir `/q/214/puerta` lleva a `/huesped` con rol huésped y a `/personal/habitacion/214` con rol de personal. Sin rol, pasa por el selector y luego continúa.
 8. **Imprimibles.** `/dev/etiquetas?habitacion=214` saca en un A4 la puerta, las cuatro zonas y los dos pasos, cada una con su nombre en letra grande. Las etiquetas impresas se leen con el lector.
-9. **Etiqueta ajena.** El lector entrega también las etiquetas de otra habitación; no las filtra.
+9. **Etiqueta ajena.** El lector entrega también las etiquetas de otra habitación; no las filtra. Se prueba con la puerta de `/dev/etiquetas?habitacion=315`.
 
 ## Contrato
 

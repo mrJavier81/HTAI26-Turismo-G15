@@ -1,8 +1,8 @@
 ---
 id: SPEC-004
 titulo: Motor de comparación
-estado: libre
-owner: —
+estado: en curso
+owner: fabian
 prioridad: P0
 area: api
 estimacion: 3h

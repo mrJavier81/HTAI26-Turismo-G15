@@ -1,8 +1,8 @@
 ---
 id: SPEC-013
 titulo: "Huésped: vincular la estancia, consentimiento y privacidad"
-estado: libre
-owner: —
+estado: en curso
+owner: javi
 prioridad: P0
 area: web-huesped
 estimacion: 3h

@@ -1,7 +1,7 @@
 ---
 id: SPEC-006
 titulo: Textos de posición y avisos al huésped
-estado: en curso
+estado: hecha
 owner: saul
 prioridad: P0
 area: api

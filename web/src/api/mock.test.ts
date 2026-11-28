@@ -108,6 +108,16 @@ describe("cliente mock", () => {
     expect(estado.objetos).toHaveLength(3);
   });
 
+  it("devuelve los avisos fijos de la demo; con `desde`, ninguno nuevo", async () => {
+    const cliente = crearCliente();
+    const avisos = await cliente.avisos("est-demo");
+
+    expect(avisos.map((a) => a.texto)).toEqual([
+      "Limpieza terminada a las 11:42. Todo en su sitio.",
+    ]);
+    expect(await cliente.avisos("est-demo", avisos[0].fecha)).toEqual([]);
+  });
+
   it("lo que aún no está en el mock falla diciendo dónde añadirlo", async () => {
     const fallo = await crearCliente()
       .checklist("int-1")

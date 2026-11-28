@@ -101,8 +101,35 @@ export function guardarEstanciaVinculada(estancia: Estancia): void {
   escribir(CLAVE_ESTANCIA, JSON.stringify(estancia));
 }
 
-/** Olvida la estancia y su código: el móvil deja de estar vinculado. */
+const alDesvincularOyentes = new Set<() => void>();
+
+/**
+ * Registra qué hay que olvidar en el móvil cuando se desvincula: al borrar los
+ * datos, al no aceptar… Por ejemplo, lo último que se supo de la habitación
+ * (SPEC-014). Devuelve la función para dejar de escuchar.
+ */
+export function alDesvincular(oyente: () => void): () => void {
+  alDesvincularOyentes.add(oyente);
+  return () => {
+    alDesvincularOyentes.delete(oyente);
+  };
+}
+
+/**
+ * Olvida la estancia y su código: el móvil deja de estar vinculado.
+ *
+ * Antes avisa a lo registrado con alDesvincular, para que, cuando las
+ * pantallas se repinten ya sin estancia, no quede nada del huésped en el
+ * móvil. Si uno falla, el resto se avisa igual y el móvil se desvincula.
+ */
 export function desvincular(): void {
+  alDesvincularOyentes.forEach((oyente) => {
+    try {
+      oyente();
+    } catch (error) {
+      console.error("Fallo al olvidar datos del huésped al desvincular", error);
+    }
+  });
   escribir(CLAVE_ESTANCIA, null);
   escribir(CLAVE_CODIGO, null);
 }

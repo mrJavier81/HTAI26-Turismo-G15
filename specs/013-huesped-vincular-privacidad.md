@@ -76,6 +76,7 @@ Expone la estancia vinculada (leerla, guardarla, borrarla) para el resto de pant
 - **Con `?codigo=` vincula sola.** El enlace de la reserva ya es la acción de la persona; si el código falla, se ve el error en el campo.
 - **«Parar» junto a «Escuchar»**, para cortar la lectura sin esperar a que acabe.
 - **El enlace a privacidad va en la cabecera** del marco común, porque el inicio del huésped es de SPEC-014. Así está en el mismo sitio en todas sus pantallas (WCAG 3.2.6).
+- **Al desvincular se olvida también lo que otras pantallas guardan en el móvil.** `alDesvincular(olvidar)` (en `comun/estanciaVinculada.ts`) registra qué borrar; `desvincular()` lo llama antes de olvidar la estancia, al borrar los datos y al no aceptar. Así la 013 no depende de código de otra spec: SPEC-014 registra `alDesvincular(olvidarHuesped)` en su `memoria.ts` para que no quede el último estado ni la marca.
 
 ## Plan y tareas
 

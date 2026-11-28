@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { guardarCodigoEstancia, leerCodigoEstancia } from "../api/sesion";
 import type { Estancia } from "../contrato/tipos";
 import {
+  alDesvincular,
   desvincularConMensaje,
   destinoHuesped,
   guardarEstanciaVinculada,
@@ -92,6 +93,56 @@ describe("estancia vinculada en el dispositivo", () => {
     expect(verMensajePendiente()).toBe("Tus datos se han borrado.");
     olvidarMensajePendiente();
     expect(verMensajePendiente()).toBeNull();
+  });
+});
+
+describe("olvidar lo del huésped al desvincular", () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it("avisa a lo registrado, todavía con la estancia a mano, y luego desvincula", () => {
+    vincularEnElDispositivo(ACEPTADA);
+    const vistoAlAvisar: (string | undefined)[] = [];
+    const dejar = alDesvincular(() => {
+      vistoAlAvisar.push(leerEstanciaVinculada()?.id);
+    });
+
+    desvincularConMensaje("Tus datos se han borrado.");
+    dejar();
+
+    expect(vistoAlAvisar).toEqual(["est-demo"]);
+    expect(leerEstanciaVinculada()).toBeNull();
+  });
+
+  it("después de dejar de escuchar, ya no avisa", () => {
+    const olvidar = vi.fn();
+    const dejar = alDesvincular(olvidar);
+    dejar();
+
+    vincularEnElDispositivo(ACEPTADA);
+    desvincularConMensaje("No has aceptado.");
+
+    expect(olvidar).not.toHaveBeenCalled();
+  });
+
+  it("si uno falla, avisa al resto y el móvil se desvincula igual", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const otro = vi.fn();
+    const dejarRoto = alDesvincular(() => {
+      throw new Error("roto");
+    });
+    const dejarOtro = alDesvincular(otro);
+    vincularEnElDispositivo(ACEPTADA);
+
+    desvincularConMensaje("Tus datos se han borrado.");
+    dejarRoto();
+    dejarOtro();
+
+    expect(otro).toHaveBeenCalledTimes(1);
+    expect(leerEstanciaVinculada()).toBeNull();
+    expect(leerCodigoEstancia()).toBeNull();
+    vi.mocked(console.error).mockRestore();
   });
 });
 

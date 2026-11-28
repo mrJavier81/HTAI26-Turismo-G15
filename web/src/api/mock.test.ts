@@ -48,7 +48,34 @@ describe("cliente mock", () => {
 
     expect(fallo).toBeInstanceOf(FalloApi);
     expect((fallo as FalloApi).estado).toBe(404);
+    expect((fallo as FalloApi).detail).toBe(
+      "Ese código no existe. Revisa las seis cifras del mensaje de tu reserva.",
+    );
     expect(leerCodigoEstancia()).toBeNull();
+  });
+
+  it("guarda el consentimiento y devuelve la estancia con él (SPEC-013)", async () => {
+    const estancia = await crearCliente().consentimiento("est-demo", {
+      aceptado: true,
+      guardar_perfil: true,
+    });
+
+    expect(estancia.id).toBe("est-demo");
+    expect(estancia.consentimiento).toMatchObject({
+      aceptado: true,
+      guardar_perfil: true,
+    });
+    expect(estancia).not.toHaveProperty("codigo");
+  });
+
+  it("borra los datos de una estancia que existe y falla con 404 si no (SPEC-013)", async () => {
+    await expect(
+      crearCliente().borrarDatos("est-demo"),
+    ).resolves.toBeUndefined();
+    const fallo = await crearCliente()
+      .borrarDatos("no-existe")
+      .catch((e: unknown) => e);
+    expect((fallo as FalloApi).estado).toBe(404);
   });
 
   it("devuelve la ficha de la 214 con los objetos del hotel sin confirmar", async () => {

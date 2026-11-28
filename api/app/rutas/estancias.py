@@ -41,8 +41,7 @@ def vincular(
     if estancia is None:
         raise HTTPException(
             status.HTTP_404_NOT_FOUND,
-            "Ese código no corresponde a ninguna estancia. "
-            "Revísalo y vuelve a escribirlo.",
+            "Ese código no existe. Revisa las seis cifras del mensaje de tu reserva.",
         )
     if estancia.estado == "finalizada":
         raise HTTPException(

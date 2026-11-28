@@ -1,8 +1,8 @@
 ---
 id: SPEC-011
 titulo: "Personal: captura de salida y checklist"
-estado: libre
-owner: —
+estado: en curso
+owner: fabian
 prioridad: P0
 area: web-personal
 estimacion: 4h

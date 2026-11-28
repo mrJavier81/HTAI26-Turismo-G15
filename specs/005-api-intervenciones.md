@@ -72,14 +72,16 @@ Implementa el contrato §6 «Intervenciones». Usa `comparar` y `evaluar_cierre`
 **Decisiones tomadas al cogerla** (donde la spec no decía nada):
 
 - **Mantenimiento** no ve la clase, el nivel ni la posición de lo personal (contrato, §7), y un `ItemChecklist` los lleva. Su checklist solo incluye los objetos del hotel. Las reglas propias de mantenimiento siguen siendo de SPEC-022.
-- **Importante sin resolver cerrado con una frase en `motivos`:** queda `sin_confirmar`, con la frase en `nota`.
+- **Importante sin resolver cerrado con una frase en `motivos`:** queda `sin_confirmar`, con `nota` = `textos.NOTA_SIN_CONFIRMAR` («no se ha podido confirmar»). **El motivo que escribe el personal no se guarda ni llega al huésped por ningún sitio:** ni en el aviso, ni en el resumen, ni en la `nota` de `/estado`. Acordado con SPEC-006: si el huésped oyera «Todo en su sitio» con el cepillo sin aparecer, sería información falsa para alguien que no ve.
 - **Justificado con `nueva_zona_id`:** la posición es la que se vio en la salida si estaba en esa zona; si no, se queda la anterior.
 - **`GET …/checklist` en fase `entrada`** da 409: aún no hay referencia. Con la intervención cerrada devuelve el checklist final.
 - **`todo_en_su_sitio`** es verdadero si al cerrar todos los ítems estaban en `ok` o `hecho`.
 - **Al fijar** solo se tocan los objetos con referencia en las zonas de la intervención, y se ignoran las detecciones de obstáculos.
 - **Abrir** en una estancia que no está activa da 409. Con la intervención cerrada se puede abrir otra.
 - **Criterio 9:** el cuerpo `{ "despejado": true }` es una abreviatura. `CuerpoPaso` exige `obstaculos`, como el ejemplo del contrato (§6), así que se manda `{ "despejado": true, "obstaculos": [] }`.
-- El texto del aviso sale de `textos.aviso_cierre(intervencion, items)`, en versión mínima («Limpieza terminada.») hasta que SPEC-006 la complete con la misma firma. La nota de un justificado sale de `textos.nota_motivo(motivo)`.
+- **Textos, conectados con SPEC-006 (PR #10).** El aviso sale de `textos.aviso_cierre(intervencion, items, zonas)`, con todos los ítems del checklist, también los que se cierran sin resolver, que SPEC-006 nombra con una frase neutra. El resumen de voz sale de `textos.resumen_voz(habitacion, ultima, items)`, con los ítems del checklist con el que se cerró la última intervención, que se guarda al cerrar. La nota de un justificado sale de `textos.nota_motivo(motivo)` («se ha retirado para lavar»). Mientras SPEC-006 no esté en `develop`, `textos.py` lleva una versión mínima con las mismas firmas; al juntar las ramas se queda la de SPEC-006.
+- **`visto.texto` e `instruccion`** de cada ítem los rellena la 005 al construir el checklist, con `textos.texto_ubicacion` y `textos.instruccion`: `comparar` no recibe los nombres de las zonas.
+- **El checklist de una intervención cerrada** es el guardado al cerrar, no uno recalculado: el cierre ya ha cambiado los objetos.
 
 ## Plan y tareas
 

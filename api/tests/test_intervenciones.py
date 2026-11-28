@@ -664,11 +664,11 @@ def test_cerrar_cuando_se_puede(cliente, almacen):
         assert o[objeto_id].confirmado_en == cierre.intervencion.cerrada_en
         assert o[objeto_id].confirmado_por == "limpieza"
     assert o["obj-vaso"].situacion == "retirado"
-    assert o["obj-vaso"].nota == "retirado para lavar"
+    assert o["obj-vaso"].nota == "se ha retirado para lavar"
     assert o["obj-cepillo"].situacion == "en_su_sitio"
     assert o["obj-cepillo"].zona_id == "escritorio"
     assert o["obj-cepillo"].texto == "escritorio, detrás a la derecha"
-    assert o["obj-cepillo"].nota == "colgado o guardado"
+    assert o["obj-cepillo"].nota == "se ha guardado"
 
     assert cierre.aviso.tipo == "intervencion_cerrada"
     assert cierre.aviso.estancia_id == "est-demo"
@@ -676,21 +676,87 @@ def test_cerrar_cuando_se_puede(cliente, almacen):
     assert almacen.avisos("est-demo") == [cierre.aviso]
 
 
-def test_cerrar_con_motivo_de_un_importante_lo_deja_sin_confirmar(cliente, almacen):
+def cerrar_sin_telefono(cliente) -> tuple[str, dict]:
+    """Cierra con el teléfono sin encontrar y un motivo escrito por el personal."""
     id = en_salida(cliente)
     capturar(cliente, id, "salida", {**ENTRADA, "escritorio": []})
     despejar_pasos(cliente, id)
-
     respuesta = cliente.post(
         f"/intervenciones/{id}/cerrar",
-        json={"motivos": {"obj-telefono": "No lo encuentro."}},
+        json={"motivos": {"obj-telefono": "MOTIVO-ESCRITO No lo encuentro."}},
         headers=LIMPIEZA,
     )
+    assert respuesta.status_code == 200, respuesta.text
+    return id, respuesta.json()
 
-    assert respuesta.status_code == 200
+
+def test_cerrar_con_motivo_deja_el_importante_sin_confirmar_con_nota_neutra(
+    cliente, almacen
+):
+    cerrar_sin_telefono(cliente)
+
     telefono = objetos(almacen)["obj-telefono"]
     assert telefono.situacion == "sin_confirmar"
-    assert telefono.nota == "No lo encuentro."
+    assert telefono.nota == "no se ha podido confirmar"
+
+
+def test_el_motivo_escrito_no_llega_al_huesped_por_ningun_sitio(cliente, almacen):
+    _, cierre = cerrar_sin_telefono(cliente)
+
+    estado = cliente.get("/estancias/est-demo/estado", headers=HUESPED)
+    assert "MOTIVO-ESCRITO" not in estado.text
+    assert "MOTIVO-ESCRITO" not in str(cierre["aviso"])
+    assert all("MOTIVO-ESCRITO" not in a.texto for a in almacen.avisos("est-demo"))
+    assert estado.json()["ultima_intervencion"]["todo_en_su_sitio"] is False
+
+
+def test_el_aviso_y_el_resumen_reciben_los_items_sin_resolver(cliente, monkeypatch):
+    import app.rutas.estancias as rutas_estancias
+    import app.rutas.intervenciones as rutas_intervenciones
+
+    llamadas = {}
+
+    def aviso_falso(intervencion, items, zonas):
+        llamadas["aviso"] = (items, zonas)
+        return "Aviso de prueba."
+
+    def resumen_falso(habitacion, ultima, items=None, ahora=None):
+        llamadas["resumen"] = items
+        return "Resumen de prueba."
+
+    monkeypatch.setattr(rutas_intervenciones, "aviso_cierre", aviso_falso)
+    monkeypatch.setattr(rutas_estancias, "resumen_voz", resumen_falso)
+    cerrar_sin_telefono(cliente)
+    cliente.get("/estancias/est-demo/estado", headers=HUESPED)
+
+    items, zonas = llamadas["aviso"]
+    sin_resolver = {i.objeto_id: i.estado for i in items if i.estado == "falta"}
+    assert sin_resolver == {"obj-telefono": "falta"}
+    assert [z.id for z in zonas] == ZONAS
+    assert [i.objeto_id for i in llamadas["resumen"]] == [i.objeto_id for i in items]
+
+
+def test_el_checklist_de_una_cerrada_es_el_del_cierre(cliente):
+    id = en_salida(cliente)
+    capturar(cliente, id, "salida", {**ENTRADA, "lavabo": [det("vaso", 0.8, 0.2)]})
+    capturar(cliente, id, "salida", {"escritorio": [
+        det("telefono", 0.2, 0.5), det("cepillo", 0.8, 0.2)
+    ]})  # fmt: skip
+    despejar_pasos(cliente, id)
+    confirmar(
+        cliente, id, "obj-cepillo", "justificado",
+        motivo="colgado_guardado", nueva_zona_id="escritorio",
+    )  # fmt: skip
+    cliente.post(f"/intervenciones/{id}/cerrar", headers=LIMPIEZA)
+
+    checklist = cliente.get(f"/intervenciones/{id}/checklist", headers=LIMPIEZA).json()
+
+    # La referencia del cepillo ya está en el escritorio, pero el checklist
+    # sigue contando lo que pasó al cerrar.
+    cepillo = next(i for i in checklist["items"] if i["objeto_id"] == "obj-cepillo")
+    assert cepillo["estado"] == "justificado"
+    assert cepillo["esperado"]["zona_id"] == "lavabo"
+    assert checklist["intervencion"]["fase"] == "cerrada"
 
 
 def test_cerrar_sin_cuerpo_vale_si_no_hacen_falta_motivos(cliente):

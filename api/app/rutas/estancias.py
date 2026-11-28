@@ -12,6 +12,7 @@ from app.contrato import (
     ErrorApi,
     Estado,
     Estancia,
+    ItemChecklist,
     RespuestaVincular,
     UltimaIntervencion,
 )
@@ -57,30 +58,38 @@ def vincular(
 
 def ultima_intervencion(
     almacen: Almacen, estancia_id: str
-) -> UltimaIntervencion | None:
-    """La última intervención cerrada de la estancia, si la hay."""
+) -> tuple[UltimaIntervencion | None, list[ItemChecklist] | None]:
+    """La última intervención cerrada de la estancia y los ítems con que se cerró.
+
+    Sin intervenciones cerradas, `(None, None)`.
+    """
     cerradas = [
         i for i in almacen.intervenciones(estancia_id) if i.cerrada_en is not None
     ]
     if not cerradas:
-        return None
+        return None, None
     ultima = max(cerradas, key=lambda i: i.cerrada_en)
-    return UltimaIntervencion(
-        rol=ultima.rol,
-        cerrada_en=ultima.cerrada_en,
-        todo_en_su_sitio=bool(almacen.trabajo(ultima.id).todo_en_su_sitio),
+    trabajo = almacen.trabajo(ultima.id)
+    final = trabajo.checklist_cierre
+    return (
+        UltimaIntervencion(
+            rol=ultima.rol,
+            cerrada_en=ultima.cerrada_en,
+            todo_en_su_sitio=bool(trabajo.todo_en_su_sitio),
+        ),
+        final.items if final else None,
     )
 
 
 @router.get("/estancias/{estancia_id}/estado", responses=DEL_HUESPED)
 def estado(estancia: EstanciaDelHuesped, almacen: AlmacenDep) -> Estado:
     habitacion = buscar_habitacion(almacen, estancia.habitacion_id)
-    ultima = ultima_intervencion(almacen, estancia.id)
+    ultima, items = ultima_intervencion(almacen, estancia.id)
     return Estado(
         estancia_id=estancia.id,
         habitacion_id=habitacion.id,
-        # SPEC-006 completa el resumen con la última intervención.
-        resumen_voz=resumen_voz(habitacion, ultima),
+        # El resumen cuenta lo mismo que el aviso del último cierre (SPEC-006).
+        resumen_voz=resumen_voz(habitacion, ultima, items),
         ultima_intervencion=ultima,
         objetos=almacen.objetos(estancia.id),
     )

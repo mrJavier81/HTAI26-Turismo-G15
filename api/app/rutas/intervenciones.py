@@ -122,6 +122,7 @@ def _checklist(
         trabajo if trabajo is not None else almacen.trabajo(intervencion.id),
         almacen.objetos(intervencion.estancia_id),
         habitacion.pasos,
+        habitacion.zonas,
         motivos,
     )
 
@@ -295,6 +296,10 @@ def ver_checklist(
         raise _conflicto(
             "Aún no hay checklist: termina la captura de entrada y fija la referencia."
         )
+    if intervencion.fase == "cerrada":
+        final = almacen.trabajo(intervencion_id).checklist_cierre
+        if final is not None:
+            return final
     return _checklist(almacen, intervencion)
 
 
@@ -334,7 +339,6 @@ def cerrar(
     objetos = aplicar_cierre(
         almacen.objetos(intervencion.estancia_id),
         checklist.items,
-        motivos,
         habitacion.zonas,
         rol,
         fecha,
@@ -342,12 +346,16 @@ def cerrar(
     intervencion.fase = "cerrada"
     intervencion.cerrada_en = fecha
     trabajo.todo_en_su_sitio = todo_en_su_sitio(checklist.items)
+    trabajo.checklist_cierre = checklist.model_copy(
+        update={"intervencion": intervencion}
+    )
+    # Cuando SPEC-006 esté en develop: `avisos.registrar_aviso(...)`.
     aviso = Aviso(
         id=f"av-{uuid4().hex[:8]}",
         estancia_id=intervencion.estancia_id,
         fecha=fecha,
         tipo="intervencion_cerrada",
-        texto=aviso_cierre(intervencion, checklist.items),
+        texto=aviso_cierre(intervencion, checklist.items, habitacion.zonas),
         se_puede_deshacer=False,
     )
     almacen.guardar_objetos(intervencion.estancia_id, objetos)

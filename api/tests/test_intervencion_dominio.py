@@ -258,7 +258,7 @@ def test_el_checklist_de_mantenimiento_solo_lleva_objetos_del_hotel():
     ]
 
     checklist = construir_checklist(
-        intervencion("mantenimiento"), TrabajoIntervencion(), objetos, []
+        intervencion("mantenimiento"), TrabajoIntervencion(), objetos, [], ZONAS
     )
 
     assert [i.objeto_id for i in checklist.items] == ["obj-mando"]
@@ -277,7 +277,7 @@ def test_el_checklist_lleva_los_pasos_con_su_estado():
         Paso(id="otro", nombre="otro"),
     ]
 
-    checklist = construir_checklist(intervencion(), trabajo, [], pasos)
+    checklist = construir_checklist(intervencion(), trabajo, [], pasos, ZONAS)
 
     assert [(p.paso_id, p.estado, p.obstaculos) for p in checklist.pasos] == [
         ("entrada-cama", "despejado", []),
@@ -285,6 +285,17 @@ def test_el_checklist_lleva_los_pasos_con_su_estado():
         ("otro", "pendiente", []),
     ]
     assert checklist.puede_cerrar is False
+
+
+def test_el_checklist_dice_donde_se_ha_visto_cada_objeto():
+    objetos = [objeto("obj-mando", "mando", "mesilla-derecha")]
+    trabajo = TrabajoIntervencion(salida={"escritorio": [det("mando", 0.8, 0.2)]})
+
+    checklist = construir_checklist(intervencion(), trabajo, objetos, [], ZONAS)
+
+    [mando] = checklist.items
+    assert mando.estado == "movido"
+    assert mando.visto.texto == "escritorio, detrás a la derecha"
 
 
 # --- Cierre ---
@@ -313,11 +324,10 @@ def item(
     )
 
 
-def cerrar_uno(it: ItemChecklist, motivos=None) -> ObjetoEstancia:
+def cerrar_uno(it: ItemChecklist) -> ObjetoEstancia:
     [resultado] = aplicar_cierre(
         [objeto(it.objeto_id, "vaso", "lavabo")],
         [it],
-        motivos or {},
         ZONAS,
         "limpieza",
         FECHA,
@@ -338,11 +348,11 @@ def test_cierre_ok_o_hecho_queda_en_su_sitio_y_confirmado(estado):
 @pytest.mark.parametrize(
     ("motivo", "situacion", "nota"),
     [
-        ("retirado_para_lavar", "retirado", "retirado para lavar"),
-        ("colgado_guardado", "retirado", "colgado o guardado"),
-        ("en_reparacion", "no_disponible", "en reparación"),
-        ("apartado_del_paso", "en_su_sitio", "apartado del paso"),
-        ("sustituido", "en_su_sitio", "sustituido"),
+        ("retirado_para_lavar", "retirado", "se ha retirado para lavar"),
+        ("colgado_guardado", "retirado", "se ha guardado"),
+        ("en_reparacion", "no_disponible", "está en reparación"),
+        ("apartado_del_paso", "en_su_sitio", "se ha apartado del paso"),
+        ("sustituido", "en_su_sitio", "se ha sustituido"),
     ],
 )
 def test_cierre_justificado_sin_zona_segun_el_motivo(motivo, situacion, nota):
@@ -368,7 +378,7 @@ def test_cierre_justificado_con_zona_nueva_toma_la_posicion_vista_alli():
     assert vaso.posicion == Posicion(lateral="derecha", fondo="detras")
     assert vaso.texto == "escritorio, detrás a la derecha"
     assert (vaso.cx, vaso.cy) == (None, None)
-    assert vaso.nota == "colgado o guardado"
+    assert vaso.nota == "se ha guardado"
 
 
 def test_cierre_justificado_con_zona_nueva_donde_no_se_vio_guarda_la_posicion():
@@ -386,18 +396,19 @@ def test_cierre_en_reparacion_no_se_mueve_aunque_traiga_zona():
     assert vaso.zona_id == "lavabo"
 
 
-def test_cierre_importante_sin_resolver_queda_sin_confirmar_con_la_frase():
-    vaso = cerrar_uno(item("obj-vaso", "falta"), {"obj-vaso": " No estaba al entrar "})
+@pytest.mark.parametrize("estado", ["pendiente", "falta", "movido"])
+def test_cierre_importante_sin_resolver_queda_sin_confirmar_con_nota_neutra(estado):
+    vaso = cerrar_uno(item("obj-vaso", estado))
 
     assert vaso.situacion == "sin_confirmar"
-    assert vaso.nota == "No estaba al entrar"
+    assert vaso.nota == "no se ha podido confirmar"
     assert vaso.confirmado_en is None
 
 
 def test_cierre_no_toca_lo_que_no_esta_en_el_checklist():
     libro = objeto("obj-libro", "libro", "escritorio", nivel="secundario")
 
-    [resultado] = aplicar_cierre([libro], [], {}, ZONAS, "limpieza", FECHA)
+    [resultado] = aplicar_cierre([libro], [], ZONAS, "limpieza", FECHA)
 
     assert resultado == libro
 

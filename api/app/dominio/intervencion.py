@@ -27,7 +27,12 @@ from app.contrato import (
 )
 from app.dominio.comparacion import Confirmacion, comparar, evaluar_cierre
 from app.dominio.estancia import NIVEL_FUERA_DEL_PERFIL
-from app.dominio.textos import nota_motivo, texto_ubicacion
+from app.dominio.textos import (
+    NOTA_SIN_CONFIRMAR,
+    instruccion,
+    nota_motivo,
+    texto_ubicacion,
+)
 
 CLASES_DE_OBJETO: frozenset[str] = frozenset(get_args(ClaseObjeto))
 """Lo que se sigue. Las demás clases que manda el detector son obstáculos."""
@@ -52,6 +57,9 @@ class TrabajoIntervencion(Modelo):
     confirmaciones: list[Confirmacion] = Field(default_factory=list)
     todo_en_su_sitio: bool | None = None
     """Se rellena al cerrar: todos los ítems estaban en `ok` o `hecho`."""
+    checklist_cierre: Checklist | None = None
+    """El checklist con el que se cerró. Lo cuentan el aviso y el resumen de voz,
+    y es el que se devuelve después: los objetos ya han cambiado con el cierre."""
 
 
 # --- Fijar la referencia ---
@@ -195,14 +203,22 @@ def construir_checklist(
     trabajo: TrabajoIntervencion,
     objetos: list[ObjetoEstancia],
     pasos: list[Paso],
+    zonas: list[Zona],
     motivos: dict[str, str] | None = None,
 ) -> Checklist:
-    """El checklist de la captura de salida, recalculado desde cero."""
-    items = comparar(
-        objetos_que_ve(intervencion.rol, objetos),
-        trabajo.salida,
-        trabajo.confirmaciones,
-        intervencion.zonas,
+    """El checklist de la captura de salida, recalculado desde cero.
+
+    `zonas` son las de la habitación: dan nombre a `visto.texto` y a la
+    `instruccion` de cada ítem, que `comparar` deja sin rellenar.
+    """
+    items = con_textos(
+        comparar(
+            objetos_que_ve(intervencion.rol, objetos),
+            trabajo.salida,
+            trabajo.confirmaciones,
+            intervencion.zonas,
+        ),
+        zonas,
     )
     pasos_checklist = [_paso(paso, trabajo.pasos.get(paso.id)) for paso in pasos]
     cierre = evaluar_cierre(items, pasos_checklist, motivos or {})
@@ -214,6 +230,21 @@ def construir_checklist(
         bloqueos=cierre.bloqueos,
         requiere_motivo=cierre.requiere_motivo,
     )
+
+
+def con_textos(items: list[ItemChecklist], zonas: list[Zona]) -> list[ItemChecklist]:
+    """Los ítems con `visto.texto` y la `instruccion` para recolocar."""
+    por_zona = {zona.id: zona for zona in zonas}
+    resultado = []
+    for item in items:
+        item = item.model_copy(deep=True)
+        if item.visto is not None and item.visto.zona_id in por_zona:
+            item.visto.texto = texto_ubicacion(
+                por_zona[item.visto.zona_id], item.visto.posicion
+            )
+        item.instruccion = instruccion(item, zonas)
+        resultado.append(item)
+    return resultado
 
 
 def _paso(paso: Paso, marcado: CuerpoPaso | None) -> PasoChecklist:
@@ -245,7 +276,6 @@ def todo_en_su_sitio(items: list[ItemChecklist]) -> bool:
 def aplicar_cierre(
     objetos: list[ObjetoEstancia],
     items: list[ItemChecklist],
-    motivos: dict[str, str],
     zonas: list[Zona],
     rol: Rol,
     fecha: str,
@@ -254,7 +284,8 @@ def aplicar_cierre(
 
     - `ok` o `hecho`: `en_su_sitio`, confirmado por el rol en esa fecha.
     - `justificado`: según el motivo (ver las Notas de la spec) y con su nota.
-    - Un importante sin resolver: `sin_confirmar`, con la frase de `motivos`.
+    - Un importante sin resolver: `sin_confirmar`, con `NOTA_SIN_CONFIRMAR`.
+      El motivo que escribe el personal no se guarda: no llega al huésped.
     Los objetos que no salen en el checklist no cambian.
     """
     por_zona = {zona.id: zona for zona in zonas}
@@ -264,7 +295,7 @@ def aplicar_cierre(
         objeto = objeto.model_copy(deep=True)
         item = por_objeto.get(objeto.id)
         if item is not None:
-            _cerrar_objeto(objeto, item, motivos, por_zona, rol, fecha)
+            _cerrar_objeto(objeto, item, por_zona, rol, fecha)
         resultado.append(objeto)
     return resultado
 
@@ -272,7 +303,6 @@ def aplicar_cierre(
 def _cerrar_objeto(
     objeto: ObjetoEstancia,
     item: ItemChecklist,
-    motivos: dict[str, str],
     zonas: dict[str, Zona],
     rol: Rol,
     fecha: str,
@@ -293,7 +323,7 @@ def _cerrar_objeto(
             objeto.situacion = "en_su_sitio"
     else:
         objeto.situacion = "sin_confirmar"
-        objeto.nota = motivos.get(objeto.id, "").strip() or None
+        objeto.nota = NOTA_SIN_CONFIRMAR
         return
     objeto.confirmado_en = fecha
     objeto.confirmado_por = rol

@@ -320,6 +320,21 @@ def test_ningun_cuerpo_acepta_campos_fuera_del_contrato(cliente, metodo, ruta, c
     assert respuesta.status_code == 422
 
 
+def test_fijar_no_tiene_cuerpo_y_rechaza_campos(cliente):
+    id = abrir(cliente)
+    capturar(cliente, id, "entrada", ENTRADA)
+
+    con_foto = cliente.post(
+        f"/intervenciones/{id}/entrada/fijar", json={"foto": "A"}, headers=LIMPIEZA
+    )
+    vacio = cliente.post(
+        f"/intervenciones/{id}/entrada/fijar", json={}, headers=LIMPIEZA
+    )
+
+    assert con_foto.status_code == 422
+    assert vacio.status_code == 200
+
+
 # --- Criterio 6: fijar con zonas pendientes ---
 
 

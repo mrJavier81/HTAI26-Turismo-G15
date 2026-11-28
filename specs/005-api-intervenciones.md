@@ -1,7 +1,7 @@
 ---
 id: SPEC-005
 titulo: "API de intervenciones: entrada, salida y cierre"
-estado: en curso
+estado: hecha
 owner: javi
 prioridad: P0
 area: api
@@ -79,9 +79,12 @@ Implementa el contrato §6 «Intervenciones». Usa `comparar` y `evaluar_cierre`
 - **Al fijar** solo se tocan los objetos con referencia en las zonas de la intervención, y se ignoran las detecciones de obstáculos.
 - **Abrir** en una estancia que no está activa da 409. Con la intervención cerrada se puede abrir otra.
 - **Criterio 9:** el cuerpo `{ "despejado": true }` es una abreviatura. `CuerpoPaso` exige `obstaculos`, como el ejemplo del contrato (§6), así que se manda `{ "despejado": true, "obstaculos": [] }`.
-- **Textos, conectados con SPEC-006 (PR #10).** El aviso sale de `textos.aviso_cierre(intervencion, items, zonas)`, con todos los ítems del checklist, también los que se cierran sin resolver, que SPEC-006 nombra con una frase neutra. El resumen de voz sale de `textos.resumen_voz(habitacion, ultima, items)`, con los ítems del checklist con el que se cerró la última intervención, que se guarda al cerrar. La nota de un justificado sale de `textos.nota_motivo(motivo)` («se ha retirado para lavar»). Mientras SPEC-006 no esté en `develop`, `textos.py` lleva una versión mínima con las mismas firmas; al juntar las ramas se queda la de SPEC-006.
+- **Textos, conectados con SPEC-006 (PR #10).** El aviso sale de `textos.aviso_cierre(intervencion, items, zonas)`, con todos los ítems del checklist, también los que se cierran sin resolver, que SPEC-006 nombra con una frase neutra. El resumen de voz sale de `textos.resumen_voz(habitacion, ultima, items)`, con los ítems del checklist con el que se cerró la última intervención, que se guarda al cerrar. La nota de un justificado sale de `textos.nota_motivo(motivo)` («se ha retirado para lavar»). El aviso se guarda con `avisos.registrar_aviso`, con el mismo instante que `cerrada_en`.
 - **`visto.texto` e `instruccion`** de cada ítem los rellena la 005 al construir el checklist, con `textos.texto_ubicacion` y `textos.instruccion`: `comparar` no recibe los nombres de las zonas.
 - **El checklist de una intervención cerrada** es el guardado al cerrar, no uno recalculado: el cierre ya ha cambiado los objetos.
+- **`POST …/entrada/fijar`** no tiene cuerpo en el contrato: si llega uno con cualquier campo, da 422, como pide el criterio 5.
+
+**Pendiente fuera de esta spec:** «Borrar mis datos» (SPEC-003) no toca las intervenciones. Si el huésped borra sus datos después de un cierre, el checklist guardado sigue teniendo sus objetos personales y el resumen de voz los puede seguir nombrando. Encaja en SPEC-023 (check-out y borrado) o en un arreglo de SPEC-003.
 
 ## Plan y tareas
 
@@ -89,11 +92,11 @@ Implementa el contrato §6 «Intervenciones». Usa `comparar` y `evaluar_cierre`
 - [x] **Dominio puro, `app/dominio/intervencion.py`:**
   - `fijar_referencia(objetos, entrada, zonas, perfil)`: mueve referencias, crea los personales (nivel del perfil o `importante`) y marca `no_estaba`, con la regla de un objeto por clase y zona de las Notas. Solo toca objetos con referencia en las zonas de la intervención. Ignora las detecciones de obstáculos.
   - `construir_checklist(...)`: junta `comparar`, los pasos y `evaluar_cierre`.
-  - `aplicar_cierre(objetos, items, motivos, zonas, rol, fecha)`: los efectos del criterio 12 y la tabla de motivos de las Notas.
-  - Aviso y nota del motivo con texto provisional, marcado para que SPEC-006 lo conecte.
+  - `aplicar_cierre(objetos, items, zonas, rol, fecha)`: los efectos del criterio 12 y la tabla de motivos de las Notas.
+  - Aviso, resumen y notas conectados con `textos.py` de SPEC-006.
   - Pruebas unitarias de las tres.
 - [x] **Rutas, `app/rutas/intervenciones.py`:** los ocho endpoints del §6, solo `limpieza` y `mantenimiento`. 404 si no existe la estancia, la intervención, la zona, el paso o el objeto. 409 si la fase no es la que toca (entrada en salida, salida en entrada, cualquier cosa en cerrada).
 - [x] **`ultima_intervencion`** en `GET /estancias/{id}/estado`, pasada también a `resumen_voz`.
 - [x] **Pruebas de API** criterio a criterio (1–13) en `tests/test_intervenciones.py`.
 - [x] **De punta a punta (14):** caso feliz, y un objeto movido que se recoloca y se vuelve a capturar.
-- [ ] `pytest`, `ruff check .`, `ruff format .`; spec al día y PR listo.
+- [x] `pytest`, `ruff check .`, `ruff format .`, `npm run build`, `npm test` y `npm run lint`; spec al día y PR listo.

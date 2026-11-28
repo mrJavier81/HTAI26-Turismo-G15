@@ -23,6 +23,7 @@ from app.contrato import (
     ErrorApi,
     ErrorCierre,
     Intervencion,
+    Modelo,
     RespuestaCerrar,
     Rol,
 )
@@ -50,6 +51,10 @@ ERRORES = {
     404: {"model": ErrorApi},
     409: {"model": ErrorApi},
 }
+
+
+class SinCuerpo(Modelo):
+    """Para los endpoints sin cuerpo en el contrato: cualquier campo da 422."""
 
 
 # --- Ayudas ---
@@ -199,7 +204,10 @@ def capturar_entrada(
 
 @router.post("/intervenciones/{intervencion_id}/entrada/fijar", responses=ERRORES)
 def fijar(
-    intervencion_id: str, _rol: RolIntervencion, almacen: AlmacenDep
+    intervencion_id: str,
+    _rol: RolIntervencion,
+    almacen: AlmacenDep,
+    _cuerpo: Annotated[SinCuerpo | None, Body()] = None,
 ) -> Checklist:
     intervencion = _en_fase(almacen, intervencion_id, "entrada")
     habitacion = _habitacion(almacen, intervencion)

@@ -154,4 +154,4 @@ Una spec está hecha cuando:
 - [ ] Las pruebas, el lint y la build pasan.
 - [ ] Las pantallas nuevas cumplen la [lista de accesibilidad](#accesibilidad-wcag-22-nivel-aa): se han recorrido con teclado y con lector de pantalla, o el PR dice qué no se ha podido comprobar.
 - [ ] La spec refleja lo que se ha construido; si hubo desvíos, están en el PR.
-- [ ] `develop` sigue arrancando después del merge. La entrega validada se promueve a `main` por PR.
+- [ ] Después del merge, `develop` sigue arrancando y se ha probado en Render. La entrega validada se promueve a `main` por PR en la release.

@@ -59,7 +59,8 @@ def estado(estancia: EstanciaDelHuesped, almacen: AlmacenDep) -> Estado:
     return Estado(
         estancia_id=estancia.id,
         habitacion_id=habitacion.id,
-        # SPEC-005 y SPEC-006 rellenan la última intervención y el resumen.
+        # SPEC-005 rellena la última intervención y pasa sus cambios
+        # justificados a `resumen_voz`; sin ella, «Habitación 214. Preparada.»
         resumen_voz=resumen_voz(habitacion, None),
         ultima_intervencion=None,
         objetos=almacen.objetos(estancia.id),

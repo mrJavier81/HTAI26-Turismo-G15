@@ -1,0 +1,55 @@
+.hoja-qr-lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 0.75rem;
+  list-style: none;
+  padding: 0;
+}
+
+.hoja-qr-lista li {
+  border: 1px solid currentColor;
+  padding: 0.5rem;
+  text-align: center;
+  break-inside: avoid;
+}
+
+.hoja-qr-lista svg {
+  display: block;
+  width: min(100%, 9rem);
+  margin-inline: auto;
+}
+
+@page etiquetas-qr {
+  size: A4;
+  margin: 12mm;
+}
+
+@media print {
+  body:has(.hoja-qr) .cabecera,
+  .hoja-qr-acciones,
+  .hoja-qr-lista a {
+    display: none;
+  }
+
+  body:has(.hoja-qr) .contenido {
+    page: etiquetas-qr;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    color: black;
+    background: white;
+  }
+
+  .hoja-qr-lista {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4mm;
+  }
+
+  .hoja-qr-lista strong {
+    font-size: 14pt;
+  }
+
+  .hoja-qr-lista svg {
+    width: 36mm;
+  }
+}

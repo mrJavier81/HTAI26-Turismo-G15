@@ -1,9 +1,10 @@
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 
 import { ROLES, guardarRol } from "../api/sesion";
 import { Pantalla } from "../comun/Pantalla";
 import { NOMBRE_ROL, inicioDe, useRol } from "../comun/roles";
 import type { Rol } from "../contrato/tipos";
+import { parsearRutaEtiqueta } from "../qr/parsearEtiqueta";
 
 /**
  * La portada: sin login en la demo, se elige el rol. Se guarda en el
@@ -11,10 +12,16 @@ import type { Rol } from "../contrato/tipos";
  */
 export function SelectorRol() {
   const navegar = useNavigate();
+  const { state } = useLocation();
   const rolActual = useRol();
 
   function elegir(rol: Rol) {
     guardarRol(rol);
+    const volverQr: unknown = state?.volverQr;
+    if (typeof volverQr === "string" && parsearRutaEtiqueta(volverQr)) {
+      navegar(volverQr, { replace: true });
+      return;
+    }
     navegar(inicioDe(rol));
   }
 

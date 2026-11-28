@@ -48,14 +48,14 @@ Expone la URL base de la web y la de la API. SPEC-008 usa la primera para genera
 
 ## Notas
 
-- Con despliegue automático desde `main`, lo mergeado se puede probar en el móvil sin que nadie haga nada. Es la opción recomendada.
+- Con despliegue automático desde `develop`, lo mergeado se puede probar en el móvil sin que nadie haga nada. Es la opción recomendada.
 - Con túnel, la URL suele cambiar cada vez salvo que se reserve un subdominio. Las etiquetas impresas aguantan el cambio porque el lector solo mira la ruta, pero la cámara del sistema abriría una URL muerta.
 - Si la API guarda el estado en memoria o en un archivo, un servicio que se duerme o se reinicia lo pierde: conviene saberlo antes del ensayo. `POST /dev/reiniciar` lo deja como al principio.
 - Para el día de la demo, tener un plan B sin wifi del recinto: datos del móvil o un punto de acceso propio.
 
 ### Decisión D2
 
-El equipo ha elegido Render para la web estática y FastAPI, con HTTPS y despliegue automático desde `main`. Javier autorizará el acceso de Render al repositorio privado. Los pasos están en [Despliegue HTTPS en Render](../docs/despliegue.md).
+El equipo ha elegido Render para la web estática y FastAPI, con HTTPS y despliegue automático desde `develop`. Render ya tiene acceso al repositorio privado. La versión validada se promueve a `main` por PR. Los pasos están en [Despliegue HTTPS en Render](../docs/despliegue.md).
 
 ### Operación de la demo
 

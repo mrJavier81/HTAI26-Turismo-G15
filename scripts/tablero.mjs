@@ -6,7 +6,7 @@
 //   node scripts/tablero.mjs --sin-red  no hace `git fetch` ni consulta los PR
 //
 // Una spec está «en curso» cuando existe una rama spec/NNN-… (local o en origin).
-// Está «hecha» cuando su archivo lo dice en main.
+// Está «hecha» cuando su archivo lo dice en origin/develop.
 
 import { readdirSync, readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -59,14 +59,20 @@ const specs = readdirSync(dirSpecs)
   .map((archivo) => ({ archivo, ...leerFrontmatter(readFileSync(join(dirSpecs, archivo), "utf8")) }))
   .filter((spec) => spec.id);
 
-// --- Qué dice main y qué ramas hay ---
+// --- Qué dice develop y qué ramas hay ---
 
 if (!sinRed) ejecutar("git", ["fetch", "--quiet", "--prune", "origin"]);
 
-const hechasEnMain = new Set();
+const ramaIntegracion = "origin/develop";
+if (!ejecutar("git", ["rev-parse", "--verify", ramaIntegracion])) {
+  console.error("No está disponible origin/develop. Ejecuta git fetch origin y vuelve a probar.");
+  process.exit(1);
+}
+
+const specsEnDevelop = new Map();
 for (const spec of specs) {
-  const enMain = ejecutar("git", ["show", `origin/main:specs/${spec.archivo}`]);
-  if (enMain && estaHecha(leerFrontmatter(enMain))) hechasEnMain.add(numero(spec.id));
+  const enDevelop = ejecutar("git", ["show", `${ramaIntegracion}:specs/${spec.archivo}`]);
+  if (enDevelop) specsEnDevelop.set(numero(spec.id), leerFrontmatter(enDevelop));
 }
 
 const ramas = new Map(); // "007" -> { ref, nombre }
@@ -81,31 +87,29 @@ for (const ref of (listado ?? "").split(/\r?\n/).filter(Boolean)) {
 
 const prs = new Map(); // "spec/007-…" -> { number, isDraft }
 if (!sinRed) {
-  const salida = ejecutar("gh", ["pr", "list", "--state", "open", "--limit", "100", "--json", "number,headRefName,isDraft"]);
+  const salida = ejecutar("gh", ["pr", "list", "--state", "open", "--base", "develop", "--limit", "100", "--json", "number,headRefName,isDraft"]);
   if (salida) for (const pr of JSON.parse(salida)) prs.set(pr.headRefName, pr);
 }
 
 // --- Estado de cada spec ---
 
-const hecha = (id) => {
-  const n = numero(id);
-  return hechasEnMain.has(n) || estaHecha(specs.find((spec) => numero(spec.id) === n));
-};
+const hecha = (id) => estaHecha(specsEnDevelop.get(numero(id)));
 
 for (const spec of specs) {
   const n = numero(spec.id);
   const rama = ramas.get(n);
+  const integrada = specsEnDevelop.get(n);
   spec.quien = "—";
   spec.detalle = "";
 
   if (hecha(spec.id)) {
     spec.situacion = "hecha";
-    spec.quien = spec.owner ?? "—";
-  } else if (rama || spec.estado === "en curso") {
+    spec.quien = integrada?.owner ?? "—";
+  } else if (rama || integrada?.estado === "en curso" || spec.estado === "en curso") {
     spec.situacion = "en curso";
     const enRama = rama && leerFrontmatter(ejecutar("git", ["show", `${rama.ref}:specs/${spec.archivo}`]) ?? "");
     const autor = rama && ejecutar("git", ["log", "-1", "--format=%an", rama.ref]);
-    const owner = enRama?.owner && enRama.owner !== "—" ? enRama.owner : spec.owner;
+    const owner = enRama?.owner && enRama.owner !== "—" ? enRama.owner : integrada?.owner ?? spec.owner;
     spec.quien = owner && owner !== "—" ? owner : autor || "—";
     const pr = rama && prs.get(rama.nombre);
     spec.detalle = pr ? `PR #${pr.number}${pr.isDraft ? " (borrador)" : " (para revisar)"}` : rama ? rama.nombre : "";

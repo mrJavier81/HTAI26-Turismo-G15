@@ -1,12 +1,12 @@
 # Instrucciones para agentes de IA
 
-Este repo se desarrolla por specs. Cada cambio de código responde a una spec de `specs/`, se hace en la rama de esa spec y entra a `main` por PR. El flujo completo está en [CONTRIBUTING.md](CONTRIBUTING.md).
+Este repo se desarrolla por specs. Cada cambio de código responde a una spec de `specs/`, se hace en la rama de esa spec y entra a `develop` por PR. La entrega se promueve de `develop` a `main`. El flujo completo está en [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Es el MVP de un hackathon: la entrega es el lunes 30 de noviembre de 2026. Lo que no esté en una spec no se construye.
 
 ## Antes de escribir código
 
-1. **Localiza la spec.** La rama se llama `spec/NNN-slug` y la spec es `specs/NNN-slug.md`. Si estás en `main`, o lo que te piden no está en ninguna spec, no implementes: pregunta qué spec es o propón crear una con `specs/_plantilla.md`.
+1. **Localiza la spec.** La rama se llama `spec/NNN-slug` y la spec es `specs/NNN-slug.md`. Si estás en `main` o `develop`, o lo que te piden no está en ninguna spec, no implementes: pregunta qué spec es o propón crear una con `specs/_plantilla.md`.
 2. **Lee, por este orden:** la spec, [`specs/FUNDAMENTOS.md`](specs/FUNDAMENTOS.md) y las secciones de [`specs/CONTRATO.md`](specs/CONTRATO.md) que la spec enlaza.
 3. **Escribe el plan** en «Plan y tareas» de la spec y enséñaselo a la persona antes de implementar.
 
@@ -37,14 +37,14 @@ Viene de las bases del reto. Detalle en [`specs/FUNDAMENTOS.md`](specs/FUNDAMENT
 
 1. Repasa los criterios uno a uno. Di cuáles has comprobado y cómo, y cuáles no has podido comprobar (por ejemplo, los que piden un móvil o un lector de pantalla). No des por bueno lo que no has comprobado.
 2. Pasa las pruebas, el lint y la build.
-3. Pon `estado: hecha` en la spec y marca sus tareas.
-4. No hagas merge a `main`: lo hace una persona después de la revisión.
+3. Marca las tareas verificadas y pon `estado: hecha` cuando se hayan comprobado todos los criterios.
+4. No fusiones PR: lo hace una persona después de la revisión.
 
 ## Git
 
-- Nunca hagas commit en `main`.
+- Nunca hagas commit directamente en `main` ni en `develop`.
 - Ramas `spec/NNN-slug`. Commits `tipo(spec-NNN): qué cambia`, con `feat`, `fix`, `test`, `docs` o `chore`.
-- Para traer `main` a la rama, `git merge origin/main`. No reescribas el historial de una rama ya subida.
+- Para traer `develop` a la rama, `git fetch origin` y `git merge origin/develop`. No reescribas el historial de una rama ya subida.
 
 ## Comandos
 

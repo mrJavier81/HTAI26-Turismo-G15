@@ -1,4 +1,4 @@
-<!-- Título del PR: SPEC-NNN · Título de la spec -->
+<!-- Título: SPEC-NNN · Título de la spec. Base del PR: develop. -->
 
 **Spec:** `specs/NNN-slug.md`
 
@@ -25,7 +25,7 @@
 - [ ] Las pantallas nuevas cumplen la lista de accesibilidad de `specs/FUNDAMENTOS.md` (WCAG 2.2 AA): las he recorrido con teclado y con lector de pantalla, o digo abajo qué no he podido comprobar.
 - [ ] No sube ninguna imagen al servidor ni hay datos reales.
 - [ ] No toca el contrato, o el cambio de contrato ya está mergeado en su propio PR.
-- [ ] La spec está al día con lo construido y dice `estado: hecha`.
+- [ ] La spec está al día con lo construido y dice `estado: hecha` cuando todos los criterios están comprobados. Si queda una prueba que requiere Render, indica qué falta en «Desvíos y pendientes» y conserva `estado: en curso`.
 
 ## Desvíos y pendientes
 

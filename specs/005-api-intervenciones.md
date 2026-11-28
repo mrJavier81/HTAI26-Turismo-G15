@@ -26,6 +26,7 @@ Es el bucle central visto desde el servidor. Una intervención empieza con la ca
 - **Fijar la referencia** al terminar la entrada: lo que se ha visto pasa a ser dónde debe estar cada objeto.
 - El checklist se recalcula con el motor de SPEC-004 después de cada cambio.
 - Efectos del cierre sobre los objetos de la estancia y creación del aviso al huésped.
+- `ultima_intervencion` en `GET /estancias/{id}/estado`: la última intervención cerrada de la estancia (lo dejó pendiente SPEC-003).
 
 **No entra**
 
@@ -68,6 +69,29 @@ Implementa el contrato §6 «Intervenciones». Usa `comparar` y `evaluar_cierre`
 - Al fijar, un objeto por clase y zona. Si hay dos de la misma clase en zonas distintas, cada detección se asigna al objeto de esa clase que ya tenía la referencia en esa zona; si no hay ninguno, al que quede libre.
 - `retirado_para_lavar` y `colgado_guardado` sin zona dan `retirado`; `en_reparacion` da `no_disponible`; `apartado_del_paso` y `sustituido` dejan el objeto `en_su_sitio` en la zona que corresponda.
 
+**Decisiones tomadas al cogerla** (donde la spec no decía nada):
+
+- **Mantenimiento** no ve la clase, el nivel ni la posición de lo personal (contrato, §7), y un `ItemChecklist` los lleva. Su checklist solo incluye los objetos del hotel. Las reglas propias de mantenimiento siguen siendo de SPEC-022.
+- **Importante sin resolver cerrado con una frase en `motivos`:** queda `sin_confirmar`, con la frase en `nota`.
+- **Justificado con `nueva_zona_id`:** la posición es la que se vio en la salida si estaba en esa zona; si no, se queda la anterior.
+- **`GET …/checklist` en fase `entrada`** da 409: aún no hay referencia. Con la intervención cerrada devuelve el checklist final.
+- **`todo_en_su_sitio`** es verdadero si al cerrar todos los ítems estaban en `ok` o `hecho`.
+- **Al fijar** solo se tocan los objetos con referencia en las zonas de la intervención, y se ignoran las detecciones de obstáculos.
+- **Abrir** en una estancia que no está activa da 409. Con la intervención cerrada se puede abrir otra.
+- **Criterio 9:** el cuerpo `{ "despejado": true }` es una abreviatura. `CuerpoPaso` exige `obstaculos`, como el ejemplo del contrato (§6), así que se manda `{ "despejado": true, "obstaculos": [] }`.
+- El texto del aviso sale de `textos.aviso_cierre(intervencion, items)`, en versión mínima («Limpieza terminada.») hasta que SPEC-006 la complete con la misma firma. La nota de un justificado sale de `textos.nota_motivo(motivo)`.
+
 ## Plan y tareas
 
-- [ ] …
+- [x] **Almacén del trabajo.** Lo capturado no cabe en `Intervencion` (contrato), así que va aparte: un modelo interno `TrabajoIntervencion` (entrada y salida por zona, pasos y confirmaciones) con `trabajo(id)` y `guardar_trabajo(id, trabajo)` en `Almacen` y `AlmacenMemoria`. `Intervencion` sigue saliendo limpia en la ficha.
+- [x] **Dominio puro, `app/dominio/intervencion.py`:**
+  - `fijar_referencia(objetos, entrada, zonas, perfil)`: mueve referencias, crea los personales (nivel del perfil o `importante`) y marca `no_estaba`, con la regla de un objeto por clase y zona de las Notas. Solo toca objetos con referencia en las zonas de la intervención. Ignora las detecciones de obstáculos.
+  - `construir_checklist(...)`: junta `comparar`, los pasos y `evaluar_cierre`.
+  - `aplicar_cierre(objetos, items, motivos, zonas, rol, fecha)`: los efectos del criterio 12 y la tabla de motivos de las Notas.
+  - Aviso y nota del motivo con texto provisional, marcado para que SPEC-006 lo conecte.
+  - Pruebas unitarias de las tres.
+- [x] **Rutas, `app/rutas/intervenciones.py`:** los ocho endpoints del §6, solo `limpieza` y `mantenimiento`. 404 si no existe la estancia, la intervención, la zona, el paso o el objeto. 409 si la fase no es la que toca (entrada en salida, salida en entrada, cualquier cosa en cerrada).
+- [x] **`ultima_intervencion`** en `GET /estancias/{id}/estado`, pasada también a `resumen_voz`.
+- [x] **Pruebas de API** criterio a criterio (1–13) en `tests/test_intervenciones.py`.
+- [x] **De punta a punta (14):** caso feliz, y un objeto movido que se recoloca y se vuelve a capturar.
+- [ ] `pytest`, `ruff check .`, `ruff format .`; spec al día y PR listo.

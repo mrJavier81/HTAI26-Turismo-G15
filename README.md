@@ -20,6 +20,42 @@ El MVP se construye por specs: cada trozo de trabajo está descrito en [`specs/`
 | Tipos, etiquetas QR, rutas y API | [specs/CONTRATO.md](specs/CONTRATO.md) |
 | La propuesta completa | [docs/Mi Sitio - Propuesta.md](docs/Mi%20Sitio%20-%20Propuesta.md) |
 
+## Arrancar en local
+
+Necesitas **Node 22** o superior y **Python 3.11**. La API y la web se arrancan cada una en su terminal, desde la raíz del repo.
+
+### API
+
+```bash
+cd api
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\Activate.ps1 (PowerShell) o source .venv/Scripts/activate (Git Bash)
+pip install -r requirements-dev.txt
+uvicorn app.main:app --reload
+```
+
+Queda en <http://localhost:8000>. Para comprobarla, abre <http://localhost:8000/salud>, que responde `{"estado":"ok"}`. La documentación interactiva está en <http://localhost:8000/docs>.
+
+### Web
+
+```bash
+cd web
+npm install
+cp .env.example .env             # en Windows (PowerShell): Copy-Item .env.example .env
+npm run dev
+```
+
+Queda en <http://localhost:5173>.
+
+**Sin la API.** Pon `VITE_API_MOCK=1` en `web/.env` y vuelve a lanzar `npm run dev`. El cliente responde en memoria con [`datos/semilla.json`](datos/semilla.json).
+
+### Pruebas y lint
+
+| Dónde | Pruebas | Lint | Build |
+| --- | --- | --- | --- |
+| `web/` | `npm test` | `npm run lint`: ESLint con reglas de accesibilidad y formato con Prettier. `npm run format` corrige el formato | `npm run build` |
+| `api/` (con el entorno activado) | `pytest` | `ruff check .` | — |
+
 # Autores  Grupo 15 - *Los Maldeanos*
 
 

@@ -1,6 +1,6 @@
 ---
 name: spec-coger
-description: Reserva una spec de specs/ para quien lo pide. Comprueba que está libre, crea la rama spec/NNN-slug desde main, la marca como en curso, la sube y prepara el PR en borrador. Úsalo cuando alguien diga que coge, empieza o se queda una spec.
+description: Reserva una spec de specs/ para quien lo pide. Comprueba que está libre, crea la rama spec/NNN-slug desde develop, la marca como en curso, la sube y prepara el PR en borrador. Úsalo cuando alguien diga que coge, empieza o se queda una spec.
 argument-hint: "<número de spec> [javi|saul|fabian|jose]"
 ---
 
@@ -26,7 +26,8 @@ Usa el segundo argumento. Si no hay, dedúcelo de `git config user.name`: Javier
 ## 3. Crear la rama y marcar la spec
 
 ```bash
-git switch main
+git fetch origin
+git switch develop # si no existe localmente: git switch --track origin/develop
 git pull --ff-only
 git switch -c spec/NNN-slug
 ```
@@ -45,8 +46,8 @@ git push -u origin spec/NNN-slug
 
 El título es `SPEC-NNN · <título de la spec>`. El cuerpo sale de `.github/pull_request_template.md`, con los criterios de aceptación de la spec copiados como casillas sin marcar.
 
-- Con `gh`: `gh pr create --draft --title "…" --body-file <archivo temporal>`.
-- Sin `gh`: construye la dirección `https://github.com/<dueño>/<repo>/pull/new/spec/NNN-slug` a partir de `git remote get-url origin`, dásela a la persona y dile que elija «Create draft pull request». Enséñale el título y el cuerpo para que los pegue.
+- Con `gh`: `gh pr create --base develop --draft --title "…" --body-file <archivo temporal>`.
+- Sin `gh`: construye la dirección `https://github.com/<dueño>/<repo>/compare/develop...spec/NNN-slug?expand=1` a partir de `git remote get-url origin`, dásela a la persona y dile que elija «Create draft pull request». Enséñale el título y el cuerpo para que los pegue.
 
 ## 5. Preparar el trabajo
 

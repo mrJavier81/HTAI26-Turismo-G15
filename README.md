@@ -10,7 +10,7 @@ Tenemos como meta una habitación que recuerde sus estados y sepa identificar y 
 
 ## Cómo trabajamos
 
-El MVP se construye por specs: cada trozo de trabajo está descrito en [`specs/`](specs/README.md), con lo que hay que hacer y cómo se comprueba. Cada spec se coge, se hace en su rama y entra a `main` por PR.
+El MVP se construye por specs: cada trozo de trabajo está descrito en [`specs/`](specs/README.md), con lo que hay que hacer y cómo se comprueba. Cada spec se coge, se hace en su rama y entra a `develop` por PR. Render despliega `develop` para las pruebas HTTPS y la versión validada pasa a `main` mediante un PR de entrega.
 
 | Para | Lee |
 | --- | --- |

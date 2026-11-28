@@ -1,6 +1,6 @@
 # Cómo trabajamos
 
-Desarrollo guiado por specs: **primero se escribe qué hay que construir y cómo se comprueba; después se construye**. Cada spec es un trozo del MVP que una persona termina en unas horas. Se coge, se hace en su rama y entra a `develop` por PR. Render despliega `develop` para validar la aplicación por HTTPS. `main` conserva la versión de entrega.
+Desarrollo guiado por specs: **primero se escribe qué hay que construir y cómo se comprueba; después se construye**. Cada spec es un trozo del MVP que una persona termina en unas horas. Se coge, se hace en su rama y entra a `develop` por PR. Render despliega `develop` para validar la aplicación por HTTPS. `main` solo recibe la release: la versión de entrega.
 
 Si todavía no tienes la rama local, créala con `git fetch origin` y `git switch --track origin/develop`.
 
@@ -48,7 +48,9 @@ Repasa los criterios de aceptación uno a uno. Pasa las pruebas, el lint y la bu
 
 Otro miembro del equipo lo revisa contra los criterios de aceptación, no contra sus gustos. Con una aprobación, haz **squash merge** en `develop`. Si un criterio solo se puede comprobar tras desplegar en Render, el equipo puede integrar el cambio tras revisarlo y dejar la spec `en curso`. Conserva su rama y abre un PR de cierre hacia `develop` una vez verificadas las pruebas pendientes. Borra la rama al cerrar la spec.
 
-### 7. Promover la entrega
+**Cada PR mergeado en `develop` se prueba en Render.** Render despliega solo; cuando termine, quien mergea abre la web de Render y comprueba que lo nuevo funciona y que lo anterior sigue funcionando. Si algo falla, avísalo en el grupo: arreglarlo va antes que seguir mergeando.
+
+### 7. Promover la entrega (release)
 
 Cuando el equipo haya validado el conjunto en Render, abre un PR de `develop` a `main`. Usa **merge commit** para conservar el historial compartido entre ambas ramas. Si `main` contiene cambios que aún faltan en `develop`, incorpóralos primero mediante un PR de `main` a `develop` y vuelve a validar.
 
@@ -64,7 +66,7 @@ Entre medias, se le pide que implemente la spec; las reglas que sigue están en 
 
 ## Reglas
 
-- **Una spec, una rama.** Los PR de trabajo van a `develop`. Los PR de entrega van de `develop` a `main`. Nadie sube commits directamente a ninguna de las dos.
+- **Una spec, una rama.** Toda rama de trabajo (`spec/…`, `docs/…`, `fix/…`, `contrato/…`) sale de `develop` y su PR va a `develop`. Los PR de entrega van de `develop` a `main`. Nadie sube commits directamente a ninguna de las dos.
 - **`develop` y `main` siempre arrancan.** Si un merge rompe alguna de las dos, arreglarlo va antes que cualquier otra cosa.
 - **La spec manda.** Si lo que se construye se desvía de la spec, se cambia la spec en el mismo PR y se dice en la descripción. Código y spec no pueden contar cosas distintas.
 - **El contrato es de todos.** Un cambio en [`specs/CONTRATO.md`](specs/CONTRATO.md) va en un PR aparte y pequeño, avisado en el grupo, y se integra primero en `develop`.

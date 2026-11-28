@@ -43,7 +43,7 @@ Viene de las bases del reto. Detalle en [`specs/FUNDAMENTOS.md`](specs/FUNDAMENT
 ## Git
 
 - Nunca hagas commit directamente en `main` ni en `develop`.
-- Ramas `spec/NNN-slug`. Commits `tipo(spec-NNN): qué cambia`, con `feat`, `fix`, `test`, `docs` o `chore`.
+- Ramas `spec/NNN-slug`, siempre desde `develop` y con el PR hacia `develop`. A `main` solo llega la release, con un PR de `develop` a `main` que abre una persona. Commits `tipo(spec-NNN): qué cambia`, con `feat`, `fix`, `test`, `docs` o `chore`.
 - Para traer `develop` a la rama, `git fetch origin` y `git merge origin/develop`. No reescribas el historial de una rama ya subida.
 
 ## Comandos

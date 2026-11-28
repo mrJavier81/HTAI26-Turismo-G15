@@ -1,7 +1,7 @@
 ---
 id: SPEC-001
 titulo: Esqueleto del repo
-estado: en curso
+estado: hecha
 owner: fabian
 prioridad: P0
 area: infra
@@ -73,16 +73,22 @@ Expone, para el resto de specs:
 - **Ids de los objetos.** La semilla no da id a los objetos del hotel. El mock usa `obj-mando`, `obj-telefono` y `obj-vaso`; la API (SPEC-003) debería usar los mismos.
 - **`resumen_voz` en el mock.** Es una frase fija del mock, como cualquier otra respuesta fija. La web no la compone.
 - **Una pantalla por archivo.** Cada ruta tiene su componente en su carpeta (`huesped/`, `personal/`, `gestion/`, `qr/`, `dev/`), para que cada spec toque solo el suyo y nadie choque en el router.
+- **ESLint 9, no 10.** `eslint-plugin-jsx-a11y` todavía no admite ESLint 10. Cuando lo admita, se puede subir.
+- **Prettier con `endOfLine: "auto"`.** Es lo único que cambia de la configuración por defecto. Con `* text=auto` y Git en Windows, los archivos salen con CRLF y Prettier por defecto exige LF: el lint fallaría en cada clon de Windows.
+- **`httpx2` en las pruebas de la API.** Starlette ya no quiere `httpx` para `TestClient` y avisa de que se use `httpx2`.
+- **Los dos lados del contrato se comprueban solos.** `api/tests/test_contrato.py` lee `tipos.ts` y lo compara con `contrato.py`: mismos tipos y mismos campos. Por eso `tipos.ts` lleva un campo por línea y los objetos anidados tienen su propia interfaz (`Consentimiento`, `Preferencias`, `Ubicacion`, `Insignias`…).
+- **El cliente guarda el código de estancia** al vincular, para mandarlo en `X-Codigo-Estancia`. El id de la estancia lo guarda quien lo necesite (SPEC-013).
+- **El icono de la PWA es un SVG.** Basta para el manifest mínimo; los PNG para instalar en todos los móviles irían con SPEC-002 si hacen falta.
 
 ## Plan y tareas
 
-- [ ] 1. API: FastAPI con `GET /salud`, CORS abierto, `app/contrato.py` (§2 y formas de §6) y `app/semilla.py`, que carga y valida la semilla al arrancar. `requirements.txt` y `requirements-dev.txt`. Pruebas de `/salud` y de la semilla.
-- [ ] 2. Web: Vite + React + TypeScript con `react-router`. ESLint con `jsx-a11y`, Prettier y Vitest.
-- [ ] 3. `web/src/contrato/tipos.ts`, con los mismos nombres de campo que `contrato.py`.
-- [ ] 4. Base accesible: `lang="es"`, cabecera, `<main>`, región `aria-live` global con `anunciar()` en `src/voz/`, componente `Pantalla` (título, `<h1>` y foco al cambiar de ruta) y `tokens.css`.
-- [ ] 5. Todas las rutas del contrato §5 como pantallas vacías, una por archivo. Página de «no encontrada».
-- [ ] 6. Selector de rol en `/`: cuatro botones, rol guardado en el dispositivo y paso al inicio de ese rol.
-- [ ] 7. Cliente de la API: interfaz con un método por endpoint de §6, implementación real con `X-Rol` y `X-Codigo-Estancia`, y mock con habitación, vincular, ficha y estado. Pruebas de los criterios 5 y 6.
-- [ ] 8. Manifest de PWA con icono SVG.
-- [ ] 9. `.env.example` en `web/` y `api/`; comandos reales en `README.md` y `AGENTS.md`.
-- [ ] 10. Build, pruebas, lint, pytest y ruff; recorrido con teclado; arranque desde un clon limpio.
+- [x] 1. API: FastAPI con `GET /salud`, CORS abierto, `app/contrato.py` (§2 y formas de §6) y `app/semilla.py`, que carga y valida la semilla al arrancar. `requirements.txt` y `requirements-dev.txt`. Pruebas de `/salud` y de la semilla.
+- [x] 2. Web: Vite + React + TypeScript con `react-router`. ESLint con `jsx-a11y`, Prettier y Vitest.
+- [x] 3. `web/src/contrato/tipos.ts`, con los mismos nombres de campo que `contrato.py`.
+- [x] 4. Base accesible: `lang="es"`, cabecera, `<main>`, región `aria-live` global con `anunciar()` en `src/voz/`, componente `Pantalla` (título, `<h1>` y foco al cambiar de ruta) y `tokens.css`.
+- [x] 5. Todas las rutas del contrato §5 como pantallas vacías, una por archivo. Página de «no encontrada».
+- [x] 6. Selector de rol en `/`: cuatro botones, rol guardado en el dispositivo y paso al inicio de ese rol.
+- [x] 7. Cliente de la API: interfaz con un método por endpoint de §6, implementación real con `X-Rol` y `X-Codigo-Estancia`, y mock con habitación, vincular, ficha y estado. Pruebas de los criterios 5 y 6.
+- [x] 8. Manifest de PWA con icono SVG.
+- [x] 9. `.env.example` en `web/` y `api/`; comandos reales en `README.md` y `AGENTS.md`.
+- [x] 10. Build, pruebas, lint, pytest y ruff; recorrido con teclado; arranque desde un clon limpio.

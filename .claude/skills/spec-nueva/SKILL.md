@@ -30,7 +30,7 @@ Copia `specs/_plantilla.md` a `specs/NNN-slug.md`, borra el comentario de ayuda 
 - **Alcance:** qué entra y qué no. Lo que no entra, con la spec que lo cubre si la hay.
 - **Criterios de aceptación:** cada uno comprobable con una prueba o a mano. Si no se puede comprobar, no es un criterio.
 - **Contrato:** qué consume y qué expone. Si necesita cambiar `specs/CONTRATO.md`, dilo en este apartado; el cambio va en un PR aparte.
-- **Frontmatter:** prioridad (P0, P1 o P2), área, estimación en horas, `depende_de` (specs que tienen que estar en `main` antes) e `integra_con` (specs con las que conecta después).
+- **Frontmatter:** prioridad (P0, P1 o P2), área, estimación en horas, `depende_de` (specs que tienen que estar hechas en `develop` antes) e `integra_con` (specs con las que conecta después).
 
 Una spec es un trozo que una persona termina en dos a cinco horas. Si sale más grande, pártela en dos.
 

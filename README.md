@@ -10,7 +10,7 @@ Tenemos como meta una habitación que recuerde sus estados y sepa identificar y 
 
 ## Cómo trabajamos
 
-El MVP se construye por specs: cada trozo de trabajo está descrito en [`specs/`](specs/README.md), con lo que hay que hacer y cómo se comprueba. Cada spec se coge, se hace en su rama y entra a `main` por PR.
+El MVP se construye por specs: cada trozo de trabajo está descrito en [`specs/`](specs/README.md), con lo que hay que hacer y cómo se comprueba. Cada spec se coge, se hace en su rama y entra a `develop` por PR. Render despliega `develop` para las pruebas HTTPS y la versión validada pasa a `main` mediante un PR de entrega.
 
 | Para | Lee |
 | --- | --- |
@@ -19,6 +19,13 @@ El MVP se construye por specs: cada trozo de trabajo está descrito en [`specs/`
 | Alcance del MVP, stack y reglas comunes | [specs/FUNDAMENTOS.md](specs/FUNDAMENTOS.md) |
 | Tipos, etiquetas QR, rutas y API | [specs/CONTRATO.md](specs/CONTRATO.md) |
 | La propuesta completa | [docs/Mi Sitio - Propuesta.md](docs/Mi%20Sitio%20-%20Propuesta.md) |
+
+## Demo por HTTPS
+
+- [Web de Mi Sitio](https://misitio-web.onrender.com/)
+- [API de Mi Sitio](https://misitio-api.onrender.com/) · [Comprobación de salud](https://misitio-api.onrender.com/salud)
+
+Consulta [la guía de despliegue](docs/despliegue.md) para volver a publicar la web y la API.
 
 ## Arrancar en local
 

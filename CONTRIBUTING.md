@@ -1,6 +1,8 @@
 # Cómo trabajamos
 
-Desarrollo guiado por specs: **primero se escribe qué hay que construir y cómo se comprueba; después se construye**. Cada spec es un trozo del MVP que una persona termina en unas horas. Se coge, se hace en su rama y entra a `main` por PR.
+Desarrollo guiado por specs: **primero se escribe qué hay que construir y cómo se comprueba; después se construye**. Cada spec es un trozo del MVP que una persona termina en unas horas. Se coge, se hace en su rama y entra a `develop` por PR. Render despliega `develop` para validar la aplicación por HTTPS. `main` conserva la versión de entrega.
+
+Si todavía no tienes la rama local, créala con `git fetch origin` y `git switch --track origin/develop`.
 
 Las specs están en [`specs/`](specs/README.md).
 
@@ -17,11 +19,12 @@ Enseña las que se pueden coger ahora. Las P0 van antes que las P1, y las P1 ant
 ### 2. Cogerla
 
 ```bash
-git switch main && git pull
+git switch develop
+git pull --ff-only
 git switch -c spec/007-detector-objetos
 ```
 
-En el archivo de la spec, pon tu nombre en `owner` y `estado: en curso`. Haz commit, sube la rama y abre el PR **en borrador**, con el título `SPEC-007 · Detector de objetos en el navegador`.
+En el archivo de la spec, pon tu nombre en `owner` y `estado: en curso`. Haz commit, sube la rama y abre el PR **en borrador** con base `develop`, con el título `SPEC-007 · Detector de objetos en el navegador`.
 
 **La rama subida es la reserva.** En cuanto está en GitHub, el tablero de los demás enseña la spec como cogida. Avisa también en el grupo.
 
@@ -31,21 +34,23 @@ Lee la spec, los [fundamentos](specs/FUNDAMENTOS.md) y las partes del [contrato]
 
 ### 4. Construir
 
-Solo lo que está en «Entra». Trae `main` a tu rama a menudo:
+Solo lo que está en «Entra». Trae `develop` a tu rama a menudo:
 
 ```bash
-git fetch origin && git merge origin/main
+git fetch origin && git merge origin/develop
 ```
 
 ### 5. Cerrar
 
-Repasa los criterios de aceptación uno a uno. Pasa las pruebas, el lint y la build. Pon `estado: hecha` en la spec, rellena la descripción del PR y márcalo como listo para revisar.
+Repasa los criterios de aceptación uno a uno. Pasa las pruebas, el lint y la build. Si todos los criterios están comprobados, pon `estado: hecha` en la spec. Después, rellena la descripción del PR y márcalo como listo para revisar.
 
 ### 6. Revisar y mergear
 
-Otro miembro del equipo lo revisa contra los criterios de aceptación, no contra sus gustos. Con una aprobación, **squash merge** y se borra la rama.
+Otro miembro del equipo lo revisa contra los criterios de aceptación, no contra sus gustos. Con una aprobación, haz **squash merge** en `develop`. Si un criterio solo se puede comprobar tras desplegar en Render, el equipo puede integrar el cambio tras revisarlo y dejar la spec `en curso`. Conserva su rama y abre un PR de cierre hacia `develop` una vez verificadas las pruebas pendientes. Borra la rama al cerrar la spec.
 
-Una revisión no debería tardar más de media hora. Si nadie puede, dilo en el grupo y mergea con los criterios comprobados: en un hackathon es peor un PR parado que un fallo pequeño en `main`.
+### 7. Promover la entrega
+
+Cuando el equipo haya validado el conjunto en Render, abre un PR de `develop` a `main`. Usa **merge commit** para conservar el historial compartido entre ambas ramas. Si `main` contiene cambios que aún faltan en `develop`, incorpóralos primero mediante un PR de `main` a `develop` y vuelve a validar.
 
 ### Con Claude Code
 
@@ -59,10 +64,10 @@ Entre medias, se le pide que implemente la spec; las reglas que sigue están en 
 
 ## Reglas
 
-- **Una spec, una rama, un PR.** Nadie sube commits directamente a `main`.
-- **`main` siempre arranca.** Si un merge lo rompe, arreglarlo va antes que cualquier otra cosa.
+- **Una spec, una rama.** Los PR de trabajo van a `develop`. Los PR de entrega van de `develop` a `main`. Nadie sube commits directamente a ninguna de las dos.
+- **`develop` y `main` siempre arrancan.** Si un merge rompe alguna de las dos, arreglarlo va antes que cualquier otra cosa.
 - **La spec manda.** Si lo que se construye se desvía de la spec, se cambia la spec en el mismo PR y se dice en la descripción. Código y spec no pueden contar cosas distintas.
-- **El contrato es de todos.** Un cambio en [`specs/CONTRATO.md`](specs/CONTRATO.md) va en un PR aparte y pequeño, avisado en el grupo, y se mergea antes que nada.
+- **El contrato es de todos.** Un cambio en [`specs/CONTRATO.md`](specs/CONTRATO.md) va en un PR aparte y pequeño, avisado en el grupo, y se integra primero en `develop`.
 - **PR pequeños.** Si una spec se alarga, pártela: lo que falta pasa a una spec nueva.
 - **Atascado más de 45 minutos, se pregunta.** En el grupo, con lo que has probado.
 - **Soltar una spec.** Si no puedes seguir, dilo, cierra el PR y borra la rama. Lo aprovechable se queda apuntado en el PR cerrado.
@@ -86,4 +91,4 @@ Tipos de commit: `feat`, `fix`, `test`, `docs`, `chore`.
 
 ## Sin la herramienta `gh`
 
-Todo se puede hacer desde la web de GitHub. Al subir la rama, GitHub enseña el botón «Compare & pull request»; en el desplegable del botón verde, «Create draft pull request».
+Todo se puede hacer desde la web de GitHub. Al subir la rama, GitHub enseña el botón «Compare & pull request». Elige `develop` como base del PR de la spec; en el desplegable del botón verde, «Create draft pull request».

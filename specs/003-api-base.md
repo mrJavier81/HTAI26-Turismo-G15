@@ -1,8 +1,8 @@
 ---
 id: SPEC-003
 titulo: "API base: habitación, estancia y estado"
-estado: libre
-owner: —
+estado: hecha
+owner: Javier
 prioridad: P0
 area: api
 estimacion: 3h
@@ -64,4 +64,24 @@ Implementa el contrato §6 «Habitación y estancia» y §7. Expone al resto de 
 
 ## Plan y tareas
 
-- [ ] …
+**D1: memoria.** Diccionarios en memoria detrás de la interfaz `Almacen`. Se reinicia al arrancar y con `POST /dev/reiniciar`, que vuelve a leer la semilla. Sin dependencias nuevas ni servicios externos.
+
+- [x] `api/app/almacen/`: `Almacen` (interfaz, `Protocol`) y `AlmacenMemoria`. Guarda habitaciones, estancias (con su `codigo` y su `perfil`, que nunca salen tal cual), objetos por estancia, intervenciones y avisos. Devuelve copias, para que nadie cambie el almacén sin `guardar_…`.
+- [x] Al arrancar, cada estancia recibe los objetos del hotel como `ObjetoEstancia`: id `obj-<clase>` (como el mock de la web), `situacion: "sin_confirmar"`, `texto` de posición, y `nivel` y `noche` del perfil si la clase está en él; si no, `importante`.
+- [x] `api/app/dominio/textos.py`, versión mínima mientras llega SPEC-006: `texto_posicion`, `texto_ubicacion` (las frases del contrato, §4) y `resumen_voz`, que devuelve «Habitación 214.».
+- [x] `api/app/rutas/dependencias.py`: `AlmacenDep`, `rol_actual` (sin `X-Rol` o con un rol que no existe, 401), `solo(*roles)` (403) y `estancia_del_huesped` (rol huésped y `X-Codigo-Estancia` de esa estancia; si no, 403; si la estancia no existe, 404).
+- [x] Rutas del contrato, §6: `GET /habitaciones/{id}`, `POST /estancias/vincular`, `GET /estancias/{id}/estado`, `PUT /estancias/{id}/consentimiento`, `DELETE /estancias/{id}/datos`, `GET /habitaciones/{id}/ficha` y `POST /dev/reiniciar`.
+- [x] Ficha filtrada por rol (contrato, §7) en `api/app/dominio/ficha.py`, como lógica pura.
+- [x] Pruebas en `api/tests/`, una por criterio.
+- [x] `pytest`, `ruff check .` y `ruff format --check .`.
+
+**Cómo se leen los huecos de la spec**
+
+- «Cualquiera» en el contrato (`/salud`, `GET /habitaciones/{id}`, `/dev/reiniciar`) quiere decir sin `X-Rol`. El resto pide rol: sin él, 401.
+- `vincular` pide `X-Rol: huesped`.
+- Ficha con estancia: `pasos` son todas las zonas de paso de la habitación (como el mock). Insignias, `no_tocar` y `avisar_antes` salen del perfil; sin perfil, 0, `[]` y `false`. `intervencion_abierta` es la intervención de la estancia que no está `cerrada`.
+- Ficha sin estancia activa: `estancia_id: null` y **todas** las listas vacías, también `pasos` (criterio 7). El mock de la web devuelve las zonas de paso en ese caso; no lo toco, es de otra spec.
+- Mantenimiento y recepción reciben los objetos personales solo con `id`, `origen`, `zona_id` y `situacion`. Recepción no sale en los criterios, pero el contrato, §7, solo le deja ver cuántos objetos hay.
+- **Hueco del contrato, pendiente de un PR aparte.** Esos objetos reducidos no encajan en `Ficha.objetos: ObjetoEstancia[]`, que pide `clase`, `nivel`, `noche`… La API sigue el texto del §7 y omite los campos, sin tocar `contrato.py` ni `tipos.ts`. Falta un PR de contrato que les dé tipo propio (por ejemplo, `ObjetoReservado`). Hasta entonces, SPEC-009 no puede fiarse de `clase` cuando `origen` es `personal` y el rol no es limpieza.
+- `ultima_intervencion` en el estado es `null`. La rellenan SPEC-005 y SPEC-006.
+- Borrar mis datos no toca el consentimiento ni las intervenciones.

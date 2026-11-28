@@ -1,0 +1,92 @@
+"""El almacén en memoria: diccionarios que se rellenan con la semilla al arrancar."""
+
+from collections.abc import Callable
+
+from app.almacen.base import EstanciaGuardada
+from app.contrato import Aviso, Intervencion, ObjetoEstancia
+from app.dominio.estancia import objetos_iniciales
+from app.semilla import HabitacionSemilla, Semilla, cargar_semilla
+
+
+class AlmacenMemoria:
+    """Cumple `Almacen`. Guarda y devuelve copias, para no compartir objetos."""
+
+    def __init__(self, cargar: Callable[[], Semilla] = cargar_semilla) -> None:
+        self._cargar = cargar
+        self.reiniciar()
+
+    def reiniciar(self) -> None:
+        semilla = self._cargar()
+        self._habitaciones = {h.id: h for h in semilla.habitaciones}
+        self._estancias = {e.id: e for e in semilla.estancias}
+        # Antes de la primera intervención: los objetos del hotel en su sitio.
+        self._objetos = {
+            e.id: objetos_iniciales(self._habitaciones[e.habitacion_id], e.perfil)
+            for e in semilla.estancias
+        }
+        self._intervenciones: dict[str, Intervencion] = {}
+        self._avisos: dict[str, list[Aviso]] = {}
+
+    # --- Habitaciones ---
+
+    def habitacion(self, habitacion_id: str) -> HabitacionSemilla | None:
+        habitacion = self._habitaciones.get(habitacion_id)
+        return habitacion.model_copy(deep=True) if habitacion else None
+
+    # --- Estancias ---
+
+    def estancia(self, estancia_id: str) -> EstanciaGuardada | None:
+        estancia = self._estancias.get(estancia_id)
+        return estancia.model_copy(deep=True) if estancia else None
+
+    def estancia_por_codigo(self, codigo: str) -> EstanciaGuardada | None:
+        for estancia in self._estancias.values():
+            if estancia.codigo == codigo:
+                return estancia.model_copy(deep=True)
+        return None
+
+    def estancia_activa(self, habitacion_id: str) -> EstanciaGuardada | None:
+        for estancia in self._estancias.values():
+            if estancia.habitacion_id == habitacion_id and estancia.estado == "activa":
+                return estancia.model_copy(deep=True)
+        return None
+
+    def guardar_estancia(self, estancia: EstanciaGuardada) -> None:
+        self._estancias[estancia.id] = estancia.model_copy(deep=True)
+
+    # --- Objetos ---
+
+    def objetos(self, estancia_id: str) -> list[ObjetoEstancia]:
+        return [o.model_copy(deep=True) for o in self._objetos.get(estancia_id, [])]
+
+    def guardar_objetos(self, estancia_id: str, objetos: list[ObjetoEstancia]) -> None:
+        self._objetos[estancia_id] = [o.model_copy(deep=True) for o in objetos]
+
+    # --- Intervenciones ---
+
+    def intervencion(self, intervencion_id: str) -> Intervencion | None:
+        intervencion = self._intervenciones.get(intervencion_id)
+        return intervencion.model_copy(deep=True) if intervencion else None
+
+    def intervenciones(self, estancia_id: str) -> list[Intervencion]:
+        return [
+            i.model_copy(deep=True)
+            for i in self._intervenciones.values()
+            if i.estancia_id == estancia_id
+        ]
+
+    def guardar_intervencion(self, intervencion: Intervencion) -> None:
+        self._intervenciones[intervencion.id] = intervencion.model_copy(deep=True)
+
+    # --- Avisos ---
+
+    def avisos(self, estancia_id: str) -> list[Aviso]:
+        return [a.model_copy(deep=True) for a in self._avisos.get(estancia_id, [])]
+
+    def guardar_aviso(self, aviso: Aviso) -> None:
+        avisos = self._avisos.setdefault(aviso.estancia_id, [])
+        avisos[:] = [a for a in avisos if a.id != aviso.id]
+        avisos.append(aviso.model_copy(deep=True))
+
+    def borrar_avisos(self, estancia_id: str) -> None:
+        self._avisos.pop(estancia_id, None)

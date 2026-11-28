@@ -1,8 +1,8 @@
 ---
 id: SPEC-002
 titulo: La web por HTTPS en un móvil
-estado: libre
-owner: —
+estado: en curso
+owner: Jossanbro
 prioridad: P0
 area: infra
 estimacion: 1.5h
@@ -52,6 +52,13 @@ Expone la URL base de la web y la de la API. SPEC-008 usa la primera para genera
 - Con túnel, la URL suele cambiar cada vez salvo que se reserve un subdominio. Las etiquetas impresas aguantan el cambio porque el lector solo mira la ruta, pero la cámara del sistema abriría una URL muerta.
 - Si la API guarda el estado en memoria o en un archivo, un servicio que se duerme o se reinicia lo pierde: conviene saberlo antes del ensayo. `POST /dev/reiniciar` lo deja como al principio.
 - Para el día de la demo, tener un plan B sin wifi del recinto: datos del móvil o un punto de acceso propio.
+
+### Propuesta para D2
+
+- **Opción principal: Render.** Desplegar la web como sitio estático y FastAPI como servicio web gratuito. Ambos tendrían HTTPS y una URL estable, con despliegue automático desde `main`. Antes de confirmar esta opción, comprobar con Javier el acceso de Render al repositorio privado.
+- **Durante la demo.** La API gratuita se duerme tras 15 minutos sin tráfico y puede tardar alrededor de un minuto en arrancar. Antes de empezar, abrir `/dev/camara` y comprobar que funcionan la vista previa y `GET /salud`.
+- **Plan B: ngrok.** Servir la web y la API desde un portátil con el dominio HTTPS fijo asignado. El portátil debe permanecer encendido y conectado. Cloudflare Quick Tunnel sirve para pruebas puntuales de cámara y su URL cambia entre sesiones.
+- **Antes de imprimir los QR.** Confirmar la URL definitiva y probarla en Safari de iPhone y Chrome de Android.
 
 ## Plan y tareas
 

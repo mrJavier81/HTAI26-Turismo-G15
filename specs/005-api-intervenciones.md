@@ -1,8 +1,8 @@
 ---
 id: SPEC-005
 titulo: "API de intervenciones: entrada, salida y cierre"
-estado: libre
-owner: —
+estado: en curso
+owner: javi
 prioridad: P0
 area: api
 estimacion: 4h

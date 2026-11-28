@@ -1,12 +1,19 @@
 # Despliegue HTTPS en Render
 
+## Servicios activos en Render
+
+| Servicio | Tipo | Rama | URL |
+| --- | --- | --- | --- |
+| `misitio-web` | Static Site | `develop` | [Web](https://misitio-web.onrender.com/) · [Prueba de cámara](https://misitio-web.onrender.com/dev/camara) |
+| `misitio-api` | Web Service de FastAPI, plan Free | `develop` | [URL base de la API](https://misitio-api.onrender.com/) · [Comprobación de salud](https://misitio-api.onrender.com/salud) |
+
 ## Primer despliegue
 
 Render tiene autorizada la integración de GitHub para `mrJavier81/HTAI26-Turismo-G15`. Crea los dos servicios en el mismo espacio de trabajo y vincúlalos a `develop`, con despliegue automático. En ambos deja vacío **Root Directory**, porque la web y la API necesitan acceder a `datos/semilla.json` desde la raíz del repositorio.
 
 ### API
 
-Crea un **Web Service** con entorno Python y plan **Free**.
+Crea un **Web Service** con entorno Python y plan **Free**. Render proporciona `PORT` automáticamente a `misitio-api`.
 
 | Campo | Valor |
 | --- | --- |
@@ -18,14 +25,14 @@ Cuando acabe el primer despliegue, abre la URL HTTPS de la API con `/salud` al f
 
 ### Web
 
-Crea un **Static Site** con esta configuración.
+Crea un **Static Site** con esta configuración. Añade las variables `VITE_*` en **Environment** de `misitio-web` antes de compilar.
 
 | Campo | Valor |
 | --- | --- |
 | Build Command | `npm --prefix web ci && npm --prefix web run build` |
 | Publish Directory | `web/dist` |
 | `NODE_VERSION` | `24.21.0` |
-| `VITE_API_URL` | URL HTTPS base de la API, sin `/salud` |
+| `VITE_API_URL` | `https://misitio-api.onrender.com` |
 | `VITE_API_MOCK` | `0` |
 
 En **Redirects/Rewrites**, añade una regla **Rewrite** de `/*` a `/index.html`. Los valores `VITE_*` son públicos y se compilan en la web. Las credenciales se guardan en Render o en el `.env` local ignorado por Git.

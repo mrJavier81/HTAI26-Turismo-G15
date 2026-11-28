@@ -20,6 +20,7 @@ from app.contrato import (
     UltimaIntervencion,
 )
 from app.dominio.textos import (
+    NOTA_SIN_CONFIRMAR,
     Cambio,
     a_las,
     aviso_cierre,
@@ -29,6 +30,7 @@ from app.dominio.textos import (
     con_articulo,
     instruccion,
     lista_natural,
+    nota_motivo,
     resumen_voz,
     texto_posicion,
     texto_ubicacion,
@@ -324,9 +326,9 @@ def test_articulos_de_los_obstaculos() -> None:
 AHORA = datetime.fromisoformat("2026-12-03T18:00:00+01:00")
 
 
-def ultima(cerrada_en: str = CERRADA) -> UltimaIntervencion:
+def ultima(cerrada_en: str = CERRADA, todo: bool = True) -> UltimaIntervencion:
     return UltimaIntervencion(
-        rol="limpieza", cerrada_en=cerrada_en, todo_en_su_sitio=True
+        rol="limpieza", cerrada_en=cerrada_en, todo_en_su_sitio=todo
     )
 
 
@@ -356,13 +358,13 @@ def test_13_resumen_con_cambios_justificados() -> None:
         Cambio("libro", "apartado_del_paso", ZONA["escritorio"]),
     ]
     aviso = aviso_cierre(intervencion(), items, ZONAS)
-    resumen = resumen_voz(HABITACION, ultima(), cambios, ahora=AHORA)
+    resumen = resumen_voz(HABITACION, ultima(todo=False), items, ahora=AHORA)
     assert resumen == (
         "Habitación 214. Revisada hoy a las 11:42. Todo en su sitio salvo: "
         "el vaso se ha retirado para lavar; "
         "el libro se ha apartado del paso y está en el escritorio."
     )
-    # Los cambios se dicen igual que en el aviso.
+    # Cuenta lo mismo que el aviso.
     assert resumen.split("Todo en su sitio")[1] == aviso.split("Todo en su sitio")[1]
 
 
@@ -424,3 +426,82 @@ def test_6_el_motor_de_spec_004_usa_estos_bloqueos() -> None:
         "Falta confirmar la botella (imprescindible).",
         "Falta confirmar la zona de paso de la cama al baño.",
     ]
+
+
+# --- 16 y 17. Objetos que se cierran sin confirmar ---
+
+CEPILLO_SIN_RESOLVER = item(clase="cepillo", estado="falta")
+
+
+@pytest.mark.parametrize("estado", ["falta", "movido", "pendiente"])
+def test_16_aviso_con_un_objeto_sin_confirmar(estado: str) -> None:
+    items = [item(estado="ok"), item(clase="cepillo", estado=estado)]
+    assert aviso_cierre(intervencion(), items, ZONAS) == (
+        "Limpieza terminada a las 11:42. "
+        "No se ha podido confirmar el cepillo de dientes."
+    )
+
+
+def test_16_aviso_con_varios_sin_confirmar_concuerda_en_plural() -> None:
+    items = [CEPILLO_SIN_RESOLVER, item(clase="libro", estado="falta")]
+    assert aviso_cierre(intervencion(), items, ZONAS) == (
+        "Limpieza terminada a las 11:42. "
+        "No se han podido confirmar el cepillo de dientes y el libro."
+    )
+
+
+def test_16_aviso_con_cambios_y_sin_confirmar() -> None:
+    items = [
+        item(clase="vaso", estado="justificado", motivo="retirado_para_lavar"),
+        CEPILLO_SIN_RESOLVER,
+    ]
+    assert aviso_cierre(intervencion(), items, ZONAS) == (
+        "Limpieza terminada a las 11:42. El vaso se ha retirado para lavar. "
+        "No se ha podido confirmar el cepillo de dientes."
+    )
+
+
+@pytest.mark.parametrize("clase", get_args(ClaseObjeto))
+def test_16_nunca_todo_en_su_sitio_si_algo_queda_sin_confirmar(clase: str) -> None:
+    items = [item(estado="ok"), item(clase=clase, estado="falta")]
+    texto = aviso_cierre(intervencion(), items, ZONAS)
+    assert "Todo en su sitio" not in texto
+    assert texto.endswith(f"No se ha podido confirmar {con_articulo(clase)}.")
+    for mal in _mal_dichos():
+        assert mal not in texto
+
+
+def test_17_resumen_con_un_objeto_sin_confirmar() -> None:
+    resumen = resumen_voz(
+        HABITACION, ultima(todo=False), [CEPILLO_SIN_RESOLVER], ahora=AHORA
+    )
+    assert resumen == (
+        "Habitación 214. Revisada hoy a las 11:42. "
+        "No se ha podido confirmar el cepillo de dientes."
+    )
+
+
+def test_17_resumen_sin_checklist_no_dice_todo_en_su_sitio_si_no_lo_esta() -> None:
+    assert resumen_voz(HABITACION, ultima(todo=False), ahora=AHORA) == (
+        "Habitación 214. Revisada hoy a las 11:42."
+    )
+
+
+@pytest.mark.parametrize(
+    ("motivo", "nota"),
+    [
+        ("retirado_para_lavar", "se ha retirado para lavar"),
+        ("colgado_guardado", "se ha guardado"),
+        ("apartado_del_paso", "se ha apartado del paso"),
+        ("en_reparacion", "está en reparación"),
+        ("sustituido", "se ha sustituido"),
+    ],
+)
+def test_nota_de_un_justificado_vale_para_cualquier_clase(
+    motivo: str, nota: str
+) -> None:
+    assert nota_motivo(motivo) == nota
+
+
+def test_nota_sin_confirmar_no_lleva_el_motivo() -> None:
+    assert NOTA_SIN_CONFIRMAR == "no se ha podido confirmar"

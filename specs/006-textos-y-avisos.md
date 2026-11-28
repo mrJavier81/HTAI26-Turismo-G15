@@ -60,6 +60,8 @@ Las frases son literales: las pruebas las comparan tal cual.
 13. **Resumen tras un cierre.** «Habitación 214. Revisada hoy a las 11:42. Todo en su sitio.» Si hubo cambios justificados, los añade igual que el aviso.
 14. **Hora.** Las horas van en formato de 24 horas y en la hora de Madrid.
 15. **Avisos.** `GET /estancias/est-demo/avisos` los devuelve del más antiguo al más reciente; con `desde`, solo los posteriores. Sin el código de la estancia, 403.
+16. **Aviso con objetos sin confirmar.** Si un importante se cierra sin resolver (con un motivo del personal), el aviso no dice «Todo en su sitio» ni el motivo: «Limpieza terminada a las 11:42. No se ha podido confirmar el cepillo de dientes.» Con varios, en plural: «No se han podido confirmar el cepillo de dientes y el libro.» Si además hay cambios justificados, van antes: «…11:42. El vaso se ha retirado para lavar. No se ha podido confirmar el cepillo de dientes.»
+17. **Resumen sin confirmar.** El resumen cuenta lo mismo que el aviso de la última intervención: «Habitación 214. Revisada hoy a las 11:42. No se ha podido confirmar el cepillo de dientes.» Si no tiene el checklist y `todo_en_su_sitio` es falso, no dice «Todo en su sitio».
 
 ## Contrato
 
@@ -82,17 +84,20 @@ Huecos de la spec, acordados con la persona antes de empezar:
 - **Instrucción.** Necesita los nombres de las zonas, así que la firma es `instruccion(item, zonas)`. Si el ítem no está `movido` ni `falta`, devuelve `None`.
 - **Hora.** Formato de 24 horas, sin cero delante y en la hora de Madrid: «a las 9:05», «a las 16:05». A la una se dice «a la 1:05». Hace falta el paquete `tzdata`: en Windows, Python no trae los husos horarios.
 - **Revisión que no es de hoy.** El resumen dice «Revisada ayer a las…» y, si es más antigua, «Revisada el 3 de diciembre a las…».
-- **Cambios en el resumen.** `UltimaIntervencion` no trae los cambios justificados, así que `resumen_voz` los recibe aparte, como `cambios`. `aviso_cierre` y `resumen_voz` usan la misma frase para cada cambio. SPEC-005 los obtiene con `cambios_justificados(items, zonas)`.
-- **Los motivos que escribe el personal** al cerrar, para los importantes sin resolver, no salen en el aviso al huésped.
+- **Cambios en el resumen.** `UltimaIntervencion` no trae los ítems, así que `resumen_voz(habitacion, ultima, items)` recibe aparte el checklist con el que se cerró la última intervención. Así cuenta lo mismo que el aviso.
+- **Aviso y zonas.** `aviso_cierre(intervencion, items, zonas)` necesita las zonas para decir la zona nueva de un cambio («y está en el escritorio»).
+- **Los motivos que escribe el personal** al cerrar, para los importantes sin resolver, no llegan al huésped por ningún sitio: ni en el aviso, ni en el resumen, ni en la `nota` del objeto que devuelve `/estado`. Acordado con SPEC-005 (criterios 16 y 17). La `nota` de esos objetos es `NOTA_SIN_CONFIRMAR`: «no se ha podido confirmar».
+- **Nota de un justificado.** `nota_motivo(motivo)` devuelve la misma frase que el aviso, «se ha retirado para lavar». No lleva participios («retirado», «retirada»), así que vale para cualquier clase, y encaja con SPEC-017 («El vaso se ha retirado para lavar»).
 - **Mantenimiento.** El criterio 10 es el aviso de cierre de una intervención de mantenimiento. El aviso de sustituir un objeto es de SPEC-022.
 - **`registrar_aviso`.** Recibe también el almacén: `registrar_aviso(almacen, estancia_id, tipo, texto)`. La fecha lleva microsegundos, para que dos avisos del mismo segundo no se pierdan con `desde`.
 - **`desde`.** Devuelve los avisos estrictamente posteriores. Una fecha mal escrita da 422 con una frase legible.
 
 ### Lo que queda para SPEC-005
 
-- Rellenar `ultima_intervencion` en el estado y pasar los `cambios` a `resumen_voz`.
+- Rellenar `ultima_intervencion` en el estado y pasar a `resumen_voz` los ítems del checklist con el que se cerró.
+- Llamar a `aviso_cierre(intervencion, items, habitacion.zonas)`, con las zonas, y guardar el aviso con `registrar_aviso`.
+- La `nota` de un importante que se cierra sin resolver es `NOTA_SIN_CONFIRMAR`, no el motivo escrito. La de un justificado sale de `nota_motivo(motivo)`.
 - Rellenar `instruccion` y `visto.texto` en el checklist. `comparar` solo recibe los ids de las zonas, no sus nombres.
-- Llamar a `aviso_cierre` y a `registrar_aviso` al cerrar.
 
 ## Plan y tareas
 
@@ -102,4 +107,5 @@ Huecos de la spec, acordados con la persona antes de empezar:
 - [x] `resumen_voz` definitivo (criterios 12 y 13).
 - [x] `registrar_aviso` y `GET /estancias/{id}/avisos` con `desde` (criterio 15).
 - [x] El estado usa el `resumen_voz` definitivo.
+- [x] Objetos que se cierran sin confirmar: frase neutra en el aviso y en el resumen, `nota_motivo` y `NOTA_SIN_CONFIRMAR` (criterios 16 y 17).
 - [x] `tzdata` en `requirements.txt`; `pytest` y `ruff check .` pasan.

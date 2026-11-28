@@ -223,11 +223,54 @@ def cambios_justificados(items: list[ItemChecklist], zonas: list[Zona]) -> list[
     ]
 
 
-def _balance(cambios: list[Cambio]) -> str:
-    """«Todo en su sitio.» o «Todo en su sitio salvo: …; ….»"""
-    if not cambios:
-        return "Todo en su sitio."
-    return f"Todo en su sitio salvo: {'; '.join(texto_cambio(c) for c in cambios)}."
+SIN_RESOLVER = frozenset({"pendiente", "falta", "movido"})
+"""Estados de un ítem que el cierre deja sin confirmar (solo importantes: los
+imprescindibles sin resolver no dejan cerrar)."""
+
+NOTA_SIN_CONFIRMAR = "no se ha podido confirmar"
+"""La `nota` de un objeto que se cierra sin confirmar. El motivo que escribe el
+personal no llega al huésped por ningún sitio."""
+
+
+def nota_motivo(motivo: Motivo) -> str:
+    """La `nota` de un objeto con un cambio justificado: «se ha retirado para lavar».
+
+    Sin participios («retirado», «retirada»): vale para cualquier clase.
+    """
+    return MOTIVOS[motivo]
+
+
+def sin_confirmar(items: list[ItemChecklist]) -> list[ClaseObjeto]:
+    """Las clases de los ítems que se cierran sin resolver, en su orden."""
+    return [item.clase for item in items if item.estado in SIN_RESOLVER]
+
+
+def _mayuscula(texto: str) -> str:
+    return texto[:1].upper() + texto[1:]
+
+
+def _balance(cambios: list[Cambio], no_confirmados: list[ClaseObjeto]) -> str:
+    """Cómo ha quedado la habitación, sin decir nunca algo que no se ha visto.
+
+    - Todo confirmado: «Todo en su sitio.» o «Todo en su sitio salvo: …; ….»
+    - Con objetos sin confirmar no se dice «Todo en su sitio»: primero los
+      cambios, si los hay, y al final «No se ha podido confirmar el cepillo
+      de dientes.»
+    """
+    lista_cambios = "; ".join(texto_cambio(c) for c in cambios)
+    if not no_confirmados:
+        if not cambios:
+            return "Todo en su sitio."
+        return f"Todo en su sitio salvo: {lista_cambios}."
+    verbo = "ha" if len(no_confirmados) == 1 else "han"
+    objetos = lista_natural(con_articulo(clase) for clase in no_confirmados)
+    frases = [f"{_mayuscula(lista_cambios)}."] if cambios else []
+    frases.append(f"No se {verbo} podido confirmar {objetos}.")
+    return " ".join(frases)
+
+
+def _como_ha_quedado(items: list[ItemChecklist], zonas: list[Zona]) -> str:
+    return _balance(cambios_justificados(items, zonas), sin_confirmar(items))
 
 
 def aviso_cierre(
@@ -236,7 +279,8 @@ def aviso_cierre(
     """El aviso al huésped al cerrar una intervención.
 
     «Limpieza terminada a las 11:42. Todo en su sitio salvo: el vaso se ha
-    retirado para lavar.»
+    retirado para lavar.» `items` son todos los del checklist: también los que
+    se cierran sin resolver, que se nombran sin el motivo.
     """
     if intervencion.cerrada_en is None:
         raise ValueError("La intervención tiene que estar cerrada para avisar.")
@@ -245,25 +289,29 @@ def aviso_cierre(
         encabezado = f"Mantenimiento ha terminado {hora}."
     else:
         encabezado = f"Limpieza terminada {hora}."
-    return f"{encabezado} {_balance(cambios_justificados(items, zonas))}"
+    return f"{encabezado} {_como_ha_quedado(items, zonas)}"
 
 
 def resumen_voz(
     habitacion: Habitacion,
     ultima_intervencion: UltimaIntervencion | None,
-    cambios: list[Cambio] | None = None,
+    items: list[ItemChecklist] | None = None,
     ahora: datetime | None = None,
 ) -> str:
     """Lo que se oye al escanear la puerta.
 
     Sin intervenciones: «Habitación 214. Preparada.» Tras un cierre:
-    «Habitación 214. Revisada hoy a las 11:42. Todo en su sitio.»
+    «Habitación 214. Revisada hoy a las 11:42. Todo en su sitio.» `items` es el
+    checklist con el que se cerró la última intervención: cuenta lo mismo que
+    su aviso. Sin él, solo se dice «Todo en su sitio» si `todo_en_su_sitio`.
     """
     if ultima_intervencion is None:
         return f"{habitacion.nombre}. Preparada."
     cerrada = en_madrid(ultima_intervencion.cerrada_en)
     cuando = _dia(cerrada, ahora or datetime.now(UTC))
-    return (
-        f"{habitacion.nombre}. Revisada {cuando} {a_las(cerrada)}. "
-        f"{_balance(cambios or [])}"
-    )
+    revisada = f"{habitacion.nombre}. Revisada {cuando} {a_las(cerrada)}."
+    if items is not None:
+        return f"{revisada} {_como_ha_quedado(items, habitacion.zonas)}"
+    if ultima_intervencion.todo_en_su_sitio:
+        return f"{revisada} Todo en su sitio."
+    return revisada

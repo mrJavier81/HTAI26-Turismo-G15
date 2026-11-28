@@ -24,7 +24,7 @@ Es la única spec que bloquea a todas las demás: se coge la primera y se mergea
 **Entra**
 
 - `web/`: Vite + React + TypeScript con `react-router`. Todas las rutas del [contrato, §5](CONTRATO.md#5-rutas-de-la-web) como pantallas vacías con su `<h1>`.
-- `web/src/contrato/tipos.ts` con los tipos del [contrato, §2](CONTRATO.md#2-tipos).
+- `web/src/contrato/tipos.ts` con los tipos del [contrato, §2](CONTRATO.md#2-tipos), más las formas de §6 que usa el cliente (`Estado`, `Ficha` y los cuerpos de las peticiones).
 - `web/src/api/`: un cliente con dos implementaciones tras la misma interfaz. La real hace `fetch` a `VITE_API_URL`; el mock responde en memoria con `datos/semilla.json` cuando `VITE_API_MOCK=1`.
 - Selector de rol en `/`: guarda el rol en el dispositivo y el cliente lo manda en `X-Rol`.
 - Base accesible, para que las demás specs partan de [WCAG 2.2 AA](FUNDAMENTOS.md#accesibilidad-wcag-22-nivel-aa) sin tener que montarlo cada una:
@@ -70,7 +70,19 @@ Expone, para el resto de specs:
 - Vite no deja importar fuera de `web/` por defecto: hay que añadir la raíz del repo a `server.fs.allow`, o copiar la semilla en un paso previo.
 - La semilla trae campos que la API no devuelve tal cual: el `codigo` de la estancia es secreto y el `perfil` tiene su propio endpoint.
 - Sin librería de componentes: los botones son `<button>` y se les da estilo en `tokens.css`.
+- **Ids de los objetos.** La semilla no da id a los objetos del hotel. El mock usa `obj-mando`, `obj-telefono` y `obj-vaso`; la API (SPEC-003) debería usar los mismos.
+- **`resumen_voz` en el mock.** Es una frase fija del mock, como cualquier otra respuesta fija. La web no la compone.
+- **Una pantalla por archivo.** Cada ruta tiene su componente en su carpeta (`huesped/`, `personal/`, `gestion/`, `qr/`, `dev/`), para que cada spec toque solo el suyo y nadie choque en el router.
 
 ## Plan y tareas
 
-- [ ] …
+- [ ] 1. API: FastAPI con `GET /salud`, CORS abierto, `app/contrato.py` (§2 y formas de §6) y `app/semilla.py`, que carga y valida la semilla al arrancar. `requirements.txt` y `requirements-dev.txt`. Pruebas de `/salud` y de la semilla.
+- [ ] 2. Web: Vite + React + TypeScript con `react-router`. ESLint con `jsx-a11y`, Prettier y Vitest.
+- [ ] 3. `web/src/contrato/tipos.ts`, con los mismos nombres de campo que `contrato.py`.
+- [ ] 4. Base accesible: `lang="es"`, cabecera, `<main>`, región `aria-live` global con `anunciar()` en `src/voz/`, componente `Pantalla` (título, `<h1>` y foco al cambiar de ruta) y `tokens.css`.
+- [ ] 5. Todas las rutas del contrato §5 como pantallas vacías, una por archivo. Página de «no encontrada».
+- [ ] 6. Selector de rol en `/`: cuatro botones, rol guardado en el dispositivo y paso al inicio de ese rol.
+- [ ] 7. Cliente de la API: interfaz con un método por endpoint de §6, implementación real con `X-Rol` y `X-Codigo-Estancia`, y mock con habitación, vincular, ficha y estado. Pruebas de los criterios 5 y 6.
+- [ ] 8. Manifest de PWA con icono SVG.
+- [ ] 9. `.env.example` en `web/` y `api/`; comandos reales en `README.md` y `AGENTS.md`.
+- [ ] 10. Build, pruebas, lint, pytest y ruff; recorrido con teclado; arranque desde un clon limpio.

@@ -113,16 +113,24 @@ Son pistas. Antes de fiarte, compruébalas con la documentación actual de Ultra
 
 ### Resultados
 
-**Criterio 1.** Cinco fotos por objeto, en `datos/fotos-prueba/`. Pendiente de hacer las fotos.
+**Criterio 1.** Cinco fotos por objeto en `datos/fotos-prueba/`, hechas con un móvil sobre una mesa de escritorio con luz de tarde, analizadas en `/dev/detector` (Chrome) con el umbral de 0,35. Las fotos con pantallas y una foto familiar se han pixelado; el resultado es el mismo que con las originales.
 
-| Objeto | Aciertos (de 5) |
-| --- | --- |
-| mando | — |
-| teléfono | — |
-| botella | — |
-| vaso | — |
-| cepillo | — |
-| libro | — |
+| Objeto | Aciertos (de 5) | Notas |
+| --- | --- | --- |
+| mando | 5 | 88–95 %, aunque es un mando blanco |
+| teléfono | 4 | 48–66 %. En `telefono-3` sale como mando (40 %) |
+| botella | 5 | `botella-1` (otra botella, tapón rojo) justo en el umbral: 35 % |
+| vaso | 5 | 78–93 %. En `vaso-4` y `vaso-5`, unos auriculares blancos del fondo salen también como vaso |
+| cepillo | **3** | **No llega.** Lo ve de cerca (62–92 %) y no en `cepillo-2` ni `cepillo-3`, más lejos. Se cambia por otro objeto en SPEC-016, o en las capturas del pitch se fotografía de cerca |
+| libro | 5 | 75–91 % |
+
+YOLO11n, con las mismas fotos, acierta menos: cepillo 1, teléfono 3, botella 4, y ve un teléfono en la foto del portátil.
+
+**Criterio 3.** `portatil.jpg` no devuelve nada; una foto con una persona (de COCO, fuera del repo) no devuelve la persona.
+
+**Criterio 4.** En `juntos-1` y `juntos-2` cada objeto sale una vez. En `botella-2` el modelo propone también un vaso sobre la botella y la fusión entre clases lo quita. Los vasos de más de `vaso-4` y `vaso-5` no son el mismo vaso: son otros objetos del fondo.
+
+**Criterio 5.** Comprobado en Chrome de escritorio con una foto girada por EXIF. Las fotos de prueba llegaron por WhatsApp, que quita el EXIF: la orientación queda por ver en los móviles.
 
 **Criterio 6.** Primera carga sin caché y análisis de una foto en `/dev/detector`.
 
@@ -139,7 +147,7 @@ Son pistas. Antes de fiarte, compruébalas con la documentación actual de Ultra
 - [x] Lógica pura con pruebas en `web/src/deteccion/`: `aTercio` (criterio 2), mapa COCO → nuestras clases (3), escalado con relleno y vuelta a coordenadas de la foto (5), salida del modelo con umbral y fusión de cajas solapadas (4).
 - [x] `cargarDetector()` perezoso y `detectar(imagen)` con la orientación EXIF; anuncian la carga y el análisis, y fallan con `ErrorDetector` (5, 7, 9).
 - [x] `/dev/detector`: hacer o subir fotos (varias a la vez), umbral, cajas pintadas, lista con la posición en palabras y tiempos.
-- [ ] Fotos de prueba de los seis objetos en `datos/fotos-prueba/` (las hace Fabián con la luz de la demo). Sin fotos de personas en el repo.
-- [ ] Comprobar en el portátil: criterios 1, 3, 4 y 7.
+- [x] Fotos de prueba de los seis objetos en `datos/fotos-prueba/` (las hace Fabián con la luz de la demo). Sin fotos de personas en el repo.
+- [x] Comprobar en el portátil: criterios 1, 3, 4 y 7. El cepillo no llega al criterio 1.
 - [ ] Comprobar en Safari de iPhone y Chrome de Android: criterios 5, 6 y 8. Anotar tiempos.
 - [ ] Pruebas, lint y build.

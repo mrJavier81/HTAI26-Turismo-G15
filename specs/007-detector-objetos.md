@@ -1,7 +1,7 @@
 ---
 id: SPEC-007
 titulo: Detector de objetos en el navegador
-estado: en curso
+estado: hecha
 owner: fabian
 prioridad: P0
 area: ia
@@ -130,15 +130,21 @@ YOLO11n, con las mismas fotos, acierta menos: cepillo 1, teléfono 3, botella 4,
 
 **Criterio 4.** En `juntos-1` y `juntos-2` cada objeto sale una vez. En `botella-2` el modelo propone también un vaso sobre la botella y la fusión entre clases lo quita. Los vasos de más de `vaso-4` y `vaso-5` no son el mismo vaso: son otros objetos del fondo.
 
-**Criterio 5.** Comprobado en Chrome de escritorio con una foto girada por EXIF. Las fotos de prueba llegaron por WhatsApp, que quita el EXIF: la orientación queda por ver en los móviles.
+**Criterio 5.** Comprobado en Chrome de escritorio con una foto girada por EXIF, y en Safari de iPhone y Chrome de Android con una foto en vertical hecha con «Hacer foto»: se ve derecha, la caja cae sobre el objeto y `cx`, `cy` cuadran con dónde está.
 
 **Criterio 6.** Primera carga sin caché y análisis de una foto en `/dev/detector`.
 
 | Dispositivo | Navegador | Carga del modelo | Análisis de una foto |
 | --- | --- | --- | --- |
 | Portátil (i7-12650H) | Chrome | 0,4–1 s | 460–600 ms |
-| Android de gama media | Chrome | — | — |
-| iPhone | Safari | — | — |
+| OnePlus 8T (2020), Android | Chrome | 1,9 s | 1,4 s |
+| iPhone 16 Pro | Safari | 1,2 s | 574 ms |
+
+En los móviles, la web se sirvió desde el portátil por la wifi (`npm run dev -- --host`); la carga incluye la primera descarga del modelo y del `.wasm`.
+
+**Criterios 7 y 9.** En Chrome, con el registro de red y de la región `aria-live` (Playwright), también con la build de producción (`vite preview`): solo se piden el JS de onnxruntime, el `.wasm` y el modelo, todo por GET y sin cuerpo; se anuncian «Cargando el detector», «Analizando la foto» por cada foto y el resumen; con el modelo en 404 se anuncia el error y aparece «Volver a intentarlo».
+
+**Sin comprobar.** El recorrido con VoiceOver y TalkBack. Teclado, foco en el `<h1>`, orden de tabulación y reflujo a 320 px y con la letra al 200 % se comprobaron en Chrome.
 
 ## Plan y tareas
 
@@ -149,5 +155,5 @@ YOLO11n, con las mismas fotos, acierta menos: cepillo 1, teléfono 3, botella 4,
 - [x] `/dev/detector`: hacer o subir fotos (varias a la vez), umbral, cajas pintadas, lista con la posición en palabras y tiempos.
 - [x] Fotos de prueba de los seis objetos en `datos/fotos-prueba/` (las hace Fabián con la luz de la demo). Sin fotos de personas en el repo.
 - [x] Comprobar en el portátil: criterios 1, 3, 4 y 7. El cepillo no llega al criterio 1.
-- [ ] Comprobar en Safari de iPhone y Chrome de Android: criterios 5, 6 y 8. Anotar tiempos.
-- [ ] Pruebas, lint y build.
+- [x] Comprobar en Safari de iPhone y Chrome de Android: criterios 5, 6 y 8. Anotar tiempos.
+- [x] Pruebas, lint y build.

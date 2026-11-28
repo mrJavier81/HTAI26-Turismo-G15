@@ -28,6 +28,18 @@ function tono(
   };
 }
 
+/** El permiso de cámara, si el navegador deja consultarlo. */
+async function permisoCamara(): Promise<PermissionState | null> {
+  try {
+    const estado = await navigator.permissions?.query({
+      name: "camera" as PermissionName,
+    });
+    return estado?.state ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export function LectorQR({ onLeida, onFallo }: Props) {
   const idEstado = useId();
   const video = useRef<HTMLVideoElement>(null);
@@ -65,7 +77,9 @@ export function LectorQR({ onLeida, onFallo }: Props) {
     const id = ++solicitud.current;
     setVista(id);
     setFase("permiso");
-    mostrar("Esperando permiso de cámara.");
+    setMensaje("Abriendo la cámara.");
+    // El audio se desbloquea aquí, aún dentro del toque y antes de cualquier
+    // await: iPhone no deja hacerlo después.
     try {
       if (typeof AudioContext !== "undefined") {
         audio.current ??= new AudioContext();
@@ -73,6 +87,19 @@ export function LectorQR({ onLeida, onFallo }: Props) {
       }
     } catch {
       // El lector también funciona cuando el navegador no habilita audio.
+    }
+
+    // Solo se anuncia la espera si el navegador va a preguntar de verdad.
+    // Si no deja consultar el permiso, se anuncia cuando la cámara tarda.
+    let avisoPermiso: number | undefined;
+    const permiso = await permisoCamara();
+    if (id !== solicitud.current) return;
+    if (permiso === "prompt") {
+      mostrar("Esperando permiso de cámara.");
+    } else if (permiso === null) {
+      avisoPermiso = window.setTimeout(() => {
+        if (id === solicitud.current) mostrar("Esperando permiso de cámara.");
+      }, 600);
     }
 
     try {
@@ -83,6 +110,7 @@ export function LectorQR({ onLeida, onFallo }: Props) {
         audio: false,
         video: { facingMode: { ideal: "environment" } },
       });
+      window.clearTimeout(avisoPermiso);
       if (id !== solicitud.current || !video.current) {
         stream.getTracks().forEach((pista) => pista.stop());
         return;
@@ -122,6 +150,7 @@ export function LectorQR({ onLeida, onFallo }: Props) {
         1500,
       );
     } catch (error) {
+      window.clearTimeout(avisoPermiso);
       if (id !== solicitud.current) return;
       liberarCamara();
       setFase("parado");

@@ -1,8 +1,8 @@
 ---
 id: SPEC-001
 titulo: Esqueleto del repo
-estado: libre
-owner: —
+estado: en curso
+owner: fabian
 prioridad: P0
 area: infra
 estimacion: 2h

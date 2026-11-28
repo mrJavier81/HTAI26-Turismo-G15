@@ -6,7 +6,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.rutas import salud
+from app.almacen import AlmacenMemoria
+from app.rutas import dev, estancias, habitaciones, salud
 from app.semilla import cargar_semilla
 
 
@@ -14,6 +15,7 @@ from app.semilla import cargar_semilla
 async def ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
     # Si la semilla no encaja con el contrato, la API no arranca.
     app.state.semilla = cargar_semilla()
+    app.state.almacen = AlmacenMemoria()
     yield
 
 
@@ -28,3 +30,6 @@ app.add_middleware(
 )
 
 app.include_router(salud.router)
+app.include_router(habitaciones.router)
+app.include_router(estancias.router)
+app.include_router(dev.router)

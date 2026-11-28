@@ -1,8 +1,8 @@
 ---
 id: SPEC-014
 titulo: "Huésped: escanear la puerta, estado y avisos por voz"
-estado: libre
-owner: —
+estado: en curso
+owner: fabian
 prioridad: P0
 area: web-huesped
 estimacion: 4h

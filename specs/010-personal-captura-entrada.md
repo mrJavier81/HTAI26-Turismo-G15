@@ -1,8 +1,8 @@
 ---
 id: SPEC-010
 titulo: "Personal: captura de entrada"
-estado: libre
-owner: —
+estado: en curso
+owner: saul
 prioridad: P0
 area: web-personal
 estimacion: 3.5h

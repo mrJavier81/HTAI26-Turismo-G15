@@ -83,4 +83,12 @@ Son pistas. Antes de fiarte, compruébalas con la documentación actual de Ultra
 
 ## Plan y tareas
 
-- [ ] …
+- [ ] Exportar YOLO nano (COCO, 640) a ONNX con Ultralytics en `web/public/modelos/`. Anotar comando, versión y licencia.
+- [ ] Añadir `onnxruntime-web` (WebAssembly, un hilo) y servir sus `.wasm` desde la propia web.
+- [ ] Lógica pura con pruebas en `web/src/deteccion/`: `aTercio` (criterio 2), mapa COCO → nuestras clases (3), escalado con relleno y vuelta a coordenadas de la foto (5), salida del modelo con umbral y fusión de cajas solapadas (4).
+- [ ] `cargarDetector()` perezoso y `detectar(imagen)` con la orientación EXIF; anuncian la carga y el análisis, y fallan con `ErrorDetector` (5, 7, 9).
+- [ ] `/dev/detector`: hacer o subir fotos (varias a la vez), umbral, cajas pintadas, lista con la posición en palabras y tiempos.
+- [ ] Fotos de prueba de los seis objetos en `datos/fotos-prueba/` (las hace Fabián con la luz de la demo). Sin fotos de personas en el repo.
+- [ ] Comprobar en el portátil: criterios 1, 3, 4 y 7.
+- [ ] Comprobar en Safari de iPhone y Chrome de Android: criterios 5, 6 y 8. Anotar tiempos.
+- [ ] Pruebas, lint y build.

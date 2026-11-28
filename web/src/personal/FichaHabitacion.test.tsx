@@ -1,0 +1,118 @@
+// La ficha lleva a la intervención con la habitación en el estado de la ruta:
+// la captura de entrada (SPEC-010) y la de salida (SPEC-011) la necesitan.
+
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { crearClienteMock } from "../api/mock";
+import type { Ficha, Intervencion } from "../contrato/tipos";
+import type { EstadoIntervencion } from "./ficha";
+import { FichaHabitacion } from "./FichaHabitacion";
+
+const api = vi.hoisted(() => ({
+  habitacion: vi.fn(),
+  ficha: vi.fn(),
+  crearIntervencion: vi.fn(),
+}));
+vi.mock("../api/cliente", () => ({ api }));
+
+(
+  globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+).IS_REACT_ACT_ENVIRONMENT = true;
+
+/** La pantalla de destino: enseña la ruta y lo que ha llegado en el estado. */
+function Destino() {
+  const { pathname, state } = useLocation();
+  const habitacion = (state as EstadoIntervencion | null)?.habitacion;
+  return (
+    <p id="destino">
+      {pathname}|{habitacion?.id ?? "sin estado"}|
+      {habitacion?.zonas.map((zona) => zona.nombre).join(", ")}
+    </p>
+  );
+}
+
+let contenedor: HTMLDivElement;
+let raiz: Root;
+
+async function pintar() {
+  await act(async () => {
+    raiz.render(
+      <MemoryRouter initialEntries={["/personal/habitacion/214"]}>
+        <Routes>
+          <Route
+            path="/personal/habitacion/:habitacion"
+            element={<FichaHabitacion />}
+          />
+          <Route
+            path="/personal/intervencion/:id/:fase"
+            element={<Destino />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+  });
+}
+
+async function pulsar(texto: string) {
+  const control = [...contenedor.querySelectorAll("button, a")].find(
+    (elemento) => elemento.textContent === texto,
+  );
+  if (!(control instanceof HTMLElement)) throw new Error(`No está «${texto}»`);
+  await act(async () => control.click());
+}
+
+const destino = () => contenedor.querySelector("#destino")?.textContent;
+
+describe("ir a la intervención desde la ficha", () => {
+  beforeEach(() => {
+    const mock = crearClienteMock();
+    api.habitacion.mockImplementation(mock.habitacion);
+    api.ficha.mockImplementation(mock.ficha);
+    api.crearIntervencion.mockImplementation(mock.crearIntervencion);
+    contenedor = document.createElement("div");
+    document.body.append(contenedor);
+    raiz = createRoot(contenedor);
+  });
+
+  afterEach(() => {
+    act(() => raiz.unmount());
+    contenedor.remove();
+    vi.clearAllMocks();
+  });
+
+  it("«Empezar» abre la entrada con la habitación en el estado", async () => {
+    await pintar();
+    await pulsar("Empezar");
+
+    expect(api.crearIntervencion).toHaveBeenCalledWith("est-demo");
+    expect(destino()).toBe(
+      "/personal/intervencion/int-mock/entrada|214|mesilla derecha, mesilla izquierda, escritorio, lavabo",
+    );
+  });
+
+  it("«Continuar» abre la fase en la que está con la habitación en el estado", async () => {
+    const ficha: Ficha = await crearClienteMock().ficha("214");
+    const abierta: Intervencion = {
+      id: "int-7",
+      estancia_id: "est-demo",
+      rol: "limpieza",
+      fase: "salida",
+      zonas: [],
+      zonas_capturadas: [],
+      iniciada_en: "2026-12-04T11:00:00+01:00",
+      cerrada_en: null,
+    };
+    api.ficha.mockResolvedValue({ ...ficha, intervencion_abierta: abierta });
+
+    await pintar();
+    await pulsar("Continuar");
+
+    expect(api.crearIntervencion).not.toHaveBeenCalled();
+    expect(destino()).toMatch(
+      /^\/personal\/intervencion\/int-7\/salida\|214\|/,
+    );
+  });
+});

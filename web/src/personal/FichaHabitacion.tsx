@@ -5,7 +5,7 @@ import { api } from "../api/cliente";
 import { FalloApi } from "../api/errores";
 import { Pantalla } from "../comun/Pantalla";
 import type { Ficha, Habitacion } from "../contrato/tipos";
-import { rutaIntervencion } from "./ficha";
+import { rutaIntervencion, type EstadoIntervencion } from "./ficha";
 import { VistaFicha } from "./VistaFicha";
 
 type Carga =
@@ -46,14 +46,15 @@ export function FichaHabitacion() {
     };
   }, [clave, habitacionId]);
 
-  async function empezar(estanciaId: string) {
+  async function empezar(estanciaId: string, habitacion: Habitacion) {
     setEmpezando(true);
     setFalloEmpezar(null);
     try {
       const intervencion = await api.crearIntervencion(estanciaId);
       const destino = rutaIntervencion(intervencion);
       if (destino) {
-        navegar(destino);
+        const estado: EstadoIntervencion = { habitacion };
+        navegar(destino, { state: estado });
         return;
       }
       setFalloEmpezar(
@@ -104,7 +105,9 @@ export function FichaHabitacion() {
           ficha={actual.ficha}
           empezando={empezando}
           falloEmpezar={falloEmpezar}
-          onEmpezar={(estanciaId) => void empezar(estanciaId)}
+          onEmpezar={(estanciaId) =>
+            void empezar(estanciaId, actual.habitacion)
+          }
         />
       )}
     </Pantalla>

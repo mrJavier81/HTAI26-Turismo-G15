@@ -57,6 +57,8 @@ Consume `GET /habitaciones/{id}`, `GET /habitaciones/{id}/ficha` y `POST /estanc
 
 Expone los iconos de clase y el componente que pinta un objeto con su nivel, que reutilizan SPEC-010, SPEC-011 y SPEC-012.
 
+Al ir a la intervención, con «Empezar» o con «Continuar», manda la habitación en el estado de la ruta: `{ habitacion: Habitacion }`, con el tipo `EstadoIntervencion` de `personal/ficha.ts`. La captura de entrada (SPEC-010) y la de salida (SPEC-011) sacan de ahí los nombres de las zonas y el número de la habitación, que la intervención no trae. Si se llega sin pasar por la ficha, no hay estado.
+
 ## Notas
 
 - El nombre de la zona viene de `GET /habitaciones/{id}`; la ficha solo trae ids.
@@ -69,6 +71,7 @@ Expone los iconos de clase y el componente que pinta un objeto con su nivel, que
 - [x] **Lógica pura con pruebas** (`personal/ficha.ts`, `ficha.test.ts`): quita los secundarios, agrupa por zona en el orden de la habitación con los imprescindibles primero, marca las zonas `no_tocar` y lleva los objetos sin zona a «Sin sitio fijo». También decide adónde va «Continuar» según la fase. Cubre los criterios 3, 5, 6 y 8.
 - [x] **`/personal`** (`AccesoPersonal.tsx`): `<LectorQR>` y un campo «Número de habitación». Cualquier etiqueta de la habitación abre su ficha. Cubre el criterio 1.
 - [x] **Ficha** (`FichaHabitacion.tsx` carga; `VistaFicha.tsx` pinta, con `VistaFicha.test.tsx`): pide la habitación y la ficha a la vez, con estados de carga y de error (habitación inexistente o sin red, con «Reintentar»). Enseña las insignias, las zonas con sus objetos, las zonas de paso y el botón «Empezar» o «Continuar». Sin estancia activa, solo el mensaje. Cubre los criterios 2, 4, 6, 7, 8 y 9.
+- [x] **Estado de la ruta** (`EstadoIntervencion`): «Empezar» y «Continuar» mandan la habitación a la intervención. Lo pide SPEC-010. Prueba `FichaHabitacion.test.tsx`.
 - [x] **Mock**: respuesta fija de `crearIntervencion` para que «Empezar» funcione con `VITE_API_MOCK=1`.
 - [x] **Comprobar**: pruebas, lint y build. A mano, contra la API real: 320 px y letra al 200 %, recorrido con teclado, botones de 56 px, rol limpieza y rol mantenimiento, Empezar, y Continuar en las dos fases.
 

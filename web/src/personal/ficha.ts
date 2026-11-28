@@ -2,6 +2,7 @@
 
 import type {
   Ficha,
+  Habitacion,
   Intervencion,
   ObjetoEstancia,
   Zona,
@@ -72,6 +73,17 @@ export function imprescindiblesSinLocalizar(ficha: Ficha): number {
     (objeto) => esReservado(objeto) || objeto.nivel === "imprescindible",
   ).length;
   return Math.max(0, ficha.insignias.imprescindibles - localizados);
+}
+
+/**
+ * Lo que la ficha manda en el estado de la ruta al ir a la intervención, con
+ * «Empezar» o con «Continuar». La captura de entrada (SPEC-010) y la de salida
+ * (SPEC-011) sacan de aquí los nombres de las zonas y el número de la
+ * habitación, que la intervención no trae. Si se llega sin pasar por la ficha
+ * (enlace directo, otra pestaña), no hay estado: cada pantalla decide qué hacer.
+ */
+export interface EstadoIntervencion {
+  habitacion: Habitacion;
 }
 
 /** Adónde lleva «Continuar»: a la captura de la fase en la que está. */

@@ -9,6 +9,7 @@ import {
   contar,
   imprescindiblesSinLocalizar,
   rutaIntervencion,
+  type EstadoIntervencion,
 } from "./ficha";
 import { ObjetoConNivel } from "./ObjetoConNivel";
 import "./personal.css";
@@ -46,6 +47,7 @@ export function VistaFicha({
   const sinLocalizar = imprescindiblesSinLocalizar(ficha);
   const abierta = ficha.intervencion_abierta;
   const continuar = abierta ? rutaIntervencion(abierta) : null;
+  const estadoRuta: EstadoIntervencion = { habitacion };
 
   return (
     <>
@@ -133,7 +135,7 @@ export function VistaFicha({
               Hay una intervención abierta, en la captura de{" "}
               {abierta.fase === "salida" ? "salida" : "entrada"}.
             </p>
-            <Link className="boton" to={continuar}>
+            <Link className="boton" to={continuar} state={estadoRuta}>
               Continuar
             </Link>
           </>

@@ -5,7 +5,12 @@ export type EtiquetaQR =
 export function parsearEtiqueta(texto: string): EtiquetaQR | null {
   try {
     const url = new URL(texto.trim());
-    return url.protocol === "https:" ? parsearRutaEtiqueta(url.pathname) : null;
+    const local =
+      url.protocol === "http:" &&
+      ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+    return url.protocol === "https:" || local
+      ? parsearRutaEtiqueta(url.pathname)
+      : null;
   } catch {
     return null;
   }

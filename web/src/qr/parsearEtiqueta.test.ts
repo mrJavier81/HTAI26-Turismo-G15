@@ -13,6 +13,7 @@ describe("parsearEtiqueta", () => {
     ],
     ["https://otro.example/q/214/paso/cama-bano", "214", "paso", "cama-bano"],
     ["https://otro.example/q/315/puerta", "315", "puerta", null],
+    ["http://localhost:5173/q/214/puerta", "214", "puerta", null],
   ])("lee %s", (texto, habitacion, tipo, id) => {
     expect(parsearEtiqueta(texto)).toEqual({ habitacion, tipo, id });
   });

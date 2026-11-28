@@ -60,12 +60,15 @@ Expone `parsearEtiqueta`, `<LectorQR>` y `<EntradaManual>`. `onLeida` recibe `{ 
 - En iPhone, el sonido y la voz necesitan un toque previo del usuario: el lector se abre desde un botón.
 - Un punto en relieve pegado junto a cada etiqueta ayuda a encontrarla al tacto. La hoja puede marcar dónde va.
 - Pide `facingMode: "environment"` para la cámara trasera.
+- Las etiquetas de la demo se imprimen desde la URL HTTPS de Render. El lector admite HTTP en direcciones de bucle local para las pruebas en el propio ordenador.
 
 ## Plan y tareas
 
-- [ ] Implementar `parsearEtiqueta` y probar puerta, zona, paso, distintos hosts, etiquetas de otras habitaciones y rutas inválidas.
+- [x] Implementar `parsearEtiqueta` y probar puerta, zona, paso, distintos hosts, etiquetas de otras habitaciones y rutas inválidas.
 - [ ] Completar la entrada `/q/…` y recuperar el enlace al elegir rol. Probar los destinos de huésped y personal.
 - [ ] Integrar ZXing en `LectorQR`. Pedir la cámara trasera tras pulsar el botón, liberar las pistas al detener o salir y dar feedback con tono, vibración y un anuncio.
 - [ ] Implementar `EntradaManual` y el banco `/dev/qr`. Comprobar que el error de permisos lleva el foco a la alternativa y que se puede elegir habitación, zona o paso con teclado y lector de pantalla.
 - [ ] Generar la hoja A4 en `/dev/etiquetas?habitacion=214` con los nombres de la semilla y enlaces de la web HTTPS. Verificar que hay siete códigos y que se leen al imprimir.
 - [ ] Pasar pruebas, lint y build. En Render, comprobar Safari con VoiceOver y Chrome en Android, lectura a unos 30 cm en menos de dos segundos y cámara apagada al salir.
+
+El lector, la entrada manual, las rutas por rol y la hoja A4 están implementados. Queda comprobar el flujo en móviles reales, con etiquetas impresas y lector de pantalla.

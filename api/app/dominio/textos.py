@@ -1,11 +1,20 @@
 """Las frases que oye el huésped y lee el personal. Solo se componen aquí.
 
-Versión mínima de SPEC-003: lo justo para el `texto` de cada objeto y el
-`resumen_voz` del estado. SPEC-006 la completa (instrucciones, bloqueos,
-avisos y el resumen definitivo) sin cambiar estas firmas.
+Versión mínima de SPEC-003 y SPEC-005: lo justo para el `texto` de cada
+objeto, el `resumen_voz` del estado, el aviso de cierre y la nota de un cambio
+justificado. SPEC-006 la completa (instrucciones, bloqueos, avisos y el
+resumen definitivo) sin cambiar estas firmas.
 """
 
-from app.contrato import Habitacion, Posicion, UltimaIntervencion, Zona
+from app.contrato import (
+    Habitacion,
+    Intervencion,
+    ItemChecklist,
+    Motivo,
+    Posicion,
+    UltimaIntervencion,
+    Zona,
+)
 
 _FONDO = {"delante": "delante", "detras": "detrás"}
 
@@ -32,3 +41,27 @@ def resumen_voz(
 ) -> str:
     """Lo que se oye al escanear la puerta. De momento, solo la habitación."""
     return f"{habitacion.nombre}."
+
+
+_TERMINADA = {
+    "limpieza": "Limpieza terminada.",
+    "mantenimiento": "Mantenimiento terminado.",
+}
+
+_NOTA_MOTIVO: dict[str, str] = {
+    "retirado_para_lavar": "retirado para lavar",
+    "colgado_guardado": "colgado o guardado",
+    "apartado_del_paso": "apartado del paso",
+    "en_reparacion": "en reparación",
+    "sustituido": "sustituido",
+}
+
+
+def aviso_cierre(intervencion: Intervencion, items: list[ItemChecklist]) -> str:
+    """El aviso al huésped al cerrar. Provisional: SPEC-006 lo completa."""
+    return _TERMINADA[intervencion.rol]
+
+
+def nota_motivo(motivo: Motivo) -> str:
+    """La `nota` de un objeto con un cambio justificado: «retirado para lavar»."""
+    return _NOTA_MOTIVO[motivo]

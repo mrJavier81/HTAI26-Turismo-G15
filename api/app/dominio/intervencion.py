@@ -1,0 +1,312 @@
+"""El bucle de una intervención (SPEC-005): fijar la referencia, el checklist y el cierre.
+
+Son funciones puras. Las rutas leen del almacén, llaman a estas funciones y
+guardan lo que devuelven. Comparar y decidir si se puede cerrar es de SPEC-004
+(`dominio.comparacion`); las frases, de SPEC-006 (`dominio.textos`).
+"""
+
+from collections.abc import Iterable
+from typing import get_args
+
+from pydantic import Field
+
+from app.contrato import (
+    Checklist,
+    ClaseObjeto,
+    CuerpoPaso,
+    Deteccion,
+    Intervencion,
+    ItemChecklist,
+    Modelo,
+    ObjetoEstancia,
+    Paso,
+    PasoChecklist,
+    Perfil,
+    Rol,
+    Zona,
+)
+from app.dominio.comparacion import Confirmacion, comparar, evaluar_cierre
+from app.dominio.estancia import NIVEL_FUERA_DEL_PERFIL
+from app.dominio.textos import nota_motivo, texto_ubicacion
+
+CLASES_DE_OBJETO: frozenset[str] = frozenset(get_args(ClaseObjeto))
+"""Lo que se sigue. Las demás clases que manda el detector son obstáculos."""
+
+QUEDAN_EN_SU_SITIO = frozenset({"ok", "hecho"})
+"""Estados de un ítem que, al cerrar, dejan el objeto `en_su_sitio`."""
+
+RETIRAN = frozenset({"retirado_para_lavar", "colgado_guardado"})
+"""Motivos que, sin zona nueva, dejan el objeto `retirado`."""
+
+
+class TrabajoIntervencion(Modelo):
+    """Lo capturado durante una intervención. Interno: no sale tal cual por la API.
+
+    `Intervencion` (contrato) solo dice la fase y las zonas; esto guarda lo
+    que hace falta para recalcular el checklist después de cada cambio.
+    """
+
+    entrada: dict[str, list[Deteccion]] = Field(default_factory=dict)
+    salida: dict[str, list[Deteccion]] = Field(default_factory=dict)
+    pasos: dict[str, CuerpoPaso] = Field(default_factory=dict)
+    confirmaciones: list[Confirmacion] = Field(default_factory=list)
+    todo_en_su_sitio: bool | None = None
+    """Se rellena al cerrar: todos los ítems estaban en `ok` o `hecho`."""
+
+
+# --- Fijar la referencia ---
+
+
+def fijar_referencia(
+    objetos: list[ObjetoEstancia],
+    entrada: dict[str, list[Deteccion]],
+    zonas: list[Zona],
+    perfil: Perfil | None,
+) -> list[ObjetoEstancia]:
+    """Lo visto en la captura de entrada pasa a ser dónde debe estar cada objeto.
+
+    - Una clase vista que ya es un objeto mueve la referencia de ese objeto.
+    - Una clase nueva crea un objeto `personal`, con el nivel del perfil o
+      `importante` si el perfil no dice nada.
+    - Un objeto que no se ha visto queda `no_estaba`.
+
+    `zonas` son las de la intervención. Solo se tocan los objetos con la
+    referencia en ellas, o sin referencia. Un objeto por clase y zona: si una
+    clase sale dos veces en la misma zona, cuenta la de más confianza.
+    """
+    por_zona = {zona.id: zona for zona in zonas}
+    resultado = [o.model_copy(deep=True) for o in objetos]
+    en_juego = [o for o in resultado if o.zona_id is None or o.zona_id in por_zona]
+    vistas = _una_por_clase_y_zona(entrada, por_zona)
+    asignados: set[str] = set()
+    pendientes: list[tuple[str, Deteccion]] = []
+
+    # Primero, el objeto de esa clase que ya tenía la referencia en esa zona.
+    for zona_id, deteccion in vistas:
+        objeto = _libre(en_juego, asignados, deteccion.clase, zona_id)
+        if objeto is None:
+            pendientes.append((zona_id, deteccion))
+        else:
+            _mover(objeto, por_zona[zona_id], deteccion)
+            asignados.add(objeto.id)
+
+    # Después, cualquier objeto libre de esa clase; si no queda, uno nuevo.
+    for zona_id, deteccion in sorted(pendientes, key=lambda par: -par[1].confianza):
+        objeto = _libre(en_juego, asignados, deteccion.clase)
+        if objeto is None:
+            objeto = _nuevo_personal(deteccion.clase, resultado, perfil)
+            resultado.append(objeto)
+        _mover(objeto, por_zona[zona_id], deteccion)
+        asignados.add(objeto.id)
+
+    for objeto in en_juego:
+        if objeto.id not in asignados:
+            objeto.situacion = "no_estaba"
+            objeto.confirmado_en = None
+            objeto.confirmado_por = None
+    return resultado
+
+
+def _una_por_clase_y_zona(
+    entrada: dict[str, list[Deteccion]], zonas: dict[str, Zona]
+) -> list[tuple[str, Deteccion]]:
+    """Las detecciones de objetos, una por clase y zona, en el orden de las zonas."""
+    vistas = []
+    for zona_id in zonas:
+        mejores: dict[str, Deteccion] = {}
+        for deteccion in entrada.get(zona_id, []):
+            if deteccion.clase not in CLASES_DE_OBJETO:
+                continue
+            actual = mejores.get(deteccion.clase)
+            if actual is None or deteccion.confianza > actual.confianza:
+                mejores[deteccion.clase] = deteccion
+        vistas.extend((zona_id, d) for d in mejores.values())
+    return vistas
+
+
+def _libre(
+    objetos: Iterable[ObjetoEstancia],
+    asignados: set[str],
+    clase: str,
+    zona_id: str | None = None,
+) -> ObjetoEstancia | None:
+    for objeto in objetos:
+        if objeto.id in asignados or objeto.clase != clase:
+            continue
+        if zona_id is None or objeto.zona_id == zona_id:
+            return objeto
+    return None
+
+
+def _mover(objeto: ObjetoEstancia, zona: Zona, deteccion: Deteccion) -> None:
+    objeto.zona_id = zona.id
+    objeto.posicion = deteccion.posicion.model_copy()
+    objeto.cx = deteccion.cx
+    objeto.cy = deteccion.cy
+    objeto.texto = texto_ubicacion(zona, deteccion.posicion)
+    objeto.situacion = "sin_confirmar"
+    objeto.nota = None
+    objeto.confirmado_en = None
+    objeto.confirmado_por = None
+
+
+def _nuevo_personal(
+    clase: str, objetos: list[ObjetoEstancia], perfil: Perfil | None
+) -> ObjetoEstancia:
+    preferencia = next(
+        (o for o in (perfil.objetos if perfil else []) if o.clase == clase), None
+    )
+    ids = {o.id for o in objetos}
+    id_objeto = f"obj-{clase}"
+    n = 2
+    while id_objeto in ids:
+        id_objeto = f"obj-{clase}-{n}"
+        n += 1
+    return ObjetoEstancia(
+        id=id_objeto,
+        clase=clase,
+        origen="personal",
+        nivel=preferencia.nivel if preferencia else NIVEL_FUERA_DEL_PERFIL,
+        noche=preferencia.noche if preferencia else False,
+        zona_id=None,
+        posicion=None,
+        cx=None,
+        cy=None,
+        texto=None,
+        situacion="sin_confirmar",
+        nota=None,
+        confirmado_en=None,
+        confirmado_por=None,
+    )
+
+
+# --- Checklist ---
+
+
+def objetos_que_ve(rol: Rol, objetos: list[ObjetoEstancia]) -> list[ObjetoEstancia]:
+    """Mantenimiento no ve la clase ni la posición de lo personal (contrato, §7)."""
+    if rol == "mantenimiento":
+        return [o for o in objetos if o.origen == "hotel"]
+    return objetos
+
+
+def construir_checklist(
+    intervencion: Intervencion,
+    trabajo: TrabajoIntervencion,
+    objetos: list[ObjetoEstancia],
+    pasos: list[Paso],
+    motivos: dict[str, str] | None = None,
+) -> Checklist:
+    """El checklist de la captura de salida, recalculado desde cero."""
+    items = comparar(
+        objetos_que_ve(intervencion.rol, objetos),
+        trabajo.salida,
+        trabajo.confirmaciones,
+        intervencion.zonas,
+    )
+    pasos_checklist = [_paso(paso, trabajo.pasos.get(paso.id)) for paso in pasos]
+    cierre = evaluar_cierre(items, pasos_checklist, motivos or {})
+    return Checklist(
+        intervencion=intervencion,
+        items=items,
+        pasos=pasos_checklist,
+        puede_cerrar=cierre.puede_cerrar,
+        bloqueos=cierre.bloqueos,
+        requiere_motivo=cierre.requiere_motivo,
+    )
+
+
+def _paso(paso: Paso, marcado: CuerpoPaso | None) -> PasoChecklist:
+    if marcado is None:
+        estado, obstaculos = "pendiente", []
+    elif marcado.despejado:
+        estado, obstaculos = "despejado", []
+    else:
+        estado, obstaculos = "obstaculo", list(marcado.obstaculos)
+    return PasoChecklist(
+        paso_id=paso.id, nombre=paso.nombre, estado=estado, obstaculos=obstaculos
+    )
+
+
+def con_confirmacion(
+    confirmaciones: list[Confirmacion], nueva: Confirmacion
+) -> list[Confirmacion]:
+    """Las confirmaciones con la nueva; sustituye la anterior del mismo objeto."""
+    return [c for c in confirmaciones if c.objeto_id != nueva.objeto_id] + [nueva]
+
+
+# --- Cierre ---
+
+
+def todo_en_su_sitio(items: list[ItemChecklist]) -> bool:
+    return all(item.estado in QUEDAN_EN_SU_SITIO for item in items)
+
+
+def aplicar_cierre(
+    objetos: list[ObjetoEstancia],
+    items: list[ItemChecklist],
+    motivos: dict[str, str],
+    zonas: list[Zona],
+    rol: Rol,
+    fecha: str,
+) -> list[ObjetoEstancia]:
+    """Lo que el cierre deja en los objetos de la estancia.
+
+    - `ok` o `hecho`: `en_su_sitio`, confirmado por el rol en esa fecha.
+    - `justificado`: según el motivo (ver las Notas de la spec) y con su nota.
+    - Un importante sin resolver: `sin_confirmar`, con la frase de `motivos`.
+    Los objetos que no salen en el checklist no cambian.
+    """
+    por_zona = {zona.id: zona for zona in zonas}
+    por_objeto = {item.objeto_id: item for item in items}
+    resultado = []
+    for objeto in objetos:
+        objeto = objeto.model_copy(deep=True)
+        item = por_objeto.get(objeto.id)
+        if item is not None:
+            _cerrar_objeto(objeto, item, motivos, por_zona, rol, fecha)
+        resultado.append(objeto)
+    return resultado
+
+
+def _cerrar_objeto(
+    objeto: ObjetoEstancia,
+    item: ItemChecklist,
+    motivos: dict[str, str],
+    zonas: dict[str, Zona],
+    rol: Rol,
+    fecha: str,
+) -> None:
+    if item.estado in QUEDAN_EN_SU_SITIO:
+        objeto.situacion = "en_su_sitio"
+        objeto.nota = None
+    elif item.estado == "justificado" and item.motivo is not None:
+        objeto.nota = nota_motivo(item.motivo)
+        if item.motivo == "en_reparacion":
+            objeto.situacion = "no_disponible"
+        elif item.nueva_zona_id is not None:
+            _a_zona_nueva(objeto, item, zonas[item.nueva_zona_id])
+            objeto.situacion = "en_su_sitio"
+        elif item.motivo in RETIRAN:
+            objeto.situacion = "retirado"
+        else:  # apartado_del_paso o sustituido, sin zona nueva: donde estaba.
+            objeto.situacion = "en_su_sitio"
+    else:
+        objeto.situacion = "sin_confirmar"
+        objeto.nota = motivos.get(objeto.id, "").strip() or None
+        return
+    objeto.confirmado_en = fecha
+    objeto.confirmado_por = rol
+
+
+def _a_zona_nueva(objeto: ObjetoEstancia, item: ItemChecklist, zona: Zona) -> None:
+    """La referencia pasa a la zona nueva: a donde se vio, si se vio allí."""
+    if item.visto is not None and item.visto.zona_id == zona.id:
+        objeto.posicion = item.visto.posicion.model_copy()
+    # El centro era de la foto de otra zona: ya no sirve para comparar.
+    objeto.cx = None
+    objeto.cy = None
+    objeto.zona_id = zona.id
+    objeto.texto = (
+        texto_ubicacion(zona, objeto.posicion) if objeto.posicion else zona.nombre
+    )

@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 
 from fastapi import APIRouter, HTTPException, Response, status
 
+from app.almacen import Almacen
 from app.contrato import (
     Consentimiento,
     CuerpoConsentimiento,
@@ -12,6 +13,7 @@ from app.contrato import (
     Estado,
     Estancia,
     RespuestaVincular,
+    UltimaIntervencion,
 )
 from app.dominio.estancia import como_estancia, como_habitacion, objetos_iniciales
 from app.dominio.textos import resumen_voz
@@ -53,15 +55,33 @@ def vincular(
     )
 
 
+def ultima_intervencion(
+    almacen: Almacen, estancia_id: str
+) -> UltimaIntervencion | None:
+    """La última intervención cerrada de la estancia, si la hay."""
+    cerradas = [
+        i for i in almacen.intervenciones(estancia_id) if i.cerrada_en is not None
+    ]
+    if not cerradas:
+        return None
+    ultima = max(cerradas, key=lambda i: i.cerrada_en)
+    return UltimaIntervencion(
+        rol=ultima.rol,
+        cerrada_en=ultima.cerrada_en,
+        todo_en_su_sitio=bool(almacen.trabajo(ultima.id).todo_en_su_sitio),
+    )
+
+
 @router.get("/estancias/{estancia_id}/estado", responses=DEL_HUESPED)
 def estado(estancia: EstanciaDelHuesped, almacen: AlmacenDep) -> Estado:
     habitacion = buscar_habitacion(almacen, estancia.habitacion_id)
+    ultima = ultima_intervencion(almacen, estancia.id)
     return Estado(
         estancia_id=estancia.id,
         habitacion_id=habitacion.id,
-        # SPEC-005 y SPEC-006 rellenan la última intervención y el resumen.
-        resumen_voz=resumen_voz(habitacion, None),
-        ultima_intervencion=None,
+        # SPEC-006 completa el resumen con la última intervención.
+        resumen_voz=resumen_voz(habitacion, ultima),
+        ultima_intervencion=ultima,
         objetos=almacen.objetos(estancia.id),
     )
 

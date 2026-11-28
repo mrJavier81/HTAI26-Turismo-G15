@@ -5,6 +5,7 @@ from collections.abc import Callable
 from app.almacen.base import EstanciaGuardada
 from app.contrato import Aviso, Intervencion, ObjetoEstancia
 from app.dominio.estancia import objetos_iniciales
+from app.dominio.intervencion import TrabajoIntervencion
 from app.semilla import HabitacionSemilla, Semilla, cargar_semilla
 
 
@@ -25,6 +26,7 @@ class AlmacenMemoria:
             for e in semilla.estancias
         }
         self._intervenciones: dict[str, Intervencion] = {}
+        self._trabajos: dict[str, TrabajoIntervencion] = {}
         self._avisos: dict[str, list[Aviso]] = {}
 
     # --- Habitaciones ---
@@ -77,6 +79,15 @@ class AlmacenMemoria:
 
     def guardar_intervencion(self, intervencion: Intervencion) -> None:
         self._intervenciones[intervencion.id] = intervencion.model_copy(deep=True)
+
+    def trabajo(self, intervencion_id: str) -> TrabajoIntervencion:
+        trabajo = self._trabajos.get(intervencion_id)
+        return trabajo.model_copy(deep=True) if trabajo else TrabajoIntervencion()
+
+    def guardar_trabajo(
+        self, intervencion_id: str, trabajo: TrabajoIntervencion
+    ) -> None:
+        self._trabajos[intervencion_id] = trabajo.model_copy(deep=True)
 
     # --- Avisos ---
 

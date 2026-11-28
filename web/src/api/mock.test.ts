@@ -89,4 +89,30 @@ describe("cliente mock", () => {
     expect(fallo).toBeInstanceOf(FalloApi);
     expect((fallo as FalloApi).detail).toContain("web/src/api/mock.ts");
   });
+
+  it("recorre la captura de entrada: abre, captura, no fija a medias y fija (SPEC-010)", async () => {
+    const api = crearCliente();
+    const intervencion = await api.crearIntervencion("est-demo");
+    expect(intervencion.fase).toBe("entrada");
+    expect(await api.crearIntervencion("est-demo")).toEqual(intervencion);
+    expect((await api.ficha("214")).intervencion_abierta?.id).toBe(
+      intervencion.id,
+    );
+
+    const tras = await api.capturarEntrada(intervencion.id, "lavabo", {
+      detecciones: [],
+    });
+    expect(tras.zonas_capturadas).toEqual(["lavabo"]);
+
+    const aMedias = await api
+      .fijarEntrada(intervencion.id)
+      .catch((e: unknown) => e);
+    expect((aMedias as FalloApi).estado).toBe(409);
+
+    for (const zona of intervencion.zonas) {
+      await api.capturarEntrada(intervencion.id, zona, { detecciones: [] });
+    }
+    const checklist = await api.fijarEntrada(intervencion.id);
+    expect(checklist.intervencion.fase).toBe("salida");
+  });
 });

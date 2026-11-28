@@ -5,7 +5,13 @@
 // respuestas fijas que necesite, sin lógica: el comportamiento de verdad está
 // en la API. Lo que no está aquí falla con un FalloApi que dice qué falta.
 
-import type { Estancia, Habitacion, ObjetoEstancia } from "../contrato/tipos";
+import type {
+  Checklist,
+  Estancia,
+  Habitacion,
+  Intervencion,
+  ObjetoEstancia,
+} from "../contrato/tipos";
 import type { ClienteApi } from "./cliente";
 import { FalloApi } from "./errores";
 import {
@@ -13,7 +19,7 @@ import {
   type EstanciaSemilla,
   type HabitacionSemilla,
 } from "./semilla";
-import { guardarCodigoEstancia } from "./sesion";
+import { guardarCodigoEstancia, leerRol } from "./sesion";
 
 /** Frase fija del mock. En la API la genera el servidor (SPEC-006). */
 const RESUMEN_VOZ_MOCK = "Habitación 214. Todavía no hay ninguna revisión.";
@@ -65,6 +71,61 @@ function objetosIniciales(habitacion: HabitacionSemilla): ObjetoEstancia[] {
     confirmado_en: null,
     confirmado_por: null,
   }));
+}
+
+// --- Intervenciones (SPEC-010) ---
+//
+// El mock recuerda las intervenciones en el dispositivo para que la ficha
+// diga cuál está abierta y la captura de entrada sobreviva a una recarga. Solo
+// lo justo: la comparación y el checklist de verdad están en la API.
+
+const CLAVE_INTERVENCIONES = "mi-sitio:mock-intervenciones";
+let intervencionesEnMemoria: Intervencion[] = [];
+
+function leerIntervenciones(): Intervencion[] {
+  try {
+    const texto = localStorage.getItem(CLAVE_INTERVENCIONES);
+    return texto ? (JSON.parse(texto) as Intervencion[]) : [];
+  } catch {
+    return intervencionesEnMemoria;
+  }
+}
+
+function guardarIntervenciones(lista: Intervencion[]): void {
+  intervencionesEnMemoria = lista;
+  try {
+    localStorage.setItem(CLAVE_INTERVENCIONES, JSON.stringify(lista));
+  } catch {
+    // Queda en memoria mientras la página está abierta.
+  }
+}
+
+function abiertaDe(estanciaId: string): Intervencion | null {
+  return (
+    leerIntervenciones().find(
+      (i) => i.estancia_id === estanciaId && i.fase !== "cerrada",
+    ) ?? null
+  );
+}
+
+function cambiarIntervencion(
+  intervencionId: string,
+  cambio: (intervencion: Intervencion) => void,
+): Intervencion {
+  const lista = leerIntervenciones();
+  const intervencion = lista.find((i) => i.id === intervencionId);
+  if (!intervencion) {
+    throw new FalloApi(404, `No existe la intervención ${intervencionId}.`);
+  }
+  if (intervencion.fase !== "entrada") {
+    throw new FalloApi(
+      409,
+      "La referencia ya está fijada. Sigue con la captura de salida.",
+    );
+  }
+  cambio(intervencion);
+  guardarIntervenciones(lista);
+  return structuredClone(intervencion);
 }
 
 function noEstaEnElMock(metodo: string): () => Promise<never> {
@@ -140,7 +201,7 @@ export function crearClienteMock(): ClienteApi {
           objetos: estancia ? objetosIniciales(habitacion) : [],
           pasos: structuredClone(habitacion.pasos),
           no_tocar: [...(perfil?.preferencias.no_tocar ?? [])],
-          intervencion_abierta: null,
+          intervencion_abierta: estancia ? abiertaDe(estancia.id) : null,
         };
       }),
 
@@ -148,9 +209,73 @@ export function crearClienteMock(): ClienteApi {
     borrarDatos: noEstaEnElMock("borrarDatos"),
     reiniciar: noEstaEnElMock("reiniciar"),
 
-    crearIntervencion: noEstaEnElMock("crearIntervencion"),
-    capturarEntrada: noEstaEnElMock("capturarEntrada"),
-    fijarEntrada: noEstaEnElMock("fijarEntrada"),
+    // Como la API: si ya hay una abierta, devuelve esa. Cubre todas las zonas.
+    crearIntervencion: (estanciaId) =>
+      responder((): Intervencion => {
+        const estancia = buscarEstancia(estanciaId);
+        const abierta = abiertaDe(estancia.id);
+        if (abierta) return abierta;
+        const habitacion = buscarHabitacion(estancia.habitacion_id);
+        const lista = leerIntervenciones();
+        const nueva: Intervencion = {
+          id: `int-mock-${lista.length + 1}`,
+          estancia_id: estancia.id,
+          rol: leerRol() === "mantenimiento" ? "mantenimiento" : "limpieza",
+          fase: "entrada",
+          zonas: habitacion.zonas.map((zona) => zona.id),
+          zonas_capturadas: [],
+          iniciada_en: new Date().toISOString(),
+          cerrada_en: null,
+        };
+        guardarIntervenciones([...lista, nueva]);
+        return structuredClone(nueva);
+      }),
+
+    capturarEntrada: (intervencionId, zonaId) =>
+      responder(() =>
+        cambiarIntervencion(intervencionId, (intervencion) => {
+          if (!intervencion.zonas.includes(zonaId)) {
+            throw new FalloApi(
+              404,
+              `La zona ${zonaId} no es de esta intervención.`,
+            );
+          }
+          if (!intervencion.zonas_capturadas.includes(zonaId)) {
+            intervencion.zonas_capturadas.push(zonaId);
+          }
+        }),
+      ),
+
+    // Fija la fase; el checklist que devuelve va vacío, sin comparar nada.
+    fijarEntrada: (intervencionId) =>
+      responder((): Checklist => {
+        const intervencion = cambiarIntervencion(intervencionId, (i) => {
+          const faltan = i.zonas.filter((z) => !i.zonas_capturadas.includes(z));
+          if (faltan.length) {
+            throw new FalloApi(
+              409,
+              `Faltan zonas por capturar: ${faltan.join(", ")}.`,
+            );
+          }
+          i.fase = "salida";
+          i.zonas_capturadas = [];
+        });
+        const estancia = buscarEstancia(intervencion.estancia_id);
+        const habitacion = buscarHabitacion(estancia.habitacion_id);
+        return {
+          intervencion,
+          items: [],
+          pasos: habitacion.pasos.map((paso) => ({
+            paso_id: paso.id,
+            nombre: paso.nombre,
+            estado: "pendiente",
+            obstaculos: [],
+          })),
+          puede_cerrar: false,
+          bloqueos: [],
+          requiere_motivo: [],
+        };
+      }),
     capturarSalida: noEstaEnElMock("capturarSalida"),
     marcarPaso: noEstaEnElMock("marcarPaso"),
     confirmar: noEstaEnElMock("confirmar"),

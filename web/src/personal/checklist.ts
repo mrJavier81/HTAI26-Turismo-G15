@@ -1,0 +1,137 @@
+// Lógica pura del checklist de la captura de salida (SPEC-011). La reutiliza
+// el cierre (SPEC-012).
+//
+// El checklist viene siempre del servidor: aquí no se compara nada. Solo se
+// ordena para enseñarlo, se cuenta el progreso y se decide qué anunciar.
+
+import type { ItemChecklist, Zona } from "../contrato/tipos";
+import { capitalizar } from "./captura";
+import { NOMBRE_CLASE } from "./clases";
+
+export type EstadoItem = ItemChecklist["estado"];
+
+/** Cada estado con su icono y su palabra: nunca solo color (WCAG 1.4.1). */
+export const ESTADO_ITEM: Record<
+  EstadoItem,
+  { icono: string; palabra: string }
+> = {
+  pendiente: { icono: "⏳", palabra: "Pendiente" },
+  ok: { icono: "✅", palabra: "En su sitio" },
+  movido: { icono: "↔️", palabra: "Movido" },
+  falta: { icono: "❌", palabra: "Falta" },
+  hecho: { icono: "👍", palabra: "Confirmado a mano" },
+  justificado: { icono: "📝", palabra: "Justificado" },
+};
+
+/** Ya no hay nada que hacer con el objeto: es lo que cuenta el progreso. */
+export function resuelto(item: ItemChecklist): boolean {
+  return (
+    item.estado === "ok" ||
+    item.estado === "hecho" ||
+    item.estado === "justificado"
+  );
+}
+
+/** Movido o sin ver: lleva instrucción y la miniatura de entrada como guía. */
+export function hayQueRecolocar(item: ItemChecklist): boolean {
+  return item.estado === "movido" || item.estado === "falta";
+}
+
+// --- Orden ---
+
+export interface GrupoChecklist {
+  /** null: ítems cuya zona esperada no es de la habitación. */
+  zona: Zona | null;
+  items: ItemChecklist[];
+}
+
+/**
+ * Los ítems agrupados por la zona en la que deben estar, en el orden de la
+ * habitación. Dentro de cada zona, los imprescindibles van primero; el resto
+ * conserva el orden del servidor.
+ */
+export function agruparChecklist(
+  items: ItemChecklist[],
+  zonas: Zona[],
+): GrupoChecklist[] {
+  const ordenados = [
+    ...items.filter((item) => item.nivel === "imprescindible"),
+    ...items.filter((item) => item.nivel !== "imprescindible"),
+  ];
+  const conocidas = new Set(zonas.map((zona) => zona.id));
+
+  const grupos: GrupoChecklist[] = zonas
+    .map((zona) => ({
+      zona,
+      items: ordenados.filter((item) => item.esperado.zona_id === zona.id),
+    }))
+    .filter((grupo) => grupo.items.length > 0);
+
+  const sinZona = ordenados.filter(
+    (item) => !conocidas.has(item.esperado.zona_id),
+  );
+  if (sinZona.length > 0) grupos.push({ zona: null, items: sinZona });
+  return grupos;
+}
+
+// --- Progreso ---
+
+/** «4 de 6 en su sitio». */
+export function fraseProgreso(items: ItemChecklist[]): string {
+  return `${items.filter(resuelto).length} de ${items.length} en su sitio`;
+}
+
+// --- Anuncios ---
+
+/**
+ * Lo que se dice de un ítem. Si hay que recolocarlo, la instrucción del
+ * servidor («Mando: está en el escritorio. Va en…»); si no, su nombre y la
+ * palabra de su estado: «Mando: en su sitio.».
+ */
+export function fraseItem(item: ItemChecklist): string {
+  if (hayQueRecolocar(item) && item.instruccion) return item.instruccion;
+  return `${NOMBRE_CLASE[item.clase]}: ${ESTADO_ITEM[item.estado].palabra.toLowerCase()}.`;
+}
+
+/**
+ * Los ítems que han cambiado de un checklist al siguiente: los de otro estado
+ * y los que siguen movidos pero con otra instrucción (están en otro sitio).
+ */
+export function cambios(
+  antes: ItemChecklist[],
+  despues: ItemChecklist[],
+): ItemChecklist[] {
+  const previos = new Map(antes.map((item) => [item.objeto_id, item]));
+  return despues.filter((item) => {
+    const previo = previos.get(item.objeto_id);
+    return (
+      !previo ||
+      previo.estado !== item.estado ||
+      previo.instruccion !== item.instruccion
+    );
+  });
+}
+
+/**
+ * El anuncio tras capturar una zona: cada cambio y el progreso. «Mando: en su
+ * sitio. 4 de 6 en su sitio.» Si nada cambia, también se dice: Rosa ha
+ * repetido la foto y espera una respuesta.
+ */
+export function anuncioCaptura(
+  zona: Zona,
+  antes: ItemChecklist[],
+  despues: ItemChecklist[],
+): string {
+  const cambiados = cambios(antes, despues);
+  const frases = cambiados.length
+    ? cambiados.map(fraseItem)
+    : [`${capitalizar(zona.nombre)}: sin cambios.`];
+  return `${frases.join(" ")} ${fraseProgreso(despues)}.`;
+}
+
+/** El texto alternativo de la miniatura: «Foto de entrada de la mesilla derecha». */
+export function altMiniatura(zona: Zona): string {
+  const deLaZona =
+    zona.articulo === "el" ? `del ${zona.nombre}` : `de la ${zona.nombre}`;
+  return `Foto de entrada ${deLaZona}`;
+}

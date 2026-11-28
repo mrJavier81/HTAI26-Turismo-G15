@@ -242,3 +242,70 @@ a.boton {
   color: var(--color-texto-suave);
   font-weight: 600;
 }
+
+/* --- Captura de salida: el checklist (SPEC-011; lo reutiliza SPEC-012) --- */
+
+.checklist-zona h3 {
+  margin-bottom: var(--espacio-s);
+}
+
+.checklist-items {
+  display: grid;
+  gap: var(--espacio-s);
+  margin: 0 0 var(--espacio-l);
+  padding: 0;
+  list-style: none;
+}
+
+.checklist-items li {
+  padding: var(--espacio-s) 0.75rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+}
+
+/* El imprescindible se reconoce por su etiqueta, con icono y palabra; el
+   borde solo acompaña (1.4.1). */
+.checklist-items .item-imprescindible {
+  border: 2px solid var(--color-error);
+}
+
+.checklist-items p {
+  margin: 0.25rem 0 0;
+}
+
+/* El estado se lee por el icono y la palabra; el color solo acompaña (1.4.1) */
+.estado-item {
+  font-weight: 600;
+}
+
+.estado-item-pendiente {
+  color: var(--color-texto-suave);
+}
+
+.estado-item-ok,
+.estado-item-hecho,
+.estado-item-justificado {
+  color: var(--color-ok);
+}
+
+.estado-item-movido {
+  color: var(--color-aviso);
+}
+
+.estado-item-falta {
+  color: var(--color-error);
+}
+
+/* La zona como estaba al entrar, de guía para recolocar */
+.checklist-miniatura {
+  margin: var(--espacio-s) 0 0;
+}
+
+.checklist-miniatura .miniatura {
+  margin: 0 0 0.25rem;
+}
+
+.checklist-miniatura figcaption {
+  font-size: 0.875rem;
+  color: var(--color-texto-suave);
+}

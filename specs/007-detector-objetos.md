@@ -1,8 +1,8 @@
 ---
 id: SPEC-007
 titulo: Detector de objetos en el navegador
-estado: libre
-owner: —
+estado: en curso
+owner: fabian
 prioridad: P0
 area: ia
 estimacion: 5h

@@ -1,7 +1,7 @@
 ---
 id: SPEC-010
 titulo: "Personal: captura de entrada"
-estado: en curso
+estado: hecha
 owner: saul
 prioridad: P0
 area: web-personal
@@ -73,7 +73,7 @@ Expone `<PasoZona>` y el almacén local de miniaturas (guardar, leer y borrar po
 - [x] **`<PasoZona>`** (`personal/PasoZona.tsx`): escanear con `<LectorQR>` o elegir la zona a mano → foto con `<input capture="environment">` → `detectar()` → revisar (quitar, «Añadir objeto», repetir foto; si no hay nada, «No veo objetos en esta zona. ¿Es correcto?») → `onAceptar`. Si el detector falla, sigue a mano. Criterios 1, 3, 4, 5, 9 y 10, con `PasoZona.test.tsx` (lector, detector y foto simulados).
 - [x] **Pantalla** (`personal/CapturaEntrada.tsx`): saca la habitación de `location.state` o del registro local; si no, manda a escanear la puerta. Con `habitacion()` y `ficha()` sabe qué zonas están capturadas. Lista de zonas (pendiente o capturada, con icono y palabra), `PUT entrada/{zona}` solo con JSON, «Fijar referencia» desactivado con las que faltan, y después «Ya puedes limpiar» con el botón a la salida. Criterios 1, 3, 6, 7 y 8; `CapturaEntrada.test.tsx` comprueba contra el mock el 7, el 8, la entrada sin habitación y «Ya puedes limpiar».
 - [x] **Mock**: `capturarEntrada` y `fijarEntrada`, y que la ficha devuelva la intervención abierta, para probar con `VITE_API_MOCK=1`.
-- [ ] **Comprobar**: pruebas, lint y build. A mano: 320 px y 200 %, teclado, botones de 56 px, pestaña de red (criterio 6), recarga a mitad (criterio 8). Lo que pida móvil o lector de pantalla, si no lo puedo comprobar, queda como pendiente en el PR.
+- [x] **Comprobar**: pruebas, lint y build en verde. A mano, Saúl: pestaña de red e IndexedDB en Chrome (criterio 6), y en un iPhone con VoiceOver sobre la vista previa de Render del PR los anuncios (criterio 9), los tres toques y los botones con el dedo (criterio 10).
 
 **Decisiones tomadas:**
 

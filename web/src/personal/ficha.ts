@@ -104,10 +104,18 @@ export function rutaIntervencion(intervencion: Intervencion): string | null {
  * a la ficha sin un toque cuando el lector QR lee la puerta, y VoiceOver no
  * siempre lee el título enfocado; así sabe dónde está. Dice lo mismo que el
  * resumen que se ve arriba de la ficha.
+ *
+ * Con `leidaQr`, empieza por «Etiqueta leída.»: es la confirmación de la
+ * lectura, que el lector QR no dice porque la ficha se abre en el acto.
  */
-export function anuncioFicha(habitacion: Habitacion, ficha: Ficha): string {
+export function anuncioFicha(
+  habitacion: Habitacion,
+  ficha: Ficha,
+  leidaQr = false,
+): string {
+  const inicio = leidaQr ? "Etiqueta leída. " : "";
   if (ficha.estancia_id === null) {
-    return `${habitacion.nombre}. Esta habitación no tiene Mi Sitio.`;
+    return `${inicio}${habitacion.nombre}. Esta habitación no tiene Mi Sitio.`;
   }
   const { insignias } = ficha;
   const partes = [
@@ -120,24 +128,15 @@ export function anuncioFicha(habitacion: Habitacion, ficha: Ficha): string {
     abierta && abierta.fase !== "cerrada"
       ? ` Hay una intervención abierta, en la captura de ${abierta.fase}.`
       : "";
-  return `Ficha de la ${habitacion.nombre.toLowerCase()}: ${partes.join(", ")}.${intervencion}`;
+  return `${inicio}Ficha de la ${habitacion.nombre.toLowerCase()}: ${partes.join(", ")}.${intervencion}`;
 }
 
 /**
- * Lo que se espera entre leer una etiqueta y abrir la ficha. En ese tiempo el
- * lector dice y escribe «Etiqueta leída. Habitación 214.». Al abrir la ficha,
- * el foco va al título y VoiceOver corta lo que estaba diciendo: la frase
- * tiene que caber, con margen, antes de cambiar de pantalla. Con 2,5 s y una
- * frase más larga se cortaba a veces en el iPhone.
+ * El estado de la ruta con el que `/personal` abre la ficha tras leer una
+ * etiqueta. Con él, el aviso de carga empieza por «Etiqueta leída.».
  */
-export const ESPERA_TRAS_LEER_MS = 3000;
-
-/**
- * Cómo dice el lector la etiqueta leída. Corta a propósito: cualquier etiqueta
- * lleva a la ficha de su habitación, así que basta con el número.
- */
-export function describirLectura(habitacion: string): string {
-  return `Habitación ${habitacion}`;
+export interface EstadoFicha {
+  leidaQr: true;
 }
 
 /** «mesilla derecha» → «Mesilla derecha», para títulos y listas. */

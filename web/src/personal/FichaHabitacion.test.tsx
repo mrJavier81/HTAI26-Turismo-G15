@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { crearClienteMock } from "../api/mock";
 import type { Ficha, Intervencion } from "../contrato/tipos";
-import type { EstadoIntervencion } from "./ficha";
+import type { EstadoFicha, EstadoIntervencion } from "./ficha";
 import { FichaHabitacion } from "./FichaHabitacion";
 
 const api = vi.hoisted(() => ({
@@ -34,17 +34,32 @@ function Destino() {
   );
 }
 
+/** Junto a la ficha: lo que queda en el estado de la ruta. */
+function EstadoRuta() {
+  const { state } = useLocation();
+  return <p id="estado-ruta">{JSON.stringify(state)}</p>;
+}
+
 let contenedor: HTMLDivElement;
 let raiz: Root;
 
-async function pintar() {
+async function pintar(estado?: EstadoFicha) {
   await act(async () => {
     raiz.render(
-      <MemoryRouter initialEntries={["/personal/habitacion/214"]}>
+      <MemoryRouter
+        initialEntries={[
+          { pathname: "/personal/habitacion/214", state: estado },
+        ]}
+      >
         <Routes>
           <Route
             path="/personal/habitacion/:habitacion"
-            element={<FichaHabitacion />}
+            element={
+              <>
+                <FichaHabitacion />
+                <EstadoRuta />
+              </>
+            }
           />
           <Route
             path="/personal/intervencion/:id/:fase"
@@ -111,6 +126,16 @@ describe("ir a la intervención desde la ficha", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("si se llega leyendo un QR, el aviso empieza por «Etiqueta leída.» y la marca se borra del historial", async () => {
+    await pintar({ leidaQr: true });
+
+    expect(contenedor.querySelector('[role="alert"]')?.textContent).toBe(
+      "Etiqueta leída. Ficha de la habitación 214: 1 imprescindible, 2 zonas de paso, avisar antes de entrar.",
+    );
+    // Volver atrás a la ficha no dirá otra vez «Etiqueta leída».
+    expect(contenedor.querySelector("#estado-ruta")?.textContent).toBe("null");
   });
 
   it("«Empezar» abre la entrada con la habitación en el estado", async () => {

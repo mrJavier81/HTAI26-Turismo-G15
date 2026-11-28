@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
 
 import { api } from "../api/cliente";
 import { FalloApi } from "../api/errores";
@@ -8,6 +8,7 @@ import type { Ficha, Habitacion } from "../contrato/tipos";
 import {
   anuncioFicha,
   rutaIntervencion,
+  type EstadoFicha,
   type EstadoIntervencion,
 } from "./ficha";
 import { VistaFicha } from "./VistaFicha";
@@ -29,6 +30,11 @@ function comoFallo(error: unknown): FalloApi {
 export function FichaHabitacion() {
   const { habitacion: habitacionId = "" } = useParams();
   const navegar = useNavigate();
+  const { pathname, state } = useLocation();
+  // Si se llega leyendo un QR, el primer aviso de carga lo dice. Se gasta en
+  // ese aviso, y se borra del historial para que volver atrás a la ficha no
+  // diga «Etiqueta leída» otra vez.
+  const leidaQr = useRef((state as EstadoFicha | null)?.leidaQr === true);
   const [intento, setIntento] = useState(0);
   const [carga, setCarga] = useState<Carga | null>(null);
   const [empezando, setEmpezando] = useState(false);
@@ -42,13 +48,21 @@ export function FichaHabitacion() {
   const clave = `${habitacionId}#${intento}`;
 
   useEffect(() => {
+    if (leidaQr.current) navegar(pathname, { replace: true, state: null });
+  }, [navegar, pathname]);
+
+  useEffect(() => {
     let vigente = true;
     let quitarAviso: number | undefined;
     Promise.all([api.habitacion(habitacionId), api.ficha(habitacionId)]).then(
       ([habitacion, ficha]) => {
         if (!vigente) return;
         setCarga({ clave, habitacion, ficha });
-        setAviso({ clave, texto: anuncioFicha(habitacion, ficha) });
+        setAviso({
+          clave,
+          texto: anuncioFicha(habitacion, ficha, leidaQr.current),
+        });
+        leidaQr.current = false;
         quitarAviso = window.setTimeout(
           () => setAviso(null),
           DURACION_AVISO_MS,

@@ -9,6 +9,12 @@ interface Props {
   onFallo?: () => void;
   /** Cómo nombrar la etiqueta en el anuncio, p. ej. con los nombres de la habitación. */
   describir?: (etiqueta: EtiquetaQR) => string;
+  /**
+   * Si es `false`, la lectura no se anuncia: suenan el tono y la vibración, y
+   * nada más. Para quien cambia de pantalla al leer, porque al mover el foco
+   * VoiceOver corta el anuncio. La pantalla nueva tiene que decirlo ella.
+   */
+  anunciarLectura?: boolean;
 }
 
 /** Sin nombres a mano, la etiqueta se dice con sus identificadores. */
@@ -54,6 +60,7 @@ export function LectorQR({
   onLeida,
   onFallo,
   describir = describirPorId,
+  anunciarLectura = true,
 }: Props) {
   const video = useRef<HTMLVideoElement>(null);
   const flujo = useRef<MediaStream | null>(null);
@@ -146,7 +153,9 @@ export function LectorQR({
           tono(audio.current, 880, 0.18);
           navigator.vibrate?.(100);
           setFase("parado");
-          mostrar(`Etiqueta leída. ${describir(etiqueta)}.`);
+          const leida = `Etiqueta leída. ${describir(etiqueta)}.`;
+          if (anunciarLectura) mostrar(leida);
+          else setMensaje(leida);
           onLeida(etiqueta);
         },
       );

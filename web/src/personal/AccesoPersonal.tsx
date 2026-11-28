@@ -1,9 +1,9 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 
 import { Pantalla } from "../comun/Pantalla";
 import { LectorQR } from "../qr/LectorQR";
-import { ESPERA_TRAS_LEER_MS, describirLectura } from "./ficha";
+import type { EstadoFicha } from "./ficha";
 import "./personal.css";
 
 /**
@@ -18,13 +18,11 @@ export function AccesoPersonal() {
   const manual = useRef<HTMLHeadingElement>(null);
   const [numero, setNumero] = useState("");
   const [error, setError] = useState("");
-  const espera = useRef<number | undefined>(undefined);
 
-  // Si se sale de la pantalla antes de tiempo, no se abre la ficha después.
-  useEffect(() => () => window.clearTimeout(espera.current), []);
-
-  function abrir(habitacion: string) {
-    navegar(`/personal/habitacion/${encodeURIComponent(habitacion)}`);
+  function abrir(habitacion: string, estado?: EstadoFicha) {
+    navegar(`/personal/habitacion/${encodeURIComponent(habitacion)}`, {
+      state: estado,
+    });
   }
 
   return (
@@ -34,17 +32,12 @@ export function AccesoPersonal() {
         Si no se puede, escribe el número.
       </p>
       {/* Cualquier etiqueta de la habitación sirve: todas llevan su número.
-          La ficha se abre un momento después, para que el lector de pantalla
-          diga antes qué etiqueta se ha leído. */}
+          La ficha se abre en el acto. El lector QR no anuncia la lectura,
+          porque el cambio de pantalla lo cortaría: lo dice el aviso de carga
+          de la ficha, que empieza por «Etiqueta leída.». */}
       <LectorQR
-        describir={(etiqueta) => describirLectura(etiqueta.habitacion)}
-        onLeida={(etiqueta) => {
-          window.clearTimeout(espera.current);
-          espera.current = window.setTimeout(
-            () => abrir(etiqueta.habitacion),
-            ESPERA_TRAS_LEER_MS,
-          );
-        }}
+        anunciarLectura={false}
+        onLeida={(etiqueta) => abrir(etiqueta.habitacion, { leidaQr: true })}
         onFallo={() => manual.current?.focus()}
       />
       <section aria-labelledby={`${id}-titulo`}>

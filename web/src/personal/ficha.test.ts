@@ -13,7 +13,6 @@ import {
   anuncioFicha,
   conMayuscula,
   contar,
-  describirLectura,
   esReservado,
   imprescindiblesSinLocalizar,
   rutaIntervencion,
@@ -315,12 +314,14 @@ describe("anuncioFicha", () => {
       "Habitación 214. Esta habitación no tiene Mi Sitio.",
     );
   });
-});
 
-describe("describirLectura", () => {
-  it("dice solo la habitación leída, para que quepa antes de cambiar de pantalla", () => {
-    // El lector la anuncia como «Etiqueta leída. <esto>.»
-    expect(describirLectura("214")).toBe("Habitación 214");
+  it("si se llega leyendo un QR, empieza por «Etiqueta leída.»", () => {
+    expect(anuncioFicha(habitacion, ficha({ insignias: resumen }), true)).toBe(
+      "Etiqueta leída. Ficha de la habitación 214: 1 imprescindible, 2 zonas de paso, avisar antes de entrar.",
+    );
+    expect(anuncioFicha(habitacion, ficha({ estancia_id: null }), true)).toBe(
+      "Etiqueta leída. Habitación 214. Esta habitación no tiene Mi Sitio.",
+    );
   });
 });
 

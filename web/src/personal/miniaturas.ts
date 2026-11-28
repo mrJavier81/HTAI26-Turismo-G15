@@ -207,20 +207,18 @@ export function recordarHabitacion(
   intervencionId: string,
   habitacionId: string,
 ): void {
-  habitacionEnMemoria.set(intervencionId, habitacionId);
   try {
     localStorage.setItem(PREFIJO_HABITACION + intervencionId, habitacionId);
   } catch {
-    // Queda en memoria mientras la página está abierta.
+    // Sin localStorage, queda en memoria mientras la página está abierta.
+    habitacionEnMemoria.set(intervencionId, habitacionId);
   }
 }
 
 export function leerHabitacionDe(intervencionId: string): string | null {
   try {
-    const valor = localStorage.getItem(PREFIJO_HABITACION + intervencionId);
-    if (valor) return valor;
+    return localStorage.getItem(PREFIJO_HABITACION + intervencionId);
   } catch {
-    // Sin localStorage, solo lo de memoria.
+    return habitacionEnMemoria.get(intervencionId) ?? null;
   }
-  return habitacionEnMemoria.get(intervencionId) ?? null;
 }

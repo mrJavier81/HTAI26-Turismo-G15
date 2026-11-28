@@ -12,6 +12,7 @@ import type {
   Zona,
 } from "../contrato/tipos";
 import type { EtiquetaQR } from "../qr/parsearEtiqueta";
+import { NOMBRE_CLASE } from "./clases";
 
 /** Una detección de uno de los seis objetos: lo que cuenta en una captura. */
 export type DeteccionObjeto = Deteccion & { clase: ClaseObjeto };
@@ -25,15 +26,13 @@ export const CLASES_OBJETO: readonly ClaseObjeto[] = [
   "libro",
 ];
 
-/** El nombre de cada clase en minúscula, para meterlo en una frase. */
-export const NOMBRE_OBJETO: Record<ClaseObjeto, string> = {
-  mando: "mando",
-  telefono: "teléfono",
-  botella: "botella",
-  vaso: "vaso",
-  cepillo: "cepillo de dientes",
-  libro: "libro",
-};
+/** El nombre de cada clase en minúscula, para meterlo en una frase: «mando y botella». */
+export const NOMBRE_OBJETO = Object.fromEntries(
+  Object.entries(NOMBRE_CLASE).map(([clase, nombre]) => [
+    clase,
+    nombre.toLowerCase(),
+  ]),
+) as Record<ClaseObjeto, string>;
 
 export const ARTICULO_OBJETO: Record<ClaseObjeto, "el" | "la"> = {
   mando: "el",

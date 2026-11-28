@@ -4,7 +4,7 @@
 // todas están capturadas, fija la referencia y puede empezar a limpiar.
 //
 // La ruta solo trae el id de la intervención. La habitación llega de la ficha
-// (SPEC-009) en `location.state`, y se recuerda en el dispositivo para que una
+// (SPEC-009) en `location.state` (`EstadoIntervencion`), y se recuerda en el dispositivo para que una
 // recarga no la pierda. Qué zonas están capturadas lo dice el servidor, en
 // `ficha.intervencion_abierta`; lo visto en cada una, el almacén local.
 
@@ -26,7 +26,7 @@ import {
   zonasQueFaltan,
   type DeteccionObjeto,
 } from "./captura";
-import "./captura.css";
+import "./personal.css";
 import {
   guardarCaptura,
   leerCapturas,
@@ -34,6 +34,7 @@ import {
   recordarHabitacion,
   type CapturaLocal,
 } from "./miniaturas";
+import type { EstadoIntervencion } from "./ficha";
 import { PasoZona } from "./PasoZona";
 
 type Carga =
@@ -51,27 +52,14 @@ function detalle(error: unknown): string {
     : "No se ha podido cargar la intervención.";
 }
 
-/**
- * La habitación que manda la ficha (SPEC-009) al navegar: `EstadoIntervencion`
- * de `personal/ficha.ts`, con la `Habitacion` entera. Se lee por su forma.
- */
-function habitacionDelEstado(estado: unknown): string | null {
-  if (estado && typeof estado === "object" && "habitacion" in estado) {
-    const habitacion = (estado as { habitacion: unknown }).habitacion;
-    if (habitacion && typeof habitacion === "object" && "id" in habitacion) {
-      const id = (habitacion as { id: unknown }).id;
-      if (typeof id === "string" && id) return id;
-    }
-  }
-  return null;
-}
-
 export function CapturaEntrada() {
   const { id = "" } = useParams();
   const { state } = useLocation();
   // Sin estado (la URL abierta a mano o en otra pestaña), lo recordado en el
   // dispositivo; si tampoco, se manda a escanear la puerta.
-  const habitacionId = habitacionDelEstado(state) ?? leerHabitacionDe(id);
+  const habitacionId =
+    (state as EstadoIntervencion | null)?.habitacion?.id ??
+    leerHabitacionDe(id);
   const [intento, setIntento] = useState(0);
   const [carga, setCarga] = useState<Carga | null>(null);
 
@@ -136,7 +124,7 @@ export function CapturaEntrada() {
 
       {actual && "fallo" in actual && (
         <>
-          <p role="alert" className="mensaje mensaje-error">
+          <p role="alert" className="mensaje error-campo">
             <span aria-hidden="true">⚠️ </span>
             {actual.fallo}
           </p>
@@ -286,7 +274,7 @@ function Captura({
           <Link
             className="boton"
             to={`/personal/intervencion/${intervencionId}/salida`}
-            state={{ habitacion }}
+            state={{ habitacion } satisfies EstadoIntervencion}
           >
             Empezar la captura de salida
           </Link>
@@ -382,7 +370,7 @@ function Captura({
           )}
         </div>
         {errorFijar && (
-          <p className="mensaje mensaje-error">
+          <p className="mensaje error-campo">
             <span aria-hidden="true">⚠️ </span>
             {errorFijar}
           </p>

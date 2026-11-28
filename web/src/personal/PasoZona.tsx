@@ -28,7 +28,8 @@ import {
   type Casilla,
   type DeteccionObjeto,
 } from "./captura";
-import "./captura.css";
+import "./personal.css";
+import { ICONO_CLASE, NOMBRE_CLASE } from "./clases";
 import { crearMiniatura } from "./miniaturas";
 
 export interface Props {
@@ -253,7 +254,7 @@ export function PasoZona({
           </h2>
           <LectorQR onLeida={etiquetaLeida} describir={describirEtiqueta} />
           {errorEtiqueta && (
-            <p className="mensaje mensaje-error">
+            <p className="mensaje error-campo">
               <span aria-hidden="true">⚠️ </span>
               {errorEtiqueta}
             </p>
@@ -346,7 +347,12 @@ export function PasoZona({
                 <ul className="lista-detecciones">
                   {paso.lista.map((d) => (
                     <li key={d.clase}>
-                      <span>{textoDeteccion(d)}</span>
+                      <span className="objeto">
+                        <span className="objeto-icono" aria-hidden="true">
+                          {ICONO_CLASE[d.clase]}
+                        </span>
+                        {textoDeteccion(d)}
+                      </span>
                       <button
                         type="button"
                         className="boton-secundario"
@@ -414,7 +420,7 @@ export function PasoZona({
                 </div>
               )}
               {errorEnvio && (
-                <p className="mensaje mensaje-error">
+                <p className="mensaje error-campo">
                   <span aria-hidden="true">⚠️ </span>
                   {errorEnvio}
                 </p>
@@ -458,7 +464,8 @@ function AnadirObjeto({
                   className="boton-secundario"
                   onClick={() => onClase(c)}
                 >
-                  {capitalizar(NOMBRE_OBJETO[c])}
+                  <span aria-hidden="true">{ICONO_CLASE[c]}</span>
+                  {NOMBRE_CLASE[c]}
                 </button>
               </li>
             ))}

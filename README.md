@@ -24,7 +24,7 @@ El MVP se construye por specs: cada trozo de trabajo está descrito en [`specs/`
 
 
 - Saúl Conejo Mínguez: **Pon aquí tu Github/LinkedIn/Portfolio**
-- Fabián Godoy Silvestre: **Pon aquí tu Github/LinkedIn/Portfolio**
+- Fabián Godoy Silvestre: **[GitHub](https://github.com/fabgs) · [LinkedIn](https://www.linkedin.com/in/fabian-godoy-silvestre/) · [Portfolio](https://fabgs.dev/es/)**
 - José Joaquín Sánchez Brotons: **Pon aquí tu Github/LinkedIn/Portfolio**
 - Javier Sánchez  Villaescusa: **[LinkedIn](https://www.linkedin.com/in/javier-s%C3%A1nchez-628279356/)**
 

@@ -72,6 +72,34 @@ Implementa `Aviso` y el endpoint de avisos del [contrato, §6](CONTRATO.md#aviso
 - La clase `cepillo` se dice «cepillo de dientes» y `telefono`, «teléfono».
 - Las frases se oyen: una idea por frase, la información nueva al final, sin paréntesis ni símbolos en las del huésped.
 
+### Decisiones al implementar
+
+Huecos de la spec, acordados con la persona antes de empezar:
+
+- **Frases de los motivos.** `retirado_para_lavar`: «se ha retirado para lavar». `colgado_guardado`: «se ha guardado». `apartado_del_paso`: «se ha apartado del paso». `en_reparacion`: «está en reparación». `sustituido`: «se ha sustituido». Con `nueva_zona_id`, se añade «y está en el escritorio».
+- **«No lo veo».** El criterio 5 usa un pronombre que cambia con el género. Concuerda con la clase: «Mando: no lo veo», «Botella: no la veo».
+- **Bloqueos.** Son dos funciones: `bloqueo_objeto(clase, nivel)` y `bloqueo_paso(nombre)`. El motor de SPEC-004 ya las usa en lugar de sus frases provisionales.
+- **Instrucción.** Necesita los nombres de las zonas, así que la firma es `instruccion(item, zonas)`. Si el ítem no está `movido` ni `falta`, devuelve `None`.
+- **Hora.** Formato de 24 horas, sin cero delante y en la hora de Madrid: «a las 9:05», «a las 16:05». A la una se dice «a la 1:05». Hace falta el paquete `tzdata`: en Windows, Python no trae los husos horarios.
+- **Revisión que no es de hoy.** El resumen dice «Revisada ayer a las…» y, si es más antigua, «Revisada el 3 de diciembre a las…».
+- **Cambios en el resumen.** `UltimaIntervencion` no trae los cambios justificados, así que `resumen_voz` los recibe aparte, como `cambios`. `aviso_cierre` y `resumen_voz` usan la misma frase para cada cambio. SPEC-005 los obtiene con `cambios_justificados(items, zonas)`.
+- **Los motivos que escribe el personal** al cerrar, para los importantes sin resolver, no salen en el aviso al huésped.
+- **Mantenimiento.** El criterio 10 es el aviso de cierre de una intervención de mantenimiento. El aviso de sustituir un objeto es de SPEC-022.
+- **`registrar_aviso`.** Recibe también el almacén: `registrar_aviso(almacen, estancia_id, tipo, texto)`. La fecha lleva microsegundos, para que dos avisos del mismo segundo no se pierdan con `desde`.
+- **`desde`.** Devuelve los avisos estrictamente posteriores. Una fecha mal escrita da 422 con una frase legible.
+
+### Lo que queda para SPEC-005
+
+- Rellenar `ultima_intervencion` en el estado y pasar los `cambios` a `resumen_voz`.
+- Rellenar `instruccion` y `visto.texto` en el checklist. `comparar` solo recibe los ids de las zonas, no sus nombres.
+- Llamar a `aviso_cierre` y a `registrar_aviso` al cerrar.
+
 ## Plan y tareas
 
-- [ ] …
+- [x] Posiciones, ubicación, lista natural, nombres y artículos de clases y obstáculos, y hora de Madrid (criterios 1, 2 y 14).
+- [x] `instruccion`, `bloqueo_objeto` y `bloqueo_paso`; el motor de SPEC-004 usa los bloqueos (criterios 3 a 6).
+- [x] `aviso_cierre` y `cambios_justificados`, con la prueba de concordancia (criterios 7 a 11).
+- [x] `resumen_voz` definitivo (criterios 12 y 13).
+- [x] `registrar_aviso` y `GET /estancias/{id}/avisos` con `desde` (criterio 15).
+- [x] El estado usa el `resumen_voz` definitivo.
+- [x] `tzdata` en `requirements.txt`; `pytest` y `ruff check .` pasan.

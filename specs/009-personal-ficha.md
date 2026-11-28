@@ -1,8 +1,8 @@
 ---
 id: SPEC-009
 titulo: "Personal: ficha de la habitación"
-estado: libre
-owner: —
+estado: en curso
+owner: fabian
 prioridad: P0
 area: web-personal
 estimacion: 2.5h

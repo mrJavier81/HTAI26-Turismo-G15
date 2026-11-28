@@ -18,7 +18,7 @@ import {
   verMensajePendiente,
 } from "../comun/estanciaVinculada";
 import { Pantalla } from "../comun/Pantalla";
-import { anunciar } from "../voz/anunciar";
+import { decir } from "../voz/decir";
 import "./huesped.css";
 
 const SIN_RESPUESTA = "No se ha podido vincular. Vuelve a intentarlo.";
@@ -49,7 +49,7 @@ export function Vincular() {
 
   useEffect(() => {
     if (!mensaje) return;
-    anunciar(mensaje);
+    decir(mensaje);
     olvidarMensajePendiente();
   }, [mensaje]);
 
@@ -71,7 +71,7 @@ export function Vincular() {
     } catch (e) {
       const texto = e instanceof FalloApi ? e.detail : SIN_RESPUESTA;
       setError({ texto });
-      anunciar(texto);
+      decir(texto, { urgente: true });
     } finally {
       ocupado.current = false;
       setEnviando(false);

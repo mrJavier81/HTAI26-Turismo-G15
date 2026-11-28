@@ -7,7 +7,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { guardarCodigoEstancia, leerCodigoEstancia } from "../api/sesion";
 import type { Estancia } from "../contrato/tipos";
 import {
-  alDesvincular,
+  guardarMarca,
+  guardarUltimoConocido,
+  leerMarca,
+  leerUltimoConocido,
+} from "../huesped/memoria";
+import {
   desvincularConMensaje,
   destinoHuesped,
   guardarEstanciaVinculada,
@@ -101,48 +106,23 @@ describe("olvidar lo del huésped al desvincular", () => {
     localStorage.clear();
   });
 
-  it("avisa a lo registrado, todavía con la estancia a mano, y luego desvincula", () => {
+  it("borra la marca del último aviso oído y el último estado conocido (SPEC-014)", () => {
     vincularEnElDispositivo(ACEPTADA);
-    const vistoAlAvisar: (string | undefined)[] = [];
-    const dejar = alDesvincular(() => {
-      vistoAlAvisar.push(leerEstanciaVinculada()?.id);
+    guardarMarca("est-demo", "2026-12-03T10:42:00+00:00");
+    guardarUltimoConocido({
+      codigo: "214001",
+      estancia_id: "est-demo",
+      habitacion_id: "214",
+      resumen_voz: "Habitación 214. Todo en su sitio.",
+      avisos: [],
+      hora: "2026-12-03T10:43:00+00:00",
     });
 
     desvincularConMensaje("Tus datos se han borrado.");
-    dejar();
 
-    expect(vistoAlAvisar).toEqual(["est-demo"]);
+    expect(leerMarca("est-demo")).toBeNull();
+    expect(leerUltimoConocido("214001")).toBeNull();
     expect(leerEstanciaVinculada()).toBeNull();
-  });
-
-  it("después de dejar de escuchar, ya no avisa", () => {
-    const olvidar = vi.fn();
-    const dejar = alDesvincular(olvidar);
-    dejar();
-
-    vincularEnElDispositivo(ACEPTADA);
-    desvincularConMensaje("No has aceptado.");
-
-    expect(olvidar).not.toHaveBeenCalled();
-  });
-
-  it("si uno falla, avisa al resto y el móvil se desvincula igual", () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    const otro = vi.fn();
-    const dejarRoto = alDesvincular(() => {
-      throw new Error("roto");
-    });
-    const dejarOtro = alDesvincular(otro);
-    vincularEnElDispositivo(ACEPTADA);
-
-    desvincularConMensaje("Tus datos se han borrado.");
-    dejarRoto();
-    dejarOtro();
-
-    expect(otro).toHaveBeenCalledTimes(1);
-    expect(leerEstanciaVinculada()).toBeNull();
-    expect(leerCodigoEstancia()).toBeNull();
-    vi.mocked(console.error).mockRestore();
   });
 });
 

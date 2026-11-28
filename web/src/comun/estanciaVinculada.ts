@@ -3,22 +3,19 @@
 // Se guarda en el dispositivo (api/sesion.ts). Aquí está lo que usan las
 // pantallas: leerla como hook, decidir adónde mandar al huésped y desvincular
 // dejando un mensaje para la pantalla de vincular.
-//
-// Lo que otra pantalla guarde del huésped en el móvil se registra con
-// alDesvincular(olvidar): se borra al borrar los datos o al no aceptar.
 
 import { useSyncExternalStore } from "react";
 
 import {
-  alDesvincular,
   desvincular,
   guardarEstanciaVinculada,
   leerEstanciaVinculada,
   suscribir,
 } from "../api/sesion";
 import type { Estancia } from "../contrato/tipos";
+import { olvidarHuesped } from "../huesped/memoria";
 
-export { alDesvincular, guardarEstanciaVinculada, leerEstanciaVinculada };
+export { guardarEstanciaVinculada, leerEstanciaVinculada };
 
 export const RUTA_VINCULAR = "/huesped/vincular";
 export const RUTA_PRIVACIDAD = "/huesped/privacidad";
@@ -66,9 +63,15 @@ export function limpiarCodigo(texto: string): string {
 
 let mensajePendiente: string | null = null;
 
-/** Desvincula el móvil y deja `mensaje` para que lo diga la pantalla de vincular. */
+/**
+ * Desvincula el móvil y deja `mensaje` para que lo diga la pantalla de vincular.
+ *
+ * Antes olvida lo que el inicio guarda del huésped en el móvil (SPEC-014): la
+ * marca del último aviso oído y el último estado conocido.
+ */
 export function desvincularConMensaje(mensaje: string): void {
   mensajePendiente = mensaje;
+  olvidarHuesped();
   desvincular();
 }
 

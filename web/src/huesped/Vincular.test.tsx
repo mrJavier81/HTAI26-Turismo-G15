@@ -11,11 +11,11 @@ import { FalloApi } from "../api/errores";
 import { guardarCodigoEstancia, leerRol } from "../api/sesion";
 import { leerEstanciaVinculada } from "../comun/estanciaVinculada";
 import type { RespuestaVincular } from "../contrato/tipos";
-import { anunciar } from "../voz/anunciar";
+import { decir } from "../voz/decir";
 import { Vincular } from "./Vincular";
 
 vi.mock("../api/cliente", () => ({ api: { vincular: vi.fn() } }));
-vi.mock("../voz/anunciar", () => ({ anunciar: vi.fn() }));
+vi.mock("../voz/decir", () => ({ decir: vi.fn() }));
 
 const NO_EXISTE =
   "Ese código no existe. Revisa las seis cifras del mensaje de tu reserva.";
@@ -71,7 +71,7 @@ describe("pantalla de vincular", () => {
     ).IS_REACT_ACT_ENVIRONMENT = true;
     localStorage.clear();
     vi.mocked(api.vincular).mockReset();
-    vi.mocked(anunciar).mockReset();
+    vi.mocked(decir).mockReset();
     contenedor = document.createElement("div");
     document.body.append(contenedor);
     raiz = createRoot(contenedor);
@@ -109,7 +109,7 @@ describe("pantalla de vincular", () => {
     expect(input.getAttribute("aria-invalid")).toBe("true");
     expect(document.activeElement).toBe(input);
     expect(input.value).toBe("999 999");
-    expect(anunciar).toHaveBeenCalledWith(NO_EXISTE);
+    expect(decir).toHaveBeenCalledWith(NO_EXISTE, { urgente: true });
     expect(leerEstanciaVinculada()).toBeNull();
   });
 

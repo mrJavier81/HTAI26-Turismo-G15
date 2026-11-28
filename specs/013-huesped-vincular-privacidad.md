@@ -74,9 +74,17 @@ Expone la estancia vinculada (leerla, guardarla, borrarla) para el resto de pant
 - **El texto de privacidad vive en la web.** Es texto fijo de la pantalla, como el de los botones; la regla de que la web no compone frases va por las que se arman con datos (posiciones, avisos). Moverlo al servidor pediría un endpoint nuevo y un cambio de contrato.
 - **Entrar en `/huesped/…` fija el rol `huesped`.** Así funciona llegar con `?codigo=` sin pasar por la portada: sin `X-Rol`, la API responde 401.
 - **Con `?codigo=` vincula sola.** El enlace de la reserva ya es la acción de la persona; si el código falla, se ve el error en el campo.
-- **«Parar» junto a «Escuchar»**, para cortar la lectura sin esperar a que acabe.
-- **El enlace a privacidad va en la cabecera** del marco común, porque el inicio del huésped es de SPEC-014. Así está en el mismo sitio en todas sus pantallas (WCAG 3.2.6).
-- **Al desvincular se olvida también lo que otras pantallas guardan en el móvil.** `alDesvincular(olvidar)` (en `comun/estanciaVinculada.ts`) registra qué borrar; `desvincular()` lo llama antes de olvidar la estancia, al borrar los datos y al no aceptar. Así la 013 no depende de código de otra spec: SPEC-014 registra `alDesvincular(olvidarHuesped)` en su `memoria.ts` para que no quede el último estado ni la marca.
+- **«Parar» junto a «Escuchar»**, para cortar la lectura sin esperar a que acabe. Sale solo con la voz de la app activada: con el lector de pantalla, se para con sus propios gestos.
+
+### Sobre SPEC-014
+
+La 013 se apoya en la rama de SPEC-014 (`spec/014-huesped-puerta-avisos-voz`), que trae la voz y el inicio.
+
+- **El inicio saca su estancia él solo.** SPEC-014 la pide con `POST /estancias/vincular` y el código guardado, sin tocar `api/sesion.ts`. La 013 guarda además la estancia en el móvil para saber su id y el consentimiento: lo usan la guardia y privacidad.
+- **El enlace a privacidad es el botón «Privacidad» del inicio** de SPEC-014. La 013 no añade otro en la cabecera; desde privacidad, «Volver a tu habitación» lleva al inicio cuando ya se ha aceptado.
+- **«Escuchar» y los anuncios usan `decir` de SPEC-014**, y «Parar», `callar`. Los errores van por la región urgente. El error del diálogo de borrar se anuncia con `role="alert"` dentro del diálogo, porque con el diálogo abierto lo de fuera es inerte.
+- **La pregunta de la voz sale en privacidad** si aún no se ha respondido. Es la primera pantalla tras vincular y, sin respuesta, la voz de la app está apagada: «Escuchar» no se oiría sin lector de pantalla. Una vez respondida, el inicio ya no la hace.
+- **Al borrar los datos o no aceptar, se llama a `olvidarHuesped()`** de `huesped/memoria.ts`, para que el móvil no guarde la marca del último aviso ni el último estado conocido.
 
 ## Plan y tareas
 
@@ -85,8 +93,8 @@ Expone la estancia vinculada (leerla, guardarla, borrarla) para el resto de pant
 - [x] **Mock.** Respuestas fijas para `consentimiento` y `borrarDatos`, sin lógica.
 - [x] **Guardia de `/huesped/…`.** Un marco para las rutas del huésped que fija el rol `huesped` y redirige: sin estancia, a `/huesped/vincular`; sin consentimiento aceptado, a `/huesped/privacidad`. La decisión es una función pura con pruebas (criterios 1 y 6).
 - [x] **`/huesped/vincular`.** Campo con etiqueta visible, `inputmode="numeric"`, `autocomplete="one-time-code"`; quita los espacios al pegar. Con `?codigo=` lo rellena y vincula solo. El error se pinta unido al campo (`aria-describedby`, `aria-invalid`), se anuncia y devuelve el foco al campo sin borrar lo escrito. Si ya está vinculado, no lo vuelve a pedir (criterios 1, 2 y 3).
-- [x] **`/huesped/privacidad`.** Qué guardamos, qué no, quién lo ve y cuánto tiempo, con `<h2>` y frases cortas (criterio 5, con una prueba sobre el HTML). «Escuchar» y «Parar» con `speechSynthesis`. Elección «Solo esta estancia» o «Guardar para próximas veces», «Aceptar y continuar» y «No acepto», que desvincula y lo dice (criterios 6 y 7). «Borrar mis datos ahora» con `<dialog>`, el foco dentro al abrir y de vuelta al cerrar; al confirmar, borra, desvincula y dice «Tus datos se han borrado» (criterio 8).
-- [x] **Enlace a privacidad** en la cabecera, en el mismo sitio en todas las pantallas del huésped vinculado.
-- [x] **Comprobar en el navegador.** Recorrido entero en Edge a 320 px y con la letra al 200 %: guardia, error, vincular, `?codigo=`, aceptar, cambiar la elección, «No acepto», diálogo con Escape y borrado. Orden y foco visible con teclado (criterio 10).
+- [x] **`/huesped/privacidad`.** Qué guardamos, qué no, quién lo ve y cuánto tiempo, con `<h2>` y frases cortas (criterio 5, con una prueba sobre el HTML). «Escuchar» y «Parar» con la voz de SPEC-014 (`decir` y `callar`), y la pregunta de la voz si aún no se ha respondido. Elección «Solo esta estancia» o «Guardar para próximas veces», «Aceptar y continuar» y «No acepto», que desvincula y lo dice (criterios 6 y 7). «Borrar mis datos ahora» con `<dialog>`, el foco dentro al abrir y de vuelta al cerrar; al confirmar, borra, desvincula y dice «Tus datos se han borrado» (criterio 8).
+- [x] **Sobre la rama de SPEC-014.** Traer su rama; olvidar su marca y su último estado al desvincular; usar su voz; su botón «Privacidad» del inicio en lugar de un enlace en la cabecera.
+- [x] **Comprobar en el navegador.** Recorrido entero en Edge a 320 px y con la letra al 200 %: guardia, error, vincular, `?codigo=`, pregunta de la voz, «Escuchar», aceptar, cambiar la elección, «No acepto», diálogo con Escape y borrado. Orden y foco visible con teclado (criterio 10).
 - [x] **Comprobaciones del repo.** `npm run build`, `npm test`, `npm run lint`, `pytest`, `ruff check .` y `ruff format --check .`.
 - [ ] **VoiceOver y TalkBack** en móvil, el recorrido entero (criterio 9).

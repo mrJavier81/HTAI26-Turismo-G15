@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 
 import { api } from "../api/cliente";
 import { FalloApi } from "../api/errores";
@@ -11,7 +11,9 @@ import {
   useEstanciaVinculada,
 } from "../comun/estanciaVinculada";
 import { Pantalla } from "../comun/Pantalla";
-import { anunciar } from "../voz/anunciar";
+import { callar, decir } from "../voz/decir";
+import { PreguntaVoz } from "../voz/PreguntaVoz";
+import { usePreferenciaVoz } from "../voz/preferencia";
 import "./huesped.css";
 import { SECCIONES_PRIVACIDAD, trozosParaLeer } from "./textoPrivacidad";
 
@@ -68,6 +70,8 @@ export function Privacidad() {
   const idDialogoTexto = useId();
   const idOpcion = useId();
 
+  const preferencia = usePreferenciaVoz();
+  const botonEscuchar = useRef<HTMLButtonElement>(null);
   const lectura = useLectura();
 
   // La guardia no deja llegar aquí sin estancia; esto solo calma a TypeScript.
@@ -87,13 +91,15 @@ export function Privacidad() {
       });
       guardarEstanciaVinculada(actualizada);
       const frase = `Elección guardada: ${OPCIONES[opcion].nombre}.`;
-      anunciar(frase);
+      lectura.olvidar();
+      decir(frase);
       if (aceptado) setGuardado(frase);
       else navegar(RUTA_INICIO_HUESPED);
     } catch (e) {
       const texto = textoDeFallo(e, SIN_GUARDAR);
       setErrorEleccion(texto);
-      anunciar(texto);
+      lectura.olvidar();
+      decir(texto, { urgente: true });
     } finally {
       ocupado.current = false;
     }
@@ -153,18 +159,33 @@ export function Privacidad() {
         decides.
       </p>
 
-      {lectura.disponible && (
-        <p>
+      {preferencia === null && (
+        // Sin responder, la voz de la app está apagada y «Escuchar» solo lo
+        // oiría quien usa lector de pantalla. Al responder, el foco va a «Escuchar».
+        <PreguntaVoz onRespondida={() => botonEscuchar.current?.focus()} />
+      )}
+
+      <div className="acciones">
+        <button
+          ref={botonEscuchar}
+          type="button"
+          className="boton-secundario"
+          onClick={lectura.escuchar}
+        >
+          <span aria-hidden="true">▶</span>
+          Escuchar
+        </button>
+        {preferencia === "activada" && (
           <button
             type="button"
             className="boton-secundario"
-            onClick={lectura.leyendo ? lectura.parar : lectura.escuchar}
+            onClick={lectura.parar}
           >
-            <span aria-hidden="true">{lectura.leyendo ? "■" : "▶"}</span>
-            {lectura.leyendo ? "Parar" : "Escuchar"}
+            <span aria-hidden="true">■</span>
+            Parar
           </button>
-        </p>
-      )}
+        )}
+      </div>
 
       {SECCIONES_PRIVACIDAD.map((seccion) => (
         <section key={seccion.titulo} className="privacidad-seccion">
@@ -283,56 +304,46 @@ export function Privacidad() {
           </button>
         </div>
       </dialog>
+
+      {aceptado && (
+        <p>
+          <Link to={RUTA_INICIO_HUESPED}>Volver a tu habitación</Link>
+        </p>
+      )}
     </Pantalla>
   );
 }
 
 /**
- * «Escuchar»: lee el texto de privacidad con la voz del navegador. Hasta que
- * SPEC-014 traiga su voz, usa speechSynthesis directamente. Un trozo por
- * frase: algunos navegadores cortan las lecturas largas.
+ * «Escuchar»: dice el texto de privacidad entero con la voz de la app
+ * (SPEC-014): por el lector de pantalla y, si la voz de la app está activada,
+ * en voz alta. Al salir de la pantalla se corta, salvo que otra cosa se haya
+ * dicho después (`olvidar`), para no cortarla.
  */
 function useLectura() {
-  const disponible =
-    typeof window !== "undefined" && "speechSynthesis" in window;
-  const [leyendo, setLeyendo] = useState(false);
-  // Cada lectura tiene su número: al cancelar, los avisos de la anterior no cuentan.
-  const vez = useRef(0);
+  const leyendo = useRef(false);
 
   useEffect(
     () => () => {
-      if (disponible) window.speechSynthesis.cancel();
+      if (leyendo.current) callar();
     },
-    [disponible],
+    [],
   );
 
   function escuchar() {
-    if (!disponible) return;
-    const voz = window.speechSynthesis;
-    voz.cancel();
-    const esta = ++vez.current;
-    const trozos = trozosParaLeer();
-    trozos.forEach((texto, i) => {
-      const frase = new SpeechSynthesisUtterance(texto);
-      frase.lang = "es-ES";
-      if (i === trozos.length - 1) {
-        frase.onend = () => {
-          if (vez.current === esta) setLeyendo(false);
-        };
-      }
-      frase.onerror = () => {
-        if (vez.current === esta) setLeyendo(false);
-      };
-      voz.speak(frase);
-    });
-    setLeyendo(true);
+    leyendo.current = true;
+    decir(trozosParaLeer().join(" "));
   }
 
   function parar() {
-    vez.current++;
-    if (disponible) window.speechSynthesis.cancel();
-    setLeyendo(false);
+    leyendo.current = false;
+    callar();
   }
 
-  return { disponible, leyendo, escuchar, parar };
+  /** Lo siguiente que se dice ya no es el texto de privacidad. */
+  function olvidar() {
+    leyendo.current = false;
+  }
+
+  return { escuchar, parar, olvidar };
 }

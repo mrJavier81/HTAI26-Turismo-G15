@@ -1,0 +1,89 @@
+/* Banco de pruebas del detector (SPEC-007) */
+
+.detector-campo {
+  display: grid;
+  gap: var(--espacio-s);
+  justify-items: start;
+}
+
+.detector-campo label {
+  font-weight: 600;
+}
+
+.detector-campo input {
+  width: 8rem;
+}
+
+.detector-ayuda {
+  margin: 0;
+  color: var(--color-texto-suave);
+}
+
+.detector-error {
+  margin: 0;
+  color: var(--color-error);
+  font-weight: 600;
+}
+
+.detector-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-s);
+  margin: var(--espacio-l) 0;
+}
+
+button[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.detector-resultado {
+  margin-block: var(--espacio-l);
+  padding-top: var(--espacio);
+  border-top: 1px solid var(--color-borde);
+}
+
+.detector-foto {
+  margin: var(--espacio) 0;
+}
+
+/* Las cajas se colocan en % sobre la foto, que ocupa todo el ancho. */
+.detector-lienzo {
+  position: relative;
+  margin-top: 1.75rem; /* sitio para la etiqueta de una caja pegada arriba */
+}
+
+.detector-lienzo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Borde amarillo con contorno negro: se ve sobre fondos claros y oscuros. */
+.detector-caja {
+  position: absolute;
+  border: 3px solid #ffd60a;
+  outline: 2px solid #000;
+}
+
+.detector-caja span {
+  position: absolute;
+  left: -3px;
+  bottom: 100%;
+  padding: 0 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  color: #fff;
+  background: #000;
+}
+
+.detector-caja-arriba span {
+  bottom: auto;
+  top: 0;
+}
+
+.detector-lista li + li {
+  margin-top: var(--espacio-s);
+}

@@ -1,11 +1,12 @@
 // El cliente en memoria (VITE_API_MOCK=1): responde con datos/semilla.json
 // sin que la API esté en marcha.
 //
-// Cubre habitación, vincular, ficha y estado. Cada spec de web le añade las
+// Cubre habitación, vincular, ficha, estado y avisos. Cada spec de web le añade las
 // respuestas fijas que necesite, sin lógica: el comportamiento de verdad está
 // en la API. Lo que no está aquí falla con un FalloApi que dice qué falta.
 
 import type {
+  Aviso,
   Checklist,
   Estancia,
   Habitacion,
@@ -23,6 +24,18 @@ import { guardarCodigoEstancia, leerRol } from "./sesion";
 
 /** Frase fija del mock. En la API la genera el servidor (SPEC-006). */
 const RESUMEN_VOZ_MOCK = "Habitación 214. Todavía no hay ninguna revisión.";
+
+/** Avisos fijos del mock (SPEC-014). En la API los crea el cierre (SPEC-005). */
+const AVISOS_MOCK: Aviso[] = [
+  {
+    id: "av-mock-1",
+    estancia_id: "est-demo",
+    fecha: "2026-12-03T10:42:00+00:00",
+    tipo: "intervencion_cerrada",
+    texto: "Limpieza terminada a las 11:42. Todo en su sitio.",
+    se_puede_deshacer: false,
+  },
+];
 
 function buscarHabitacion(habitacionId: string): HabitacionSemilla {
   const habitacion = semilla.habitaciones.find((h) => h.id === habitacionId);
@@ -282,7 +295,16 @@ export function crearClienteMock(): ClienteApi {
     checklist: noEstaEnElMock("checklist"),
     cerrar: noEstaEnElMock("cerrar"),
 
-    avisos: noEstaEnElMock("avisos"),
+    // Sin `desde`, todos; con `desde`, ninguno nuevo: los fijos ya se han dado.
+    avisos: (estanciaId, desde) =>
+      responder(() => {
+        buscarEstancia(estanciaId);
+        return desde
+          ? []
+          : structuredClone(
+              AVISOS_MOCK.filter((aviso) => aviso.estancia_id === estanciaId),
+            );
+      }),
 
     perfil: noEstaEnElMock("perfil"),
     guardarPerfil: noEstaEnElMock("guardarPerfil"),

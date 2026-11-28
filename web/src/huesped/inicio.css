@@ -1,0 +1,81 @@
+/* Inicio del huésped (SPEC-014) */
+
+.pregunta-voz {
+  margin: var(--espacio) 0;
+  padding: var(--espacio);
+  background: var(--color-superficie);
+  border: 2px solid var(--color-borde);
+  border-radius: var(--radio);
+}
+
+.pregunta-voz h2 {
+  margin-top: 0;
+}
+
+.botonera {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-s);
+  margin: var(--espacio-l) 0;
+}
+
+/* Un enlace con forma de botón no lleva subrayado: ya parece un botón */
+a.boton {
+  text-decoration: none;
+}
+
+.resumen {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+/* Nunca solo color: va con el icono y la frase «No hay conexión…» */
+.sin-red {
+  font-weight: 600;
+  color: var(--color-aviso);
+}
+
+.lectura {
+  margin: var(--espacio) 0;
+}
+
+.avisos {
+  display: grid;
+  gap: var(--espacio-s);
+  padding: 0;
+  list-style: none;
+}
+
+.avisos li {
+  padding: var(--espacio-s) var(--espacio);
+  background: var(--color-superficie);
+  border-radius: var(--radio);
+}
+
+.avisos time {
+  display: block;
+  font-weight: 600;
+  color: var(--color-texto-suave);
+}
+
+/* Casilla con su etiqueta: el toque vale en toda la fila, de 44 px o más */
+.casilla {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-s);
+  min-height: var(--tam-toque);
+}
+
+.casilla input {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--color-primario);
+}
+
+.casilla label {
+  flex: 1;
+  padding-block: var(--espacio-s);
+}

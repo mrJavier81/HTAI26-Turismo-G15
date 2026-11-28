@@ -1,0 +1,95 @@
+"""Estancia del huésped (contrato, §6 «Habitación y estancia»)."""
+
+from datetime import UTC, datetime
+
+from fastapi import APIRouter, HTTPException, Response, status
+
+from app.contrato import (
+    Consentimiento,
+    CuerpoConsentimiento,
+    CuerpoVincular,
+    ErrorApi,
+    Estado,
+    Estancia,
+    RespuestaVincular,
+)
+from app.dominio.estancia import como_estancia, como_habitacion, objetos_iniciales
+from app.dominio.textos import resumen_voz
+from app.rutas.dependencias import AlmacenDep, EstanciaDelHuesped, RolHuesped
+from app.rutas.habitaciones import buscar_habitacion
+
+router = APIRouter(tags=["habitación y estancia"])
+
+DEL_HUESPED = {403: {"model": ErrorApi}, 404: {"model": ErrorApi}}
+
+
+def ahora() -> str:
+    return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+@router.post(
+    "/estancias/vincular",
+    responses={404: {"model": ErrorApi}, 410: {"model": ErrorApi}},
+)
+def vincular(
+    cuerpo: CuerpoVincular, _rol: RolHuesped, almacen: AlmacenDep
+) -> RespuestaVincular:
+    estancia = almacen.estancia_por_codigo(cuerpo.codigo.strip())
+    if estancia is None:
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND,
+            "Ese código no corresponde a ninguna estancia. "
+            "Revísalo y vuelve a escribirlo.",
+        )
+    if estancia.estado == "finalizada":
+        raise HTTPException(
+            status.HTTP_410_GONE,
+            "Esa estancia ya ha terminado. Si tienes otra reserva, "
+            "escribe el código de la nueva.",
+        )
+    habitacion = buscar_habitacion(almacen, estancia.habitacion_id)
+    return RespuestaVincular(
+        estancia=como_estancia(estancia), habitacion=como_habitacion(habitacion)
+    )
+
+
+@router.get("/estancias/{estancia_id}/estado", responses=DEL_HUESPED)
+def estado(estancia: EstanciaDelHuesped, almacen: AlmacenDep) -> Estado:
+    habitacion = buscar_habitacion(almacen, estancia.habitacion_id)
+    return Estado(
+        estancia_id=estancia.id,
+        habitacion_id=habitacion.id,
+        # SPEC-005 y SPEC-006 rellenan la última intervención y el resumen.
+        resumen_voz=resumen_voz(habitacion, None),
+        ultima_intervencion=None,
+        objetos=almacen.objetos(estancia.id),
+    )
+
+
+@router.put("/estancias/{estancia_id}/consentimiento", responses=DEL_HUESPED)
+def consentimiento(
+    cuerpo: CuerpoConsentimiento, estancia: EstanciaDelHuesped, almacen: AlmacenDep
+) -> Estancia:
+    estancia.consentimiento = Consentimiento(
+        aceptado=cuerpo.aceptado, guardar_perfil=cuerpo.guardar_perfil, fecha=ahora()
+    )
+    almacen.guardar_estancia(estancia)
+    return como_estancia(estancia)
+
+
+@router.delete(
+    "/estancias/{estancia_id}/datos",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=DEL_HUESPED,
+)
+def borrar_datos(estancia: EstanciaDelHuesped, almacen: AlmacenDep) -> Response:
+    """Borra el perfil, los objetos personales y los avisos.
+
+    Los objetos del hotel vuelven a su sitio por defecto, sin confirmar.
+    """
+    habitacion = buscar_habitacion(almacen, estancia.habitacion_id)
+    estancia.perfil = None
+    almacen.guardar_estancia(estancia)
+    almacen.guardar_objetos(estancia.id, objetos_iniciales(habitacion, None))
+    almacen.borrar_avisos(estancia.id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

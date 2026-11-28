@@ -2,7 +2,7 @@
 
 ## Primer despliegue
 
-Javier autoriza la integración de GitHub de Render para `mrJavier81/HTAI26-Turismo-G15`. Crea los dos servicios en el mismo espacio de trabajo y vincúlalos a `main`, con despliegue automático. En ambos deja vacío **Root Directory**, porque la web y la API necesitan acceder a `datos/semilla.json` desde la raíz del repositorio.
+Render tiene autorizada la integración de GitHub para `mrJavier81/HTAI26-Turismo-G15`. Crea los dos servicios en el mismo espacio de trabajo y vincúlalos a `develop`, con despliegue automático. En ambos deja vacío **Root Directory**, porque la web y la API necesitan acceder a `datos/semilla.json` desde la raíz del repositorio.
 
 ### API
 
@@ -32,7 +32,7 @@ En **Redirects/Rewrites**, añade una regla **Rewrite** de `/*` a `/index.html`.
 
 ## Volver a desplegar
 
-Los cambios en `main` disparan otro despliegue. Para repetirlo manualmente, abre cada servicio y elige **Manual Deploy → Deploy latest commit**. Si cambia `VITE_API_URL`, vuelve a compilar y desplegar la web. Conserva los mismos servicios para mantener las URLs.
+Los cambios en `develop` disparan otro despliegue. Para repetirlo manualmente, abre cada servicio y elige **Manual Deploy → Deploy latest commit**. Si cambia `VITE_API_URL`, vuelve a compilar y desplegar la web. Conserva los mismos servicios para mantener las URLs.
 
 ## Comprobación desde el móvil
 

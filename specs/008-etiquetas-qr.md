@@ -1,8 +1,8 @@
 ---
 id: SPEC-008
 titulo: "Etiquetas QR: lector e imprimibles"
-estado: libre
-owner: —
+estado: en curso
+owner: Jossanbro
 prioridad: P0
 area: web
 estimacion: 3.5h
@@ -63,4 +63,9 @@ Expone `parsearEtiqueta`, `<LectorQR>` y `<EntradaManual>`. `onLeida` recibe `{ 
 
 ## Plan y tareas
 
-- [ ] …
+- [ ] Implementar `parsearEtiqueta` y probar puerta, zona, paso, distintos hosts, etiquetas de otras habitaciones y rutas inválidas.
+- [ ] Completar la entrada `/q/…` y recuperar el enlace al elegir rol. Probar los destinos de huésped y personal.
+- [ ] Integrar ZXing en `LectorQR`. Pedir la cámara trasera tras pulsar el botón, liberar las pistas al detener o salir y dar feedback con tono, vibración y un anuncio.
+- [ ] Implementar `EntradaManual` y el banco `/dev/qr`. Comprobar que el error de permisos lleva el foco a la alternativa y que se puede elegir habitación, zona o paso con teclado y lector de pantalla.
+- [ ] Generar la hoja A4 en `/dev/etiquetas?habitacion=214` con los nombres de la semilla y enlaces de la web HTTPS. Verificar que hay siete códigos y que se leen al imprimir.
+- [ ] Pasar pruebas, lint y build. En Render, comprobar Safari con VoiceOver y Chrome en Android, lectura a unos 30 cm en menos de dos segundos y cámara apagada al salir.

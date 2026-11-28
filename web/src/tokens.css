@@ -75,7 +75,14 @@
 body {
   margin: 0;
   min-width: 0;
-  overflow-wrap: anywhere; /* sin scroll horizontal a 320 px (1.4.10) */
+  /*
+   * Con mucho zoom, una palabra larga puede no caber en la línea. Primero se
+   * parte por sílabas y con guion (lang="es"); solo si no se puede, por
+   * cualquier letra. Nunca hay scroll horizontal (1.4.10).
+   */
+  -webkit-hyphens: auto;
+  hyphens: auto;
+  overflow-wrap: anywhere;
 }
 
 img,
@@ -127,7 +134,7 @@ button,
   gap: var(--espacio-s);
   min-height: var(--tam-toque);
   min-width: var(--tam-toque);
-  padding: var(--espacio-s) var(--espacio-l);
+  padding: var(--espacio-s) var(--espacio);
   font: inherit;
   font-weight: 600;
   line-height: 1.25;

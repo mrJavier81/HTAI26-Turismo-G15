@@ -109,7 +109,7 @@ Las toma quien coja la spec indicada, y lo dice en el grupo.
 | | Decisión | Recomendación | Se decide en |
 | --- | --- | --- | --- |
 | D1 | **Persistencia.** La propuesta dice Supabase | Para la demo, SQLite o memoria dentro de la API, detrás de una interfaz de almacén. Supabase solo si sobra tiempo: añade un servicio externo que puede fallar en directo | SPEC-003 |
-| D2 | **Dónde corre la demo.** La cámara solo funciona en HTTPS | Desplegar web y API con despliegue automático desde `main`, o portátil con túnel HTTPS | SPEC-002 |
+| D2 | **Dónde corre la demo.** La cámara solo funciona en HTTPS | Render despliega web y API desde `develop`. Portátil con túnel HTTPS como respaldo | SPEC-002 |
 | D3 | **Qué objeto hace de «imprescindible».** | La botella (hace de medicación) | SPEC-016 |
 
 ## Estructura del repo
@@ -154,4 +154,4 @@ Una spec está hecha cuando:
 - [ ] Las pruebas, el lint y la build pasan.
 - [ ] Las pantallas nuevas cumplen la [lista de accesibilidad](#accesibilidad-wcag-22-nivel-aa): se han recorrido con teclado y con lector de pantalla, o el PR dice qué no se ha podido comprobar.
 - [ ] La spec refleja lo que se ha construido; si hubo desvíos, están en el PR.
-- [ ] `main` sigue arrancando después del merge.
+- [ ] `develop` sigue arrancando después del merge. La entrega validada se promueve a `main` por PR.

@@ -16,7 +16,7 @@ estado:      borrador (falta detallarla) | libre | en curso | hecha
 owner:       javi | saul | fabian | jose
 prioridad:   P0 imprescindible | P1 muy recomendable | P2 extra
 area:        infra | api | ia | web | web-personal | web-huesped | demo
-depende_de:  specs que tienen que estar en main antes de empezar
+depende_de:  specs que tienen que estar hechas en develop antes de empezar
 integra_con: specs con las que conecta; se desarrolla contra el contrato o el mock
 Borra este comentario al crear la spec.
 -->

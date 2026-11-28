@@ -23,7 +23,7 @@ Ejecuta las pruebas, el lint y la build con los comandos de `AGENTS.md`. Si algo
 
 ## 3. Comprobar los límites
 
-- `git diff origin/main --stat`: ¿hay cambios fuera de lo que pide la spec? Si los hay, justifícalos o quítalos.
+- `git diff origin/develop...HEAD --stat`: ¿hay cambios fuera de lo que pide la spec? Si los hay, justifícalos o quítalos.
 - ¿Se ha tocado `specs/CONTRATO.md`, `web/src/contrato/` o `api/app/contrato.py`? Eso va en un PR aparte: avisa.
 - Repasa «Lo que no se negocia» de `AGENTS.md` contra el diff: accesibilidad, fotos que no salen del móvil, datos ficticios.
 
@@ -31,20 +31,20 @@ Ejecuta las pruebas, el lint y la build con los comandos de `AGENTS.md`. Si algo
 
 - Si lo construido se desvía de la spec, corrige la spec para que cuente lo que hay y apunta el desvío para el PR.
 - Marca las tareas hechas en «Plan y tareas».
-- Cambia `estado` a `hecha` en el frontmatter.
+- Cambia `estado` a `hecha` en el frontmatter cuando todos los criterios estén comprobados. Si queda una prueba que requiere desplegar en Render desde `develop`, deja `estado: en curso` y documenta la prueba pendiente.
 
 ## 5. Dejar el PR listo
 
 ```bash
 git fetch origin
-git merge origin/main
+git merge origin/develop
 ```
 
 Resuelve los conflictos si los hay y vuelve a pasar las comprobaciones. Después, haz commit y sube la rama.
 
 Rellena la descripción del PR con `.github/pull_request_template.md`: cada criterio con su casilla, marcada solo si está comprobado, y cómo se ha comprobado. Los que quedan sin comprobar, con su paso a paso.
 
-- Con `gh`: `gh pr edit --body-file <archivo temporal>` y `gh pr ready`.
+- Con `gh`: `gh pr edit --body-file <archivo temporal>` y marca el PR de base `develop` como listo con `gh pr ready`.
 - Sin `gh`: enseña el texto para que la persona lo pegue y pulse «Ready for review».
 
 No hagas el merge. Termina diciendo qué queda por comprobar a mano y recordando que pida la revisión en el grupo.

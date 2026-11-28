@@ -1,6 +1,6 @@
 # Specs de Mi Sitio
 
-Todo el trabajo del MVP, troceado en specs que se cogen de una en una. Cada spec dice qué hay que construir y cómo se comprueba que está hecho; quien la coge la hace en su rama y entra a `main` por PR.
+Todo el trabajo del MVP, troceado en specs que se cogen de una en una. Cada spec dice qué hay que construir y cómo se comprueba que está hecho; quien la coge la hace en su rama y entra a `develop` por PR. La entrega validada se promueve a `main`.
 
 - **Cómo se trabaja:** [CONTRIBUTING.md](../CONTRIBUTING.md)
 - **Lo que vale para todas:** [FUNDAMENTOS.md](FUNDAMENTOS.md)
@@ -13,9 +13,9 @@ Todo el trabajo del MVP, troceado en specs que se cogen de una en una. Cada spec
 node scripts/tablero.mjs --libres
 ```
 
-Enseña las specs que se pueden coger ahora: las que no tiene nadie y cuyas dependencias ya están en `main`. Sin `--libres` enseña todas, con quién tiene cada una.
+Enseña las specs que se pueden coger ahora: las que no tiene nadie y cuyas dependencias ya están hechas en `develop`. Sin `--libres` enseña todas, con quién tiene cada una.
 
-El estado no se apunta en este archivo, para que cuatro personas no lo editen a la vez. Una spec está **en curso** cuando existe su rama `spec/NNN-…`, y **hecha** cuando su archivo lo dice en `main`.
+El estado no se apunta en este archivo, para que cuatro personas no lo editen a la vez. Una spec está **en curso** cuando existe su rama `spec/NNN-…`, y **hecha** cuando su archivo lo dice en `origin/develop`.
 
 ## Lista
 
@@ -71,7 +71,7 @@ Son borradores: quien coja una la detalla antes de empezar.
 
 ## Orden
 
-La **001** va la primera y sola: hasta que no esté en `main`, lo demás no puede empezar. Mientras alguien la hace, el resto lee los fundamentos y el contrato y dice ya lo que no le encaje; cambiar el contrato el sábado por la tarde sale caro.
+La **001** va la primera y sola: hasta que no esté en `develop`, lo demás no puede empezar. Mientras alguien la hace, el resto lee los fundamentos y el contrato y dice ya lo que no le encaje; cambiar el contrato el sábado por la tarde sale caro.
 
 Después, las P0 se reparten en cuatro carriles que casi no se tocan. Nadie está atado a un carril, pero seguirlos evita pisarse.
 

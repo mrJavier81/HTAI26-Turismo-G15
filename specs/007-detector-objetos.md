@@ -57,6 +57,19 @@ Es la spec con más riesgo técnico. Conviene empezarla pronto y probarla ensegu
 
 Expone `cargarDetector`, `detectar` y `aTercio`. Los usan SPEC-010, SPEC-011 y SPEC-021.
 
+Todo se importa de `web/src/deteccion`:
+
+| Qué | Para qué |
+| --- | --- |
+| `cargarDetector(): Promise<void>` | Carga el modelo la primera vez; después devuelve la misma carga. No hace falta llamarla: `detectar` la llama si hace falta. Sirve para adelantar la carga al abrir una pantalla de captura |
+| `detectar(foto, { umbral? }): Promise<Deteccion[]>` | `foto` es un `File`/`Blob` (lo que da un `<input type="file">`), un `<img>`, un `<canvas>` o un `ImageBitmap`. Devuelve `Deteccion[]` del contrato, de más a menos confianza |
+| `detectarConCajas(foto, { umbral? })` | Igual, pero cada detección lleva además `caja: { x, y, ancho, alto }`, de 0 a 1, para pintarla. Lo que se manda a la API es lo de `detectar` |
+| `ErrorDetector` | Lo lanzan las dos. `motivo` es `"carga"` o `"analisis"`; `message` está listo para enseñarlo y ya se ha anunciado. Tras un fallo de carga, la siguiente llamada lo vuelve a intentar |
+| `UMBRAL_POR_DEFECTO` | 0,35 |
+| `aTercio(cx, cy): Posicion` | La tabla del [contrato, §4](CONTRATO.md#4-posición-por-tercios) |
+
+Las dos funciones anuncian por la región `aria-live` «Cargando el detector» y «Analizando la foto»: la pantalla que las usa no tiene que hacerlo.
+
 Clases de COCO que se usan:
 
 | COCO | Nuestra clase | | COCO | Nuestra clase |
@@ -81,13 +94,51 @@ Son pistas. Antes de fiarte, compruébalas con la documentación actual de Ultra
 - Ultralytics publica YOLO con licencia AGPL-3.0. Para el hackathon vale; para un producto habría que revisarlo.
 - Con poca luz falla más. Las fotos de prueba, con la luz que habrá en la demo.
 
+### Decisiones tomadas
+
+- **Modelo: YOLO26n** (Ultralytics 8.4.220), en `web/public/modelos/yolo26n.onnx` (9,5 MB). Se probó también YOLO11n: los dos dan la misma salida `[1, 84, 8400]`, pero YOLO26n es más preciso en COCO, pesa menos y en el portátil analiza una foto en 256 ms frente a 422 ms (onnxruntime-web, WebAssembly, un hilo). Su salida en onnxruntime-web coincide con la de Python (diferencia máxima 0,002).
+- **Exportación**, sin NMS (la fusión de cajas se hace en JavaScript):
+
+  ```bash
+  pip install ultralytics==8.4.220 onnx onnxslim
+  python -c "from ultralytics import YOLO; YOLO('yolo26n.pt').export(format='onnx', imgsz=640, simplify=True, nms=False, end2end=False)"
+  ```
+
+- **Licencia.** YOLO26 es AGPL-3.0. Vale para el hackathon; para un producto habría que revisarla.
+- **Orientación.** La foto se abre con `<img>` en vez de con `createImageBitmap`: todos los navegadores actuales, Safari incluido, respetan la orientación EXIF al pintar un `<img>` en un canvas, y el banco de pruebas enseña la foto con el mismo `<img>`. Comprobado en Chrome con una foto girada por EXIF; queda verlo en el iPhone (criterio 5).
+- **Fusión de cajas.** De la misma clase, si se solapan un 45 % (IoU) o una cabe en otra en un 80 %, son el mismo objeto. De clases distintas, si se solapan un 70 % (el mismo objeto visto como vaso y como botella). Queda la de más confianza. La mejor clase de cada propuesta se elige entre las 80 de COCO y luego se filtra, como Ultralytics: un portátil no se convierte en «libro».
+- **Anuncios.** Tras anunciar «Analizando la foto» se esperan 150 ms antes de calcular. El cálculo bloquea la página y, sin esa pausa, el anuncio no llegaba a escribirse.
+- **`.wasm`.** Vite lo copia a `dist/assets` (14,8 MB; 3,9 MB comprimido) y se sirve desde la propia web. onnxruntime-web va en un fragmento aparte que se descarga al cargar el detector, no al abrir la app.
+- **Posición en palabras.** La escribe el banco de pruebas con la tabla del contrato. Es una página del equipo, no del huésped: las frases para el huésped siguen saliendo del servidor.
+
+### Resultados
+
+**Criterio 1.** Cinco fotos por objeto, en `datos/fotos-prueba/`. Pendiente de hacer las fotos.
+
+| Objeto | Aciertos (de 5) |
+| --- | --- |
+| mando | — |
+| teléfono | — |
+| botella | — |
+| vaso | — |
+| cepillo | — |
+| libro | — |
+
+**Criterio 6.** Primera carga sin caché y análisis de una foto en `/dev/detector`.
+
+| Dispositivo | Navegador | Carga del modelo | Análisis de una foto |
+| --- | --- | --- | --- |
+| Portátil (i7-12650H) | Chrome | 0,4–1 s | 460–600 ms |
+| Android de gama media | Chrome | — | — |
+| iPhone | Safari | — | — |
+
 ## Plan y tareas
 
-- [ ] Exportar YOLO nano (COCO, 640) a ONNX con Ultralytics en `web/public/modelos/`. Anotar comando, versión y licencia.
-- [ ] Añadir `onnxruntime-web` (WebAssembly, un hilo) y servir sus `.wasm` desde la propia web.
-- [ ] Lógica pura con pruebas en `web/src/deteccion/`: `aTercio` (criterio 2), mapa COCO → nuestras clases (3), escalado con relleno y vuelta a coordenadas de la foto (5), salida del modelo con umbral y fusión de cajas solapadas (4).
-- [ ] `cargarDetector()` perezoso y `detectar(imagen)` con la orientación EXIF; anuncian la carga y el análisis, y fallan con `ErrorDetector` (5, 7, 9).
-- [ ] `/dev/detector`: hacer o subir fotos (varias a la vez), umbral, cajas pintadas, lista con la posición en palabras y tiempos.
+- [x] Exportar YOLO nano (COCO, 640) a ONNX con Ultralytics en `web/public/modelos/`. Anotar comando, versión y licencia.
+- [x] Añadir `onnxruntime-web` (WebAssembly, un hilo) y servir sus `.wasm` desde la propia web.
+- [x] Lógica pura con pruebas en `web/src/deteccion/`: `aTercio` (criterio 2), mapa COCO → nuestras clases (3), escalado con relleno y vuelta a coordenadas de la foto (5), salida del modelo con umbral y fusión de cajas solapadas (4).
+- [x] `cargarDetector()` perezoso y `detectar(imagen)` con la orientación EXIF; anuncian la carga y el análisis, y fallan con `ErrorDetector` (5, 7, 9).
+- [x] `/dev/detector`: hacer o subir fotos (varias a la vez), umbral, cajas pintadas, lista con la posición en palabras y tiempos.
 - [ ] Fotos de prueba de los seis objetos en `datos/fotos-prueba/` (las hace Fabián con la luz de la demo). Sin fotos de personas en el repo.
 - [ ] Comprobar en el portátil: criterios 1, 3, 4 y 7.
 - [ ] Comprobar en Safari de iPhone y Chrome de Android: criterios 5, 6 y 8. Anotar tiempos.

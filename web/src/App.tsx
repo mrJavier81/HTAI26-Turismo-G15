@@ -3,6 +3,7 @@
 
 import { Route, Routes } from "react-router";
 
+import { GuardiaHuesped } from "./comun/GuardiaHuesped";
 import { Marco } from "./comun/Marco";
 import { NoEncontrada } from "./comun/NoEncontrada";
 import { Toque } from "./comun/Toque";
@@ -30,15 +31,17 @@ export function App() {
   return (
     <Routes>
       <Route element={<Marco />}>
-        {/* Huésped: botones de 44 px o más */}
+        {/* Huésped: botones de 44 px o más. Sin estancia vinculada, a vincular */}
         <Route path="huesped" element={<Toque para="huesped" />}>
-          <Route index element={<InicioHuesped />} />
-          <Route path="vincular" element={<Vincular />} />
-          <Route path="privacidad" element={<Privacidad />} />
-          <Route path="objetos" element={<Objetos />} />
-          <Route path="recorrido" element={<Recorrido />} />
-          <Route path="perfil" element={<PerfilHuesped />} />
-          <Route path="checkout" element={<Checkout />} />
+          <Route element={<GuardiaHuesped />}>
+            <Route index element={<InicioHuesped />} />
+            <Route path="vincular" element={<Vincular />} />
+            <Route path="privacidad" element={<Privacidad />} />
+            <Route path="objetos" element={<Objetos />} />
+            <Route path="recorrido" element={<Recorrido />} />
+            <Route path="perfil" element={<PerfilHuesped />} />
+            <Route path="checkout" element={<Checkout />} />
+          </Route>
         </Route>
 
         {/* Personal, recepción y la portada, que usan todos: 56 px o más */}

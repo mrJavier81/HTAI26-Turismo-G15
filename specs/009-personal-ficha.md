@@ -64,17 +64,18 @@ Expone los iconos de clase y el componente que pinta un objeto con su nivel, que
 
 ## Plan y tareas
 
-- [ ] **Iconos de clase** (`personal/iconos.tsx`): nombre en español e icono de cada `ClaseObjeto`. El icono va oculto al lector, porque el nombre siempre se ve al lado.
-- [ ] **`<ObjetoFicha>`** (`personal/ObjetoFicha.tsx`): icono, nombre y nivel. «Imprescindible» lleva icono, palabra y color. Un objeto personal sin clase sale como «Objeto personal · no tocar». Lo reutilizan 010, 011 y 012.
-- [ ] **Lógica pura con pruebas** (`personal/ficha.ts`): quita los secundarios, agrupa por zona en el orden de la habitación con los imprescindibles primero, marca las zonas `no_tocar` y lleva los objetos sin zona a «Sin sitio fijo». También decide adónde va «Continuar» según la fase. Cubre los criterios 3, 5, 6 y 8.
-- [ ] **`/personal`** (`AccesoPersonal.tsx`): `<LectorQR>` y un campo «Número de habitación». Cualquier etiqueta de la habitación abre su ficha. Cubre el criterio 1.
-- [ ] **Ficha** (`FichaHabitacion.tsx`): pide la habitación y la ficha a la vez, con estados de carga y de error (habitación inexistente o sin red, con «Reintentar»). Enseña las insignias, las zonas con sus objetos, las zonas de paso y el botón «Empezar» o «Continuar». Sin estancia activa, solo el mensaje. Cubre los criterios 2, 4, 6, 7, 8 y 9.
-- [ ] **Mock**: respuesta fija de `crearIntervencion` para que «Empezar» funcione con `VITE_API_MOCK=1`.
-- [ ] **Comprobar**: pruebas, lint y build. A mano, contra la API real: 320 px y 200 % de zoom, recorrido con teclado, botones de 56 px, rol limpieza y rol mantenimiento, Empezar, y Continuar en las dos fases.
+- [x] **Iconos de clase** (`personal/clases.ts`): nombre en español e icono de cada `ClaseObjeto`. El icono va oculto al lector, porque el nombre siempre se ve al lado.
+- [x] **`<ObjetoConNivel>`** (`personal/ObjetoConNivel.tsx`): icono, nombre y nivel. «Imprescindible» lleva icono, palabra y color. Un objeto personal sin clase sale como «Objeto personal · no tocar». Lo reutilizan 010, 011 y 012, con los estilos de `personal/personal.css`.
+- [x] **Lógica pura con pruebas** (`personal/ficha.ts`, `ficha.test.ts`): quita los secundarios, agrupa por zona en el orden de la habitación con los imprescindibles primero, marca las zonas `no_tocar` y lleva los objetos sin zona a «Sin sitio fijo». También decide adónde va «Continuar» según la fase. Cubre los criterios 3, 5, 6 y 8.
+- [x] **`/personal`** (`AccesoPersonal.tsx`): `<LectorQR>` y un campo «Número de habitación». Cualquier etiqueta de la habitación abre su ficha. Cubre el criterio 1.
+- [x] **Ficha** (`FichaHabitacion.tsx` carga; `VistaFicha.tsx` pinta, con `VistaFicha.test.tsx`): pide la habitación y la ficha a la vez, con estados de carga y de error (habitación inexistente o sin red, con «Reintentar»). Enseña las insignias, las zonas con sus objetos, las zonas de paso y el botón «Empezar» o «Continuar». Sin estancia activa, solo el mensaje. Cubre los criterios 2, 4, 6, 7, 8 y 9.
+- [x] **Mock**: respuesta fija de `crearIntervencion` para que «Empezar» funcione con `VITE_API_MOCK=1`.
+- [x] **Comprobar**: pruebas, lint y build. A mano, contra la API real: 320 px y letra al 200 %, recorrido con teclado, botones de 56 px, rol limpieza y rol mantenimiento, Empezar, y Continuar en las dos fases.
 
-**Decisiones que tomo** (dime si alguna no te vale):
+**Decisiones tomadas:**
 
 - No uso `<EntradaManual>`: pide una habitación ya conocida y enseña botones de zonas que en la puerta no sirven. La spec deja usar un campo de texto en su lugar.
-- «Imprescindibles primero» significa dentro de cada zona. Las zonas siguen el orden de la habitación.
-- Antes de la primera captura de entrada, la API no manda los objetos personales: aparecen cuando la captura los ve. La insignia puede decir «1 imprescindible» sin ninguno en la lista; en ese caso la ficha dice que se localizarán en la captura de entrada.
+- «Imprescindibles primero» significa dentro de cada zona. Las zonas siguen el orden de la habitación. Salen las zonas con objetos y las marcadas «no tocar», aunque estén vacías.
+- Antes de la primera captura de entrada, la API no manda los objetos personales: aparecen cuando la captura los ve. La insignia puede decir «1 imprescindible» sin ninguno en la lista; en ese caso la ficha dice «Sin localizar todavía: 1 imprescindible. La captura de entrada dirá dónde está».
 - «Empezar» manda el cuerpo vacío, es decir, todas las zonas, tanto para limpieza como para mantenimiento. Elegir zonas es de SPEC-022.
+- Mantenimiento no recibe el nivel de los objetos personales (contrato, §7), así que no se pueden quitar sus secundarios: todos salen como «Objeto personal · no tocar». El criterio 5 se cumple para limpieza, que es quien ve el nivel.

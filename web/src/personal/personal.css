@@ -1,0 +1,131 @@
+/*
+ * Pantallas del personal (SPEC-009 en adelante). Solo colores de tokens.css,
+ * con fondo blanco o --color-superficie: el contraste ya está comprobado allí.
+ * Nada de anchos fijos: a 320 px y al 200 % todo se apila (WCAG 1.4.10).
+ */
+
+/* --- Un objeto con su nivel: <ObjetoConNivel> --- */
+
+.objeto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem var(--espacio-s);
+}
+
+.objeto-icono {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.objeto-nombre {
+  font-weight: 600;
+}
+
+/* El nivel se lee por la palabra; el color solo acompaña (1.4.1) */
+.nivel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0 var(--espacio-s);
+  font-size: 0.875rem;
+  color: var(--color-texto-suave);
+  border: 2px solid var(--color-borde);
+  border-radius: 999px;
+}
+
+.nivel-imprescindible {
+  font-weight: 700;
+  color: var(--color-error);
+  border-color: var(--color-error);
+}
+
+/* --- Ficha de la habitación --- */
+
+.ficha-insignias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-s);
+  margin: 0 0 var(--espacio-l);
+  padding: 0;
+  list-style: none;
+}
+
+.ficha-insignias li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-s);
+  padding: 0.25rem 0.75rem;
+  font-weight: 600;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+}
+
+.ficha-zona h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-s);
+  margin-bottom: var(--espacio-s);
+}
+
+.marca-no-tocar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0 var(--espacio-s);
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--color-aviso);
+  border: 2px solid var(--color-aviso);
+  border-radius: 999px;
+}
+
+.ficha-objetos {
+  display: grid;
+  gap: var(--espacio-s);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ficha-objetos li {
+  padding: var(--espacio-s) 0.75rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+}
+
+.ficha-accion {
+  display: grid;
+  gap: var(--espacio-s);
+  margin: var(--espacio-l) 0;
+}
+
+.ficha-accion p {
+  margin: 0;
+}
+
+/* Un enlace con forma de botón no lleva subrayado: ya parece un botón */
+a.boton {
+  text-decoration: none;
+}
+
+/* --- Acceso del personal: escribir el número --- */
+
+.formulario-habitacion {
+  display: grid;
+  gap: var(--espacio-s);
+  justify-items: start;
+}
+
+.formulario-habitacion input {
+  width: 100%;
+  max-width: 12rem;
+}
+
+.error-campo {
+  margin: 0;
+  font-weight: 600;
+  color: var(--color-error);
+}

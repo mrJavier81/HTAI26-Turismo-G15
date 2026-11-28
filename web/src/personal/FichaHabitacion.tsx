@@ -1,10 +1,112 @@
-import { useParams } from "react-router";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router";
 
-import { PantallaPendiente } from "../comun/PantallaPendiente";
+import { api } from "../api/cliente";
+import { FalloApi } from "../api/errores";
+import { Pantalla } from "../comun/Pantalla";
+import type { Ficha, Habitacion } from "../contrato/tipos";
+import { rutaIntervencion } from "./ficha";
+import { VistaFicha } from "./VistaFicha";
 
+type Carga =
+  | { clave: string; habitacion: Habitacion; ficha: Ficha }
+  | { clave: string; fallo: FalloApi };
+
+function comoFallo(error: unknown): FalloApi {
+  return error instanceof FalloApi
+    ? error
+    : new FalloApi(0, "No se ha podido cargar la ficha.");
+}
+
+/** `/personal/habitacion/:habitacion`: la ficha, con «Empezar» o «Continuar». */
 export function FichaHabitacion() {
-  const { habitacion } = useParams();
+  const { habitacion: habitacionId = "" } = useParams();
+  const navegar = useNavigate();
+  const [intento, setIntento] = useState(0);
+  const [carga, setCarga] = useState<Carga | null>(null);
+  const [empezando, setEmpezando] = useState(false);
+  const [falloEmpezar, setFalloEmpezar] = useState<string | null>(null);
+
+  // Cada habitación e intento tienen su clave: lo que llega de una petición
+  // anterior no se pinta, y mientras tanto la pantalla dice que está cargando.
+  const clave = `${habitacionId}#${intento}`;
+
+  useEffect(() => {
+    let vigente = true;
+    Promise.all([api.habitacion(habitacionId), api.ficha(habitacionId)]).then(
+      ([habitacion, ficha]) => {
+        if (vigente) setCarga({ clave, habitacion, ficha });
+      },
+      (error: unknown) => {
+        if (vigente) setCarga({ clave, fallo: comoFallo(error) });
+      },
+    );
+    return () => {
+      vigente = false;
+    };
+  }, [clave, habitacionId]);
+
+  async function empezar(estanciaId: string) {
+    setEmpezando(true);
+    setFalloEmpezar(null);
+    try {
+      const intervencion = await api.crearIntervencion(estanciaId);
+      const destino = rutaIntervencion(intervencion);
+      if (destino) {
+        navegar(destino);
+        return;
+      }
+      setFalloEmpezar(
+        "La intervención ya estaba cerrada. Vuelve a pulsar «Empezar».",
+      );
+    } catch (error) {
+      setFalloEmpezar(
+        `${comoFallo(error).detail} Vuelve a pulsar «Empezar» cuando se pueda.`,
+      );
+    }
+    setEmpezando(false);
+  }
+
+  const actual = carga?.clave === clave ? carga : null;
+
   return (
-    <PantallaPendiente titulo={`Habitación ${habitacion}`} spec="SPEC-009" />
+    <Pantalla titulo={`Habitación ${habitacionId}`}>
+      {!actual && <p>Cargando la ficha…</p>}
+
+      {actual && "fallo" in actual && (
+        <>
+          <p role="alert" className="error-campo">
+            {actual.fallo.detail}
+          </p>
+          <div className="ficha-accion">
+            {actual.fallo.estado !== 404 && (
+              <button
+                type="button"
+                onClick={() => {
+                  // El botón desaparece mientras carga: el foco vuelve al título.
+                  document.querySelector<HTMLElement>("main h1")?.focus();
+                  setIntento((n) => n + 1);
+                }}
+              >
+                Reintentar
+              </button>
+            )}
+            <Link className="boton boton-secundario" to="/personal">
+              Escanear otra habitación
+            </Link>
+          </div>
+        </>
+      )}
+
+      {actual && "ficha" in actual && (
+        <VistaFicha
+          habitacion={actual.habitacion}
+          ficha={actual.ficha}
+          empezando={empezando}
+          falloEmpezar={falloEmpezar}
+          onEmpezar={(estanciaId) => void empezar(estanciaId)}
+        />
+      )}
+    </Pantalla>
   );
 }

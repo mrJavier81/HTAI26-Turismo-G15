@@ -81,6 +81,15 @@ describe("cliente mock", () => {
     expect(estado.objetos).toHaveLength(3);
   });
 
+  it("crea una intervención en la entrada con todas las zonas", async () => {
+    const intervencion = await crearCliente().crearIntervencion("est-demo");
+
+    expect(intervencion.estancia_id).toBe("est-demo");
+    expect(intervencion.fase).toBe("entrada");
+    expect(intervencion.zonas).toHaveLength(4);
+    expect(intervencion.zonas_capturadas).toEqual([]);
+  });
+
   it("lo que aún no está en el mock falla diciendo dónde añadirlo", async () => {
     const fallo = await crearCliente()
       .checklist("int-1")

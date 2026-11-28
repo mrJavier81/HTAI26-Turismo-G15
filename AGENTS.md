@@ -53,7 +53,28 @@ node scripts/tablero.mjs            # estado de todas las specs
 node scripts/tablero.mjs --libres   # las que se pueden coger ahora
 ```
 
-<!-- SPEC-001 añade aquí los comandos para arrancar, probar y pasar el lint de web/ y api/. -->
+**API**, desde `api/`. La primera vez: `python -m venv .venv` y `pip install -r requirements-dev.txt` con el entorno activado (`source .venv/bin/activate`; en Windows, `.venv\Scripts\Activate.ps1`).
+
+```bash
+uvicorn app.main:app --reload    # arranca en http://localhost:8000
+pytest                           # pruebas; incluye que tipos.ts y contrato.py coinciden
+ruff check .                     # lint
+ruff format .                    # formato
+```
+
+**Web**, desde `web/`. La primera vez: `npm install` y `cp .env.example .env`.
+
+```bash
+npm run dev                      # arranca en http://localhost:5173
+npm test                         # pruebas (Vitest)
+npm run lint                     # ESLint con jsx-a11y, y formato con Prettier
+npm run format                   # corrige el formato
+npm run build                    # comprueba tipos y construye
+```
+
+Con `VITE_API_MOCK=1` en `web/.env`, el cliente responde con `datos/semilla.json` sin la API.
+
+Antes de pedir revisión pasan todos: `npm run build`, `npm test`, `npm run lint`, `pytest` y `ruff check .`.
 
 ## Dónde está cada cosa
 
@@ -62,5 +83,14 @@ node scripts/tablero.mjs --libres   # las que se pueden coger ahora
 | `specs/` | Fundamentos, contrato, plantilla y una spec por archivo |
 | `datos/semilla.json` | Los datos ficticios de la demo, compartidos por la web y la API |
 | `docs/` | La propuesta completa y la transcripción del reto |
-| `web/` | La PWA: React, Vite y TypeScript. La crea SPEC-001 |
-| `api/` | La API: FastAPI. La crea SPEC-001 |
+| `web/` | La PWA: React, Vite y TypeScript |
+| `web/src/contrato/tipos.ts` | Los tipos del contrato |
+| `web/src/api/` | El cliente de la API (`api`), real y mock, y la sesión (rol y código de estancia) |
+| `web/src/comun/` | `Pantalla` (título, `<h1>` y foco), el marco de la app y los roles |
+| `web/src/voz/` | `anunciar()`: la región `aria-live` global |
+| `web/src/tokens.css` | Colores AA, foco visible y tamaños de botón |
+| `web/src/huesped/`, `personal/`, `gestion/`, `qr/`, `dev/` | Una pantalla por archivo; cada spec cambia la suya |
+| `api/` | La API: FastAPI |
+| `api/app/contrato.py` | Los modelos Pydantic del contrato |
+| `api/app/semilla.py` | La carga de `datos/semilla.json` al arrancar |
+| `api/app/rutas/` | Los endpoints |

@@ -1,7 +1,7 @@
 ---
 id: SPEC-001
 titulo: Esqueleto del repo
-estado: en curso
+estado: hecha
 owner: fabian
 prioridad: P0
 area: infra
@@ -24,7 +24,7 @@ Es la única spec que bloquea a todas las demás: se coge la primera y se mergea
 **Entra**
 
 - `web/`: Vite + React + TypeScript con `react-router`. Todas las rutas del [contrato, §5](CONTRATO.md#5-rutas-de-la-web) como pantallas vacías con su `<h1>`.
-- `web/src/contrato/tipos.ts` con los tipos del [contrato, §2](CONTRATO.md#2-tipos).
+- `web/src/contrato/tipos.ts` con los tipos del [contrato, §2](CONTRATO.md#2-tipos), más las formas de §6 que usa el cliente (`Estado`, `Ficha` y los cuerpos de las peticiones).
 - `web/src/api/`: un cliente con dos implementaciones tras la misma interfaz. La real hace `fetch` a `VITE_API_URL`; el mock responde en memoria con `datos/semilla.json` cuando `VITE_API_MOCK=1`.
 - Selector de rol en `/`: guarda el rol en el dispositivo y el cliente lo manda en `X-Rol`.
 - Base accesible, para que las demás specs partan de [WCAG 2.2 AA](FUNDAMENTOS.md#accesibilidad-wcag-22-nivel-aa) sin tener que montarlo cada una:
@@ -70,7 +70,25 @@ Expone, para el resto de specs:
 - Vite no deja importar fuera de `web/` por defecto: hay que añadir la raíz del repo a `server.fs.allow`, o copiar la semilla en un paso previo.
 - La semilla trae campos que la API no devuelve tal cual: el `codigo` de la estancia es secreto y el `perfil` tiene su propio endpoint.
 - Sin librería de componentes: los botones son `<button>` y se les da estilo en `tokens.css`.
+- **Ids de los objetos.** La semilla no da id a los objetos del hotel. El mock usa `obj-mando`, `obj-telefono` y `obj-vaso`; la API (SPEC-003) debería usar los mismos.
+- **`resumen_voz` en el mock.** Es una frase fija del mock, como cualquier otra respuesta fija. La web no la compone.
+- **Una pantalla por archivo.** Cada ruta tiene su componente en su carpeta (`huesped/`, `personal/`, `gestion/`, `qr/`, `dev/`), para que cada spec toque solo el suyo y nadie choque en el router.
+- **ESLint 9, no 10.** `eslint-plugin-jsx-a11y` todavía no admite ESLint 10. Cuando lo admita, se puede subir.
+- **Prettier con `endOfLine: "auto"`.** Es lo único que cambia de la configuración por defecto. Con `* text=auto` y Git en Windows, los archivos salen con CRLF y Prettier por defecto exige LF: el lint fallaría en cada clon de Windows.
+- **`httpx2` en las pruebas de la API.** Starlette ya no quiere `httpx` para `TestClient` y avisa de que se use `httpx2`.
+- **Los dos lados del contrato se comprueban solos.** `api/tests/test_contrato.py` lee `tipos.ts` y lo compara con `contrato.py`: mismos tipos y mismos campos. Por eso `tipos.ts` lleva un campo por línea y los objetos anidados tienen su propia interfaz (`Consentimiento`, `Preferencias`, `Ubicacion`, `Insignias`…).
+- **El cliente guarda el código de estancia** al vincular, para mandarlo en `X-Codigo-Estancia`. El id de la estancia lo guarda quien lo necesite (SPEC-013).
+- **El icono de la PWA es un SVG.** Basta para el manifest mínimo; los PNG para instalar en todos los móviles irían con SPEC-002 si hacen falta.
 
 ## Plan y tareas
 
-- [ ] …
+- [x] 1. API: FastAPI con `GET /salud`, CORS abierto, `app/contrato.py` (§2 y formas de §6) y `app/semilla.py`, que carga y valida la semilla al arrancar. `requirements.txt` y `requirements-dev.txt`. Pruebas de `/salud` y de la semilla.
+- [x] 2. Web: Vite + React + TypeScript con `react-router`. ESLint con `jsx-a11y`, Prettier y Vitest.
+- [x] 3. `web/src/contrato/tipos.ts`, con los mismos nombres de campo que `contrato.py`.
+- [x] 4. Base accesible: `lang="es"`, cabecera, `<main>`, región `aria-live` global con `anunciar()` en `src/voz/`, componente `Pantalla` (título, `<h1>` y foco al cambiar de ruta) y `tokens.css`.
+- [x] 5. Todas las rutas del contrato §5 como pantallas vacías, una por archivo. Página de «no encontrada».
+- [x] 6. Selector de rol en `/`: cuatro botones, rol guardado en el dispositivo y paso al inicio de ese rol.
+- [x] 7. Cliente de la API: interfaz con un método por endpoint de §6, implementación real con `X-Rol` y `X-Codigo-Estancia`, y mock con habitación, vincular, ficha y estado. Pruebas de los criterios 5 y 6.
+- [x] 8. Manifest de PWA con icono SVG.
+- [x] 9. `.env.example` en `web/` y `api/`; comandos reales en `README.md` y `AGENTS.md`.
+- [x] 10. Build, pruebas, lint, pytest y ruff; recorrido con teclado; arranque desde un clon limpio.

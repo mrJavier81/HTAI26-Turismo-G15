@@ -1,0 +1,259 @@
+/*
+ * Tokens y base accesible de Mi Sitio (WCAG 2.2 AA).
+ *
+ * Contraste comprobado sobre --color-fondo y --color-superficie:
+ *   texto, enlaces y estados  ≥ 4,5:1  (1.4.3)
+ *   bordes de control y foco  ≥ 3:1    (1.4.11)
+ * Si cambias un color, vuelve a comprobarlo.
+ *
+ * Tamaños en rem para respetar el tamaño de letra del sistema (1.4.4), con un
+ * mínimo en px para los botones (2.5.8).
+ */
+
+:root {
+  /* Colores */
+  --color-fondo: #ffffff;
+  --color-superficie: #f2f4f7;
+  --color-texto: #1b1f24; /* 16,6:1 */
+  --color-texto-suave: #4b5563; /* 7,6:1 */
+  --color-primario: #0b4f9e; /* 8:1, también con texto blanco encima */
+  --color-primario-hover: #083b77;
+  --color-sobre-primario: #ffffff;
+  --color-borde: #6b7280; /* 4,8:1 */
+  --color-foco: #1b1f24;
+  /* Estados: nunca solo con color; siempre con icono y palabra (1.4.1) */
+  --color-ok: #1d6b35; /* 6,5:1 */
+  --color-aviso: #8a4b00; /* 6,8:1 */
+  --color-error: #b3261e; /* 6,5:1 */
+
+  /* Tamaño mínimo de los botones */
+  --toque-huesped: max(44px, 2.75rem);
+  --toque-personal: max(56px, 3.5rem);
+  --tam-toque: var(--toque-huesped);
+
+  /* Espacios y formas */
+  --espacio-s: 0.5rem;
+  --espacio: 1rem;
+  --espacio-l: 1.5rem;
+  --radio: 0.5rem;
+  --ancho-lectura: 40rem;
+
+  /* Foco: anillo oscuro con un hueco claro, visible sobre fondos claros y oscuros */
+  --foco-ancho: 3px;
+
+  color-scheme: light;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  font-size: 100%;
+  line-height: 1.5;
+  color: var(--color-texto);
+  background: var(--color-fondo);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Tamaño de botón por grupo de rutas: <Toque para="huesped" | "personal"> */
+.toque-huesped {
+  --tam-toque: var(--toque-huesped);
+}
+.toque-personal {
+  --tam-toque: var(--toque-personal);
+}
+
+/* --- Base --- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere; /* sin scroll horizontal a 320 px (1.4.10) */
+}
+
+img,
+svg,
+video,
+canvas {
+  max-width: 100%;
+  height: auto;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.25;
+}
+
+a {
+  color: var(--color-primario);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+a:hover {
+  color: var(--color-primario-hover);
+  text-decoration-thickness: 2px;
+}
+
+/* --- Foco visible en todo lo que se puede enfocar (2.4.7, 2.4.11) --- */
+
+:focus-visible {
+  outline: var(--foco-ancho) solid var(--color-foco);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--color-fondo);
+}
+
+/* El <h1> recibe el foco al cambiar de ruta: se marca sin parecer un botón. */
+h1:focus-visible {
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+
+/* --- Botones: siempre <button>, con tamaño mínimo según el grupo --- */
+
+button,
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacio-s);
+  min-height: var(--tam-toque);
+  min-width: var(--tam-toque);
+  padding: var(--espacio-s) var(--espacio-l);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--color-sobre-primario);
+  background: var(--color-primario);
+  border: 2px solid var(--color-primario);
+  border-radius: var(--radio);
+  cursor: pointer;
+}
+
+button:hover,
+.boton:hover {
+  background: var(--color-primario-hover);
+  border-color: var(--color-primario-hover);
+  color: var(--color-sobre-primario);
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* Botón secundario: fondo claro y borde de 3:1 o más */
+.boton-secundario {
+  color: var(--color-primario);
+  background: var(--color-fondo);
+  border-color: var(--color-primario);
+}
+
+.boton-secundario:hover {
+  color: var(--color-sobre-primario);
+}
+
+/* --- Formularios --- */
+
+input,
+select,
+textarea {
+  font: inherit;
+  min-height: var(--tam-toque);
+  padding: var(--espacio-s);
+  color: var(--color-texto);
+  background: var(--color-fondo);
+  border: 2px solid var(--color-borde);
+  border-radius: var(--radio);
+  max-width: 100%;
+}
+
+/* --- Marco de la app --- */
+
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-s) var(--espacio);
+  padding: var(--espacio-s) var(--espacio);
+  background: var(--color-superficie);
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.cabecera p {
+  margin: 0;
+}
+
+.marca {
+  font-weight: 700;
+  font-size: 1.125rem;
+}
+
+.cabecera-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-s) var(--espacio);
+}
+
+/* Enlaces de la cabecera: área de toque de 44 px aunque sean texto */
+.cabecera-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--toque-huesped);
+}
+
+.contenido {
+  max-width: var(--ancho-lectura);
+  margin: 0 auto;
+  padding: var(--espacio);
+}
+
+/* Lista de botones en columna, a todo el ancho */
+.lista-botones {
+  display: grid;
+  gap: var(--espacio-s);
+  margin: var(--espacio-l) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lista-botones button {
+  width: 100%;
+}
+
+/* --- Utilidades --- */
+
+/* Oculto a la vista, pero lo lee el lector de pantalla */
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

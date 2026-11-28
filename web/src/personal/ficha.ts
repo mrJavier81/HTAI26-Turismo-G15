@@ -100,10 +100,10 @@ export function rutaIntervencion(intervencion: Intervencion): string | null {
 }
 
 /**
- * Lo que se anuncia por la región aria-live cuando la ficha termina de cargar
- * (WCAG 4.1.3). Se llega a la ficha sin un toque cuando el lector QR lee la
- * puerta, y VoiceOver no siempre lee el título enfocado; así sabe dónde está.
- * Dice lo mismo que el resumen que se ve arriba de la ficha.
+ * Lo que se anuncia cuando la ficha termina de cargar (WCAG 4.1.3). Se llega
+ * a la ficha sin un toque cuando el lector QR lee la puerta, y VoiceOver no
+ * siempre lee el título enfocado; así sabe dónde está. Dice lo mismo que el
+ * resumen que se ve arriba de la ficha.
  */
 export function anuncioFicha(habitacion: Habitacion, ficha: Ficha): string {
   if (ficha.estancia_id === null) {

@@ -5,7 +5,6 @@ import { api } from "../api/cliente";
 import { FalloApi } from "../api/errores";
 import { Pantalla } from "../comun/Pantalla";
 import type { Ficha, Habitacion } from "../contrato/tipos";
-import { anunciar } from "../voz/anunciar";
 import {
   anuncioFicha,
   rutaIntervencion,
@@ -16,6 +15,9 @@ import { VistaFicha } from "./VistaFicha";
 type Carga =
   | { clave: string; habitacion: Habitacion; ficha: Ficha }
   | { clave: string; fallo: FalloApi };
+
+/** Cuánto se queda el aviso de carga: lo justo para que se lea, y luego no estorba. */
+const DURACION_AVISO_MS = 8000;
 
 function comoFallo(error: unknown): FalloApi {
   return error instanceof FalloApi
@@ -31,6 +33,9 @@ export function FichaHabitacion() {
   const [carga, setCarga] = useState<Carga | null>(null);
   const [empezando, setEmpezando] = useState(false);
   const [falloEmpezar, setFalloEmpezar] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<{ clave: string; texto: string } | null>(
+    null,
+  );
 
   // Cada habitación e intento tienen su clave: lo que llega de una petición
   // anterior no se pinta, y mientras tanto la pantalla dice que está cargando.
@@ -38,11 +43,16 @@ export function FichaHabitacion() {
 
   useEffect(() => {
     let vigente = true;
+    let quitarAviso: number | undefined;
     Promise.all([api.habitacion(habitacionId), api.ficha(habitacionId)]).then(
       ([habitacion, ficha]) => {
         if (!vigente) return;
         setCarga({ clave, habitacion, ficha });
-        anunciar(anuncioFicha(habitacion, ficha));
+        setAviso({ clave, texto: anuncioFicha(habitacion, ficha) });
+        quitarAviso = window.setTimeout(
+          () => setAviso(null),
+          DURACION_AVISO_MS,
+        );
       },
       (error: unknown) => {
         if (vigente) setCarga({ clave, fallo: comoFallo(error) });
@@ -50,6 +60,7 @@ export function FichaHabitacion() {
     );
     return () => {
       vigente = false;
+      window.clearTimeout(quitarAviso);
     };
   }, [clave, habitacionId]);
 
@@ -79,6 +90,16 @@ export function FichaHabitacion() {
 
   return (
     <Pantalla titulo={`Habitación ${habitacionId}`}>
+      {/* Aviso de que la ficha ha cargado, para el lector de pantalla. Va en
+          un role="alert" que se inserta al cargar: al escanear la puerta se
+          llega aquí sin un toque, y VoiceOver en iPhone no leía ni el título
+          enfocado ni la región aria-live global. Lo que dice ya se ve en el
+          resumen de arriba, por eso va oculto a la vista. */}
+      {aviso?.clave === clave && (
+        <p role="alert" className="solo-lector">
+          {aviso.texto}
+        </p>
+      )}
       {!actual && <p>Cargando la ficha…</p>}
 
       {actual && "fallo" in actual && (

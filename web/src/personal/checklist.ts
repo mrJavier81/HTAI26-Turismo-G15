@@ -5,7 +5,7 @@
 // ordena para enseñarlo, se cuenta el progreso y se decide qué anunciar.
 
 import type { ItemChecklist, Zona } from "../contrato/tipos";
-import { capitalizar } from "./captura";
+import { capitalizar, fraseFaltan } from "./captura";
 import { NOMBRE_CLASE } from "./clases";
 
 export type EstadoItem = ItemChecklist["estado"];
@@ -45,19 +45,23 @@ export interface GrupoChecklist {
   items: ItemChecklist[];
 }
 
+/** Los imprescindibles, primero; el resto conserva el orden del servidor. */
+function imprescindiblesPrimero(items: ItemChecklist[]): ItemChecklist[] {
+  return [
+    ...items.filter((item) => item.nivel === "imprescindible"),
+    ...items.filter((item) => item.nivel !== "imprescindible"),
+  ];
+}
+
 /**
  * Los ítems agrupados por la zona en la que deben estar, en el orden de la
- * habitación. Dentro de cada zona, los imprescindibles van primero; el resto
- * conserva el orden del servidor.
+ * habitación. Dentro de cada zona, los imprescindibles van primero.
  */
 export function agruparChecklist(
   items: ItemChecklist[],
   zonas: Zona[],
 ): GrupoChecklist[] {
-  const ordenados = [
-    ...items.filter((item) => item.nivel === "imprescindible"),
-    ...items.filter((item) => item.nivel !== "imprescindible"),
-  ];
+  const ordenados = imprescindiblesPrimero(items);
   const conocidas = new Set(zonas.map((zona) => zona.id));
 
   const grupos: GrupoChecklist[] = zonas
@@ -79,6 +83,28 @@ export function agruparChecklist(
 /** «4 de 6 en su sitio». */
 export function fraseProgreso(items: ItemChecklist[]): string {
   return `${items.filter(resuelto).length} de ${items.length} en su sitio`;
+}
+
+/**
+ * Las zonas con algún ítem pendiente, en el orden de la habitación: las que
+ * falta fotografiar para completar el checklist. Una zona sin objetos que
+ * seguir no cuenta, aunque no se haya capturado.
+ */
+export function zonasPendientes(items: ItemChecklist[], zonas: Zona[]): Zona[] {
+  return zonas.filter((zona) =>
+    items.some(
+      (item) =>
+        item.estado === "pendiente" && item.esperado.zona_id === zona.id,
+    ),
+  );
+}
+
+/** Lo que queda antes de ir al cierre, en una frase. */
+export function fraseCierre(items: ItemChecklist[], zonas: Zona[]): string {
+  if (items.every(resuelto)) return "Todo está en su sitio.";
+  const resto = "Lo que no puedas dejar en su sitio se resuelve en el cierre.";
+  const pendientes = zonasPendientes(items, zonas);
+  return pendientes.length ? `${fraseFaltan(pendientes)} ${resto}` : resto;
 }
 
 // --- Anuncios ---
@@ -113,16 +139,17 @@ export function cambios(
 }
 
 /**
- * El anuncio tras capturar una zona: cada cambio y el progreso. «Mando: en su
- * sitio. 4 de 6 en su sitio.» Si nada cambia, también se dice: Rosa ha
- * repetido la foto y espera una respuesta.
+ * El anuncio tras capturar una zona: cada cambio, con los imprescindibles
+ * primero como en la pantalla, y el progreso. «Mando: en su sitio. 4 de 6 en
+ * su sitio.» Si nada cambia, también se dice: Rosa ha repetido la foto y
+ * espera una respuesta.
  */
 export function anuncioCaptura(
   zona: Zona,
   antes: ItemChecklist[],
   despues: ItemChecklist[],
 ): string {
-  const cambiados = cambios(antes, despues);
+  const cambiados = imprescindiblesPrimero(cambios(antes, despues));
   const frases = cambiados.length
     ? cambiados.map(fraseItem)
     : [`${capitalizar(zona.nombre)}: sin cambios.`];

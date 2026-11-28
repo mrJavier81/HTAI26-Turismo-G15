@@ -225,7 +225,7 @@ describe("captura de salida", () => {
     expect(estado("Botella")).toBe("✅ En su sitio");
     expect(item("Botella").querySelector("img")).toBeNull();
     expect(ultimoAnuncio()).toBe(
-      `${INSTRUCCION_MANDO} Botella: en su sitio. 1 de 5 en su sitio.`,
+      `Botella: en su sitio. ${INSTRUCCION_MANDO} 1 de 5 en su sitio.`,
     );
   });
 
@@ -290,20 +290,24 @@ describe("captura de salida", () => {
     expect(enlace().getAttribute("href")).toBe(
       `/personal/intervencion/${intervencion.id}/cierre`,
     );
+    // La mesilla izquierda no tiene objetos que seguir: no hace falta su foto.
     expect(descripcion()).toBe(
-      "Faltan por capturar: mesilla derecha, mesilla izquierda, escritorio y lavabo. Lo que no puedas dejar en su sitio se resuelve en el cierre.",
+      "Faltan por capturar: mesilla derecha, escritorio y lavabo. Lo que no puedas dejar en su sitio se resuelve en el cierre.",
     );
 
-    for (const zona of intervencion.zonas) {
-      await mock.capturarSalida(intervencion.id, zona, { detecciones: [] });
-    }
     await mock.capturarSalida(intervencion.id, "mesilla-derecha", {
       detecciones: [],
     });
     await recargar(true);
     expect(descripcion()).toBe(
-      "Todas las zonas están capturadas. Todo está en su sitio.",
+      "Faltan por capturar: escritorio y lavabo. Lo que no puedas dejar en su sitio se resuelve en el cierre.",
     );
+
+    for (const zona of ["mesilla-derecha", "escritorio", "lavabo"]) {
+      await mock.capturarSalida(intervencion.id, zona, { detecciones: [] });
+    }
+    await recargar(true);
+    expect(descripcion()).toBe("Todo está en su sitio.");
   });
 
   it("si la referencia aún no está fijada, lo dice y manda a la ficha", async () => {

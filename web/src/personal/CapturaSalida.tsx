@@ -22,21 +22,15 @@ import type {
   Zona,
 } from "../contrato/tipos";
 import { anunciar } from "../voz/anunciar";
-import {
-  capitalizar,
-  cuerpoCaptura,
-  fraseFaltan,
-  zonasQueFaltan,
-  type DeteccionObjeto,
-} from "./captura";
+import { capitalizar, cuerpoCaptura, type DeteccionObjeto } from "./captura";
 import {
   agruparChecklist,
   altMiniatura,
   anuncioCaptura,
   ESTADO_ITEM,
+  fraseCierre,
   fraseProgreso,
   hayQueRecolocar,
-  resuelto,
 } from "./checklist";
 import type { EstadoIntervencion } from "./ficha";
 import {
@@ -203,12 +197,6 @@ function Salida({
 
   const { intervencion, items } = checklist;
   const grupos = agruparChecklist(items, habitacion.zonas);
-  const faltan = zonasQueFaltan(
-    habitacion,
-    intervencion.zonas,
-    intervencion.zonas_capturadas,
-  );
-  const todoResuelto = items.every(resuelto);
 
   // Solo sube el JSON de las detecciones. La foto de salida no se guarda: la
   // guía es la de entrada.
@@ -259,14 +247,7 @@ function Salida({
 
       <section>
         <h2>Cierre</h2>
-        <p id={idCierre}>
-          {faltan.length > 0
-            ? `${fraseFaltan(faltan)} `
-            : "Todas las zonas están capturadas. "}
-          {todoResuelto
-            ? "Todo está en su sitio."
-            : "Lo que no puedas dejar en su sitio se resuelve en el cierre."}
-        </p>
+        <p id={idCierre}>{fraseCierre(items, habitacion.zonas)}</p>
         <div className="acciones">
           <Link
             className="boton"

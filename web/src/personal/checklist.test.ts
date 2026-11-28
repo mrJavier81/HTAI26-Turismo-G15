@@ -11,10 +11,12 @@ import {
   anuncioCaptura,
   cambios,
   ESTADO_ITEM,
+  fraseCierre,
   fraseItem,
   fraseProgreso,
   hayQueRecolocar,
   resuelto,
+  zonasPendientes,
   type EstadoItem,
 } from "./checklist";
 
@@ -123,6 +125,36 @@ describe("progreso", () => {
     expect(
       fraseProgreso([item("mando", mesilla.id), item("vaso", lavabo.id)]),
     ).toBe("0 de 2 en su sitio");
+  });
+
+  it("solo falta capturar las zonas con algún ítem pendiente", () => {
+    const items = [
+      item("vaso", lavabo.id),
+      item("mando", mesilla.id, { estado: "ok" }),
+      item("botella", mesilla.id, { estado: "movido" }),
+    ];
+    // El escritorio no tiene objetos que seguir: no hace falta su foto.
+    expect(zonasPendientes(items, zonas).map((z) => z.id)).toEqual(["lavabo"]);
+  });
+
+  it("antes del cierre dice qué queda", () => {
+    const resto =
+      "Lo que no puedas dejar en su sitio se resuelve en el cierre.";
+    expect(
+      fraseCierre([item("mando", mesilla.id), item("vaso", lavabo.id)], zonas),
+    ).toBe(`Faltan por capturar: mesilla derecha y lavabo. ${resto}`);
+    expect(
+      fraseCierre([item("mando", mesilla.id, { estado: "falta" })], zonas),
+    ).toBe(resto);
+    expect(
+      fraseCierre(
+        [
+          item("mando", mesilla.id, { estado: "ok" }),
+          item("vaso", lavabo.id, { estado: "justificado" }),
+        ],
+        zonas,
+      ),
+    ).toBe("Todo está en su sitio.");
   });
 });
 
@@ -252,6 +284,20 @@ describe("anuncios", () => {
     ];
     expect(anuncioCaptura(mesilla, antes, despues)).toBe(
       `${INSTRUCCION_MANDO} Botella: en su sitio. 1 de 3 en su sitio.`,
+    );
+  });
+
+  it("anuncia primero los imprescindibles, como en la pantalla", () => {
+    const antes = [
+      item("mando", mesilla.id),
+      item("botella", mesilla.id, { nivel: "imprescindible" }),
+    ];
+    const despues = [
+      item("mando", mesilla.id, { estado: "ok" }),
+      item("botella", mesilla.id, { nivel: "imprescindible", estado: "ok" }),
+    ];
+    expect(anuncioCaptura(mesilla, antes, despues)).toBe(
+      "Botella: en su sitio. Mando: en su sitio. 2 de 2 en su sitio.",
     );
   });
 

@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 
 from fastapi import APIRouter, HTTPException, Response, status
 
+from app.almacen import Almacen
 from app.contrato import (
     Consentimiento,
     CuerpoConsentimiento,
@@ -11,7 +12,9 @@ from app.contrato import (
     ErrorApi,
     Estado,
     Estancia,
+    ItemChecklist,
     RespuestaVincular,
+    UltimaIntervencion,
 )
 from app.dominio.estancia import como_estancia, como_habitacion, objetos_iniciales
 from app.dominio.textos import resumen_voz
@@ -53,16 +56,41 @@ def vincular(
     )
 
 
+def ultima_intervencion(
+    almacen: Almacen, estancia_id: str
+) -> tuple[UltimaIntervencion | None, list[ItemChecklist] | None]:
+    """La última intervención cerrada de la estancia y los ítems con que se cerró.
+
+    Sin intervenciones cerradas, `(None, None)`.
+    """
+    cerradas = [
+        i for i in almacen.intervenciones(estancia_id) if i.cerrada_en is not None
+    ]
+    if not cerradas:
+        return None, None
+    ultima = max(cerradas, key=lambda i: i.cerrada_en)
+    trabajo = almacen.trabajo(ultima.id)
+    final = trabajo.checklist_cierre
+    return (
+        UltimaIntervencion(
+            rol=ultima.rol,
+            cerrada_en=ultima.cerrada_en,
+            todo_en_su_sitio=bool(trabajo.todo_en_su_sitio),
+        ),
+        final.items if final else None,
+    )
+
+
 @router.get("/estancias/{estancia_id}/estado", responses=DEL_HUESPED)
 def estado(estancia: EstanciaDelHuesped, almacen: AlmacenDep) -> Estado:
     habitacion = buscar_habitacion(almacen, estancia.habitacion_id)
+    ultima, items = ultima_intervencion(almacen, estancia.id)
     return Estado(
         estancia_id=estancia.id,
         habitacion_id=habitacion.id,
-        # SPEC-005 rellena la última intervención y pasa sus cambios
-        # justificados a `resumen_voz`; sin ella, «Habitación 214. Preparada.»
-        resumen_voz=resumen_voz(habitacion, None),
-        ultima_intervencion=None,
+        # El resumen cuenta lo mismo que el aviso del último cierre (SPEC-006).
+        resumen_voz=resumen_voz(habitacion, ultima, items),
+        ultima_intervencion=ultima,
         objetos=almacen.objetos(estancia.id),
     )
 

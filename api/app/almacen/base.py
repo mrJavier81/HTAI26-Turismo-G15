@@ -7,6 +7,7 @@ Supabase es escribir otra clase que cumpla `Almacen`, sin tocar las rutas.
 from typing import Protocol
 
 from app.contrato import Aviso, Intervencion, ObjetoEstancia
+from app.dominio.intervencion import TrabajoIntervencion
 from app.semilla import EstanciaSemilla, HabitacionSemilla
 
 EstanciaGuardada = EstanciaSemilla
@@ -52,6 +53,13 @@ class Almacen(Protocol):
         """Las de la estancia, en el orden en que se guardaron por primera vez."""
 
     def guardar_intervencion(self, intervencion: Intervencion) -> None: ...
+
+    def trabajo(self, intervencion_id: str) -> TrabajoIntervencion:
+        """Lo capturado en esa intervención. Vacío si aún no hay nada."""
+
+    def guardar_trabajo(
+        self, intervencion_id: str, trabajo: TrabajoIntervencion
+    ) -> None: ...
 
     # --- Avisos ---
 

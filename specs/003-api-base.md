@@ -1,8 +1,8 @@
 ---
 id: SPEC-003
 titulo: "API base: habitación, estancia y estado"
-estado: libre
-owner: —
+estado: en curso
+owner: Javier
 prioridad: P0
 area: api
 estimacion: 3h

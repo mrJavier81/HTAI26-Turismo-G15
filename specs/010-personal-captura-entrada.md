@@ -68,4 +68,14 @@ Expone `<PasoZona>` y el almacén local de miniaturas (guardar, leer y borrar po
 
 ## Plan y tareas
 
-- [ ] …
+- [ ] **Lógica pura con pruebas** (`personal/captura.ts`): frase de posición con la tabla del §4, los nueve centros de la cuadrícula de «Añadir objeto», añadir y quitar detecciones (un objeto por clase y zona), validar la etiqueta leída (otra habitación, puerta, paso o zona fuera de la intervención), la frase del anuncio («Mesilla derecha: mando y botella») y qué zonas faltan para fijar. Criterios 2, 7 y 9.
+- [ ] **Almacén local de capturas** (`personal/miniaturas.ts`): miniatura JPEG de unos 320 px y detecciones de cada zona en IndexedDB; guardar, leer y borrar por intervención. Si IndexedDB no está, en memoria. Criterios 6 y 8.
+- [ ] **`<PasoZona>`** (`personal/PasoZona.tsx`): escanear con `<LectorQR>` o elegir la zona a mano → foto con `<input capture="environment">` → `detectar()` → revisar (quitar, «Añadir objeto», repetir foto; si no hay nada, «No veo objetos en esta zona. ¿Es correcto?») → `onAceptar`. Si el detector falla, sigue a mano. Criterios 1, 3, 4, 5, 9 y 10.
+- [ ] **Pantalla** (`personal/CapturaEntrada.tsx`): saca la habitación de `location.state` o del registro local; si no, la pregunta. Con `habitacion()` y `ficha()` sabe qué zonas están capturadas. Lista de zonas (pendiente o capturada, con icono y palabra), `PUT entrada/{zona}` solo con JSON, «Fijar referencia» desactivado con las que faltan, y después «Ya puedes limpiar» con el botón a la salida. Criterios 1, 3, 6, 7 y 8.
+- [ ] **Mock**: `capturarEntrada` y `fijarEntrada`, y que la ficha devuelva la intervención abierta, para probar con `VITE_API_MOCK=1`.
+- [ ] **Comprobar**: pruebas, lint y build. A mano: 320 px y 200 %, teclado, botones de 56 px, pestaña de red (criterio 6), recarga a mitad (criterio 8). Lo que pida móvil o lector de pantalla, si no lo puedo comprobar, queda como pendiente en el PR.
+
+**Decisiones tomadas:**
+
+- La ruta solo trae el id de la intervención y no hay endpoint que la devuelva. La ficha (SPEC-009) navega con `state: { habitacion }`; la pantalla lo guarda en el dispositivo para que una recarga no lo pierda, y si entra sin él, pregunta el número de habitación. Las zonas capturadas salen de `ficha.intervencion_abierta`: la verdad está en el servidor.
+- En la entrada solo cuentan los seis objetos: los obstáculos que vea el detector no se enseñan ni se mandan (la API también los ignora al fijar).

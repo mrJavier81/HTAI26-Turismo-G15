@@ -72,7 +72,8 @@ Expone `decir`, `repetir` y la preferencia de voz. Los usan SPEC-013, SPEC-017, 
 
 ### Decisiones al implementar
 
-- **«Esta es la 216. Tu habitación es la 214».** Ningún endpoint la devuelve. La compone la web con los dos números, como los mensajes de interfaz del lector QR. Es la única frase para el huésped que no viene del servidor, y así no hay que pedir nada de la otra habitación.
+- **«Esta es la 216. Tu habitación es la 214».** Ningún endpoint la devuelve. La compone la web con los dos números, como los mensajes de interfaz del lector QR. Es la única frase sobre la habitación que no viene del servidor, y así no hay que pedir nada de la otra. Lo demás que compone la web son mensajes de interfaz: «No hay conexión con el servidor…», «Todavía no hay avisos», «Voz de la app activada».
+- **La pregunta del lector de pantalla** no guarda la respuesta como tal: guarda en el dispositivo si la voz de la app está activada o no. No sale del móvil.
 - **La estancia vinculada.** La sesión solo guarda el código. El inicio saca la estancia y la habitación con `POST /estancias/vincular` y el código guardado, y no toca `api/sesion.ts`. Lo hablado con SPEC-013: lo resuelve esta spec.
 - **«Escanear»** es el botón «Abrir lector QR» de `<LectorQR>`. Un botón aparte obligaría a tocar dos veces.
 - **«Repetir el último aviso»** repite lo último que ha dicho la app. Si aún no ha dicho nada, el aviso más reciente.
@@ -91,4 +92,15 @@ Expone `decir`, `repetir` y la preferencia de voz. Los usan SPEC-013, SPEC-017, 
   - [x] Build, pruebas (167 en la web, 458 en la API), lint y `ruff`.
   - [x] Con la API real, cerrando una intervención de limpieza: el aviso se dice a los 9,7 s y una vez; la puerta dice el resumen; otra puerta no hace ninguna petición; sin red lo dice y conserva el resumen; al reabrir no se repite nada.
   - [ ] A mano en el navegador: teclado, 320 px y 200 %.
-  - [ ] En el móvil: VoiceOver (iPhone) y TalkBack (Android), y la voz de la app por el altavoz.
+  - [ ] En el móvil, ya en Render: VoiceOver (iPhone) y TalkBack (Android), la voz de la app por el altavoz y el escaneo de las etiquetas impresas.
+
+### Pendiente de comprobar en Render
+
+Queda `en curso` hasta hacerlo. Mientras SPEC-013 no esté, el código se guarda con un marcador cuya dirección es `javascript:localStorage.setItem('mi-sitio:rol','huesped');localStorage.setItem('mi-sitio:codigo-estancia','214001');location.href='/huesped'`.
+
+1. **Criterio 1.** iPhone con VoiceOver: responder «Sí, uso lector de pantalla», pulsar «Escuchar» y «Repetir el último aviso». Se oye una sola voz.
+2. **Criterio 2.** Sin lector: responder «No, que me hable la app». Se oye «Voz de la app activada» en español por el altavoz, y luego «Escuchar».
+3. **Criterios 4 y 5.** «Abrir lector QR» y leer la puerta de la 214 (`/dev/etiquetas`) y la de la 216 (`/dev/etiquetas?habitacion=216`). En la 214 dice el resumen; en la 216, «Esta es la 216. Tu habitación es la 214».
+4. **Criterio 6.** Con `/huesped` abierto en el móvil, otra persona cierra una limpieza desde `/personal`. El aviso se oye en 15 s o menos, una vez. Comprobar que VoiceOver lo lee sin haber tocado la pantalla.
+5. **Criterio 8.** Activar el modo avión con la app abierta: lo dice una vez y se sigue viendo el último estado con su hora.
+6. **Teclado, 320 px y 200 %** en un navegador de escritorio: todo se alcanza con Tab, el foco se ve, y no hay scroll horizontal.

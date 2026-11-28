@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type {
   Ficha,
+  Habitacion,
   Intervencion,
   Nivel,
   ObjetoEstancia,
@@ -9,6 +10,7 @@ import type {
 } from "../contrato/tipos";
 import {
   agruparPorZona,
+  anuncioFicha,
   conMayuscula,
   contar,
   esReservado,
@@ -269,6 +271,48 @@ describe("rutaIntervencion", () => {
 
   it("una intervención cerrada no lleva a ninguna parte", () => {
     expect(rutaIntervencion(intervencion("cerrada"))).toBeNull();
+  });
+});
+
+describe("anuncioFicha", () => {
+  const habitacion = { id: "214", nombre: "Habitación 214" } as Habitacion;
+  const resumen = {
+    imprescindibles: 1,
+    pasos_despejados: 2,
+    avisar_antes: true,
+  };
+
+  it("dice la habitación y el mismo resumen que se ve arriba", () => {
+    expect(anuncioFicha(habitacion, ficha({ insignias: resumen }))).toBe(
+      "Ficha de la habitación 214: 1 imprescindible, 2 zonas de paso, avisar antes de entrar.",
+    );
+  });
+
+  it("sin «avisar antes», no lo dice", () => {
+    expect(
+      anuncioFicha(
+        habitacion,
+        ficha({ insignias: { ...resumen, avisar_antes: false } }),
+      ),
+    ).toBe("Ficha de la habitación 214: 1 imprescindible, 2 zonas de paso.");
+  });
+
+  it("avisa de la intervención abierta y de su fase", () => {
+    expect(
+      anuncioFicha(
+        habitacion,
+        ficha({
+          insignias: resumen,
+          intervencion_abierta: intervencion("salida"),
+        }),
+      ),
+    ).toMatch(/ Hay una intervención abierta, en la captura de salida\.$/);
+  });
+
+  it("sin estancia activa, dice que no tiene Mi Sitio", () => {
+    expect(anuncioFicha(habitacion, ficha({ estancia_id: null }))).toBe(
+      "Habitación 214. Esta habitación no tiene Mi Sitio.",
+    );
   });
 });
 

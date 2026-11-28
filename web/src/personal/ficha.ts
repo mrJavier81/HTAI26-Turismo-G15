@@ -99,6 +99,30 @@ export function rutaIntervencion(intervencion: Intervencion): string | null {
   }
 }
 
+/**
+ * Lo que se anuncia por la región aria-live cuando la ficha termina de cargar
+ * (WCAG 4.1.3). Se llega a la ficha sin un toque cuando el lector QR lee la
+ * puerta, y VoiceOver no siempre lee el título enfocado; así sabe dónde está.
+ * Dice lo mismo que el resumen que se ve arriba de la ficha.
+ */
+export function anuncioFicha(habitacion: Habitacion, ficha: Ficha): string {
+  if (ficha.estancia_id === null) {
+    return `${habitacion.nombre}. Esta habitación no tiene Mi Sitio.`;
+  }
+  const { insignias } = ficha;
+  const partes = [
+    contar(insignias.imprescindibles, "imprescindible", "imprescindibles"),
+    contar(insignias.pasos_despejados, "zona de paso", "zonas de paso"),
+  ];
+  if (insignias.avisar_antes) partes.push("avisar antes de entrar");
+  const abierta = ficha.intervencion_abierta;
+  const intervencion =
+    abierta && abierta.fase !== "cerrada"
+      ? ` Hay una intervención abierta, en la captura de ${abierta.fase}.`
+      : "";
+  return `Ficha de la ${habitacion.nombre.toLowerCase()}: ${partes.join(", ")}.${intervencion}`;
+}
+
 /** «mesilla derecha» → «Mesilla derecha», para títulos y listas. */
 export function conMayuscula(texto: string): string {
   return texto.charAt(0).toUpperCase() + texto.slice(1);

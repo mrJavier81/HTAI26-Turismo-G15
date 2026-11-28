@@ -5,7 +5,12 @@ import { api } from "../api/cliente";
 import { FalloApi } from "../api/errores";
 import { Pantalla } from "../comun/Pantalla";
 import type { Ficha, Habitacion } from "../contrato/tipos";
-import { rutaIntervencion, type EstadoIntervencion } from "./ficha";
+import { anunciar } from "../voz/anunciar";
+import {
+  anuncioFicha,
+  rutaIntervencion,
+  type EstadoIntervencion,
+} from "./ficha";
 import { VistaFicha } from "./VistaFicha";
 
 type Carga =
@@ -35,7 +40,9 @@ export function FichaHabitacion() {
     let vigente = true;
     Promise.all([api.habitacion(habitacionId), api.ficha(habitacionId)]).then(
       ([habitacion, ficha]) => {
-        if (vigente) setCarga({ clave, habitacion, ficha });
+        if (!vigente) return;
+        setCarga({ clave, habitacion, ficha });
+        anunciar(anuncioFicha(habitacion, ficha));
       },
       (error: unknown) => {
         if (vigente) setCarga({ clave, fallo: comoFallo(error) });

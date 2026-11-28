@@ -17,6 +17,8 @@ const api = vi.hoisted(() => ({
   crearIntervencion: vi.fn(),
 }));
 vi.mock("../api/cliente", () => ({ api }));
+const { anunciar } = vi.hoisted(() => ({ anunciar: vi.fn() }));
+vi.mock("../voz/anunciar", () => ({ anunciar }));
 
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -81,6 +83,15 @@ describe("ir a la intervención desde la ficha", () => {
     act(() => raiz.unmount());
     contenedor.remove();
     vi.clearAllMocks();
+  });
+
+  it("al cargar, anuncia la habitación y su resumen", async () => {
+    await pintar();
+
+    expect(anunciar).toHaveBeenCalledOnce();
+    expect(anunciar).toHaveBeenCalledWith(
+      "Ficha de la habitación 214: 1 imprescindible, 2 zonas de paso, avisar antes de entrar.",
+    );
   });
 
   it("«Empezar» abre la entrada con la habitación en el estado", async () => {

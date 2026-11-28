@@ -53,13 +53,21 @@ Expone la URL base de la web y la de la API. SPEC-008 usa la primera para genera
 - Si la API guarda el estado en memoria o en un archivo, un servicio que se duerme o se reinicia lo pierde: conviene saberlo antes del ensayo. `POST /dev/reiniciar` lo deja como al principio.
 - Para el día de la demo, tener un plan B sin wifi del recinto: datos del móvil o un punto de acceso propio.
 
-### Propuesta para D2
+### Decisión D2
 
-- **Opción principal: Render.** Desplegar la web como sitio estático y FastAPI como servicio web gratuito. Ambos tendrían HTTPS y una URL estable, con despliegue automático desde `main`. Antes de confirmar esta opción, comprobar con Javier el acceso de Render al repositorio privado.
+El equipo ha elegido Render para la web estática y FastAPI, con HTTPS y despliegue automático desde `main`. Javier autorizará el acceso de Render al repositorio privado. Los pasos están en [Despliegue HTTPS en Render](../docs/despliegue.md).
+
+### Operación de la demo
+
 - **Durante la demo.** La API gratuita se duerme tras 15 minutos sin tráfico y puede tardar alrededor de un minuto en arrancar. Antes de empezar, abrir `/dev/camara` y comprobar que funcionan la vista previa y `GET /salud`.
 - **Plan B: ngrok.** Servir la web y la API desde un portátil con el dominio HTTPS fijo asignado. El portátil debe permanecer encendido y conectado. Cloudflare Quick Tunnel sirve para pruebas puntuales de cámara y su URL cambia entre sesiones.
 - **Antes de imprimir los QR.** Confirmar la URL definitiva y probarla en Safari de iPhone y Chrome de Android.
 
 ## Plan y tareas
 
-- [ ] …
+- [ ] Confirmar D2 con el equipo: verificar el acceso de Render al repositorio privado y dejar ngrok preparado como respaldo.
+- [ ] Configurar la web estática y el servicio FastAPI desde la raíz del repositorio para conservar el acceso a `datos/semilla.json`. Usar `VITE_API_URL` con la URL HTTPS de la API y `VITE_API_MOCK=0`. Configurar la reescritura de rutas de la web a `index.html` y probar la apertura directa de `/dev/camara`.
+- [ ] Completar `BancoCamara` en la ruta existente. Pedir la cámara trasera al pulsar un botón, mostrar el vídeo local, anunciar los estados y errores de permiso, y detener las pistas al parar o salir de la pantalla.
+- [ ] Mostrar el resultado de `GET /salud` en `/dev/camara` mediante el cliente existente. Permitir reintentar si la API tarda en arrancar o falla la conexión.
+- [ ] Documentar las URLs en el README y los pasos en `docs/despliegue.md`. Revisar que las variables necesarias estén en `.env.example` y que las credenciales queden fuera del repositorio.
+- [ ] Comprobar vídeo, permisos y salud en Safari de iPhone y Chrome de Android, y recorrer la pantalla con teclado. Verificar que otra persona puede redesplegar en menos de diez minutos y que la URL se mantiene. Pasar pruebas, lint y build antes de marcar la spec como hecha y solicitar revisión.

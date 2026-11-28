@@ -1,25 +1,31 @@
-import { useParams } from "react-router";
+import { Navigate, useLocation } from "react-router";
 
-import { PantallaPendiente } from "../comun/PantallaPendiente";
+import { inicioDe, useRol } from "../comun/roles";
+import { parsearRutaEtiqueta, type EtiquetaQR } from "./parsearEtiqueta";
 
 interface Props {
-  /** Qué etiqueta se ha leído: la de la puerta, la de una zona o la de una zona de paso. */
-  tipo: "puerta" | "zona" | "paso";
+  tipo: EtiquetaQR["tipo"];
 }
 
-const ETIQUETA: Record<Props["tipo"], string> = {
-  puerta: "Etiqueta de la puerta",
-  zona: "Etiqueta de zona",
-  paso: "Etiqueta de zona de paso",
-};
-
-/** Entrada desde un QR leído con la cámara del sistema. SPEC-008 la redirige según el rol. */
+/** Entrada desde un QR leído con la cámara del sistema. */
 export function EntradaQr({ tipo }: Props) {
-  const { habitacion } = useParams();
+  const { pathname } = useLocation();
+  const rol = useRol();
+  const etiqueta = parsearRutaEtiqueta(pathname);
+
+  if (!etiqueta || etiqueta.tipo !== tipo) return <Navigate to="/" replace />;
+
+  if (!rol) {
+    return <Navigate to="/" replace state={{ volverQr: pathname }} />;
+  }
+
+  if (rol === "limpieza" || rol === "mantenimiento") {
+    return (
+      <Navigate to={`/personal/habitacion/${etiqueta.habitacion}`} replace />
+    );
+  }
+
   return (
-    <PantallaPendiente
-      titulo={`${ETIQUETA[tipo]}, habitación ${habitacion}`}
-      spec="SPEC-008"
-    />
+    <Navigate to={rol === "huesped" ? "/huesped" : inicioDe(rol)} replace />
   );
 }

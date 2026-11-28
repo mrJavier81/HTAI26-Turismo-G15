@@ -68,6 +68,22 @@ Expone la estancia vinculada (leerla, guardarla, borrarla) para el resto de pant
 - El diálogo de confirmación: elemento `<dialog>`, foco dentro al abrir y de vuelta al botón al cerrar.
 - «Escuchar» usa la voz de SPEC-014. Hasta entonces, vale llamar a `speechSynthesis` directamente.
 
+### Decisiones al coger la spec
+
+- **La frase del código incorrecto la da el servidor.** Las frases para el huésped salen de la API, así que el 404 de `POST /estancias/vincular` pasa a decir la del criterio 2. La web enseña el `detail` que recibe.
+- **El texto de privacidad vive en la web.** Es texto fijo de la pantalla, como el de los botones; la regla de que la web no compone frases va por las que se arman con datos (posiciones, avisos). Moverlo al servidor pediría un endpoint nuevo y un cambio de contrato.
+- **Entrar en `/huesped/…` fija el rol `huesped`.** Así funciona llegar con `?codigo=` sin pasar por la portada: sin `X-Rol`, la API responde 401.
+- **Con `?codigo=` vincula sola.** El enlace de la reserva ya es la acción de la persona; si el código falla, se ve el error en el campo.
+- **«Parar» junto a «Escuchar»**, para cortar la lectura sin esperar a que acabe.
+- **El enlace a privacidad va en la cabecera** del marco común, porque el inicio del huésped es de SPEC-014. Así está en el mismo sitio en todas sus pantallas (WCAG 3.2.6).
+
 ## Plan y tareas
 
-- [ ] …
+- [ ] **Sesión.** `web/src/api/sesion.ts` guarda, además del código, la `Estancia` vinculada (id, habitación y consentimiento), y ofrece leerla, guardarla y `desvincular()`, que lo borra todo. Hook `useEstanciaVinculada()`. Pruebas: se recuerda al recargar y desvincular borra código y estancia (criterios 3 y 4).
+- [ ] **Frase del código incorrecto.** El 404 de `POST /estancias/vincular` dice «Ese código no existe. Revisa las seis cifras del mensaje de tu reserva.» en la API, en su prueba y en el mock (criterio 2). No cambia el contrato.
+- [ ] **Mock.** Respuestas fijas para `consentimiento` y `borrarDatos`, sin lógica.
+- [ ] **Guardia de `/huesped/…`.** Un marco para las rutas del huésped que fija el rol `huesped` y redirige: sin estancia, a `/huesped/vincular`; sin consentimiento aceptado, a `/huesped/privacidad`. La decisión es una función pura con pruebas (criterios 1 y 6).
+- [ ] **`/huesped/vincular`.** Campo con etiqueta visible, `inputmode="numeric"`, `autocomplete="one-time-code"`; quita los espacios al pegar. Con `?codigo=` lo rellena y vincula solo. El error se pinta unido al campo (`aria-describedby`, `aria-invalid`), se anuncia y devuelve el foco al campo sin borrar lo escrito. Si ya está vinculado, no lo vuelve a pedir (criterios 1, 2 y 3).
+- [ ] **`/huesped/privacidad`.** Qué guardamos, qué no, quién lo ve y cuánto tiempo, con `<h2>` y frases cortas (criterio 5, con una prueba sobre el HTML). «Escuchar» y «Parar» con `speechSynthesis`. Elección «Solo esta estancia» o «Guardar para próximas veces», «Aceptar y continuar» y «No acepto», que desvincula y lo dice (criterios 6 y 7). «Borrar mis datos ahora» con `<dialog>`, el foco dentro al abrir y de vuelta al cerrar; al confirmar, borra, desvincula y dice «Tus datos se han borrado» (criterio 8).
+- [ ] **Enlace a privacidad** en la cabecera, en el mismo sitio en todas las pantallas del huésped vinculado.
+- [ ] **Comprobar.** Teclado, 200 % y 320 px en el escritorio (criterio 10). VoiceOver y TalkBack en móvil (criterio 9). `npm run build`, `npm test`, `npm run lint`, `pytest` y `ruff check .`.

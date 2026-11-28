@@ -9,6 +9,12 @@ interface Props {
   onFallo?: () => void;
   /** Cómo nombrar la etiqueta en el anuncio, p. ej. con los nombres de la habitación. */
   describir?: (etiqueta: EtiquetaQR) => string;
+  /**
+   * Si es `false`, la lectura no se anuncia: suenan el tono y la vibración, y
+   * nada más. Para quien cambia de pantalla al leer, porque al mover el foco
+   * VoiceOver corta el anuncio. La pantalla nueva tiene que decirlo ella.
+   */
+  anunciarLectura?: boolean;
 }
 
 /** Sin nombres a mano, la etiqueta se dice con sus identificadores. */
@@ -19,23 +25,55 @@ function describirPorId(etiqueta: EtiquetaQR): string {
     : `${base}, ${etiqueta.tipo} ${etiqueta.id.replaceAll("-", " ")}`;
 }
 
+/**
+ * Un solo AudioContext para toda la app, que no se cierra. Cerrarlo al salir
+ * de la pantalla cambia la sesión de audio del iPhone justo cuando VoiceOver
+ * empieza a leer la pantalla nueva, y le corta la voz.
+ */
+let audioCompartido: AudioContext | null = null;
+
+/** Crea o reanuda el audio. Hay que llamarla dentro del toque: iPhone no deja después. */
+function desbloquearAudio(): AudioContext | null {
+  try {
+    if (typeof AudioContext === "undefined") return null;
+    // Safari 16.4+: los tonos se mezclan con VoiceOver en vez de quedarse la
+    // sesión de audio.
+    const sesion = (navigator as { audioSession?: { type: string } })
+      .audioSession;
+    if (sesion) sesion.type = "ambient";
+    audioCompartido ??= new AudioContext();
+    void audioCompartido.resume().catch(() => undefined);
+    return audioCompartido;
+  } catch {
+    // El lector también funciona cuando el navegador no habilita audio.
+    return null;
+  }
+}
+
+/** Da un tono y se resuelve cuando ha terminado de sonar (o en el acto, sin audio). */
 function tono(
   audio: AudioContext | null,
   frecuencia: number,
   duracion: number,
-) {
-  if (audio?.state !== "running") return;
-  const oscilador = audio.createOscillator();
-  const volumen = audio.createGain();
-  oscilador.frequency.value = frecuencia;
-  volumen.gain.value = 0.04;
-  oscilador.connect(volumen).connect(audio.destination);
-  oscilador.start();
-  oscilador.stop(audio.currentTime + duracion);
-  oscilador.onended = () => {
-    oscilador.disconnect();
-    volumen.disconnect();
-  };
+): Promise<void> {
+  if (audio?.state !== "running") return Promise.resolve();
+  return new Promise((terminado) => {
+    const oscilador = audio.createOscillator();
+    const volumen = audio.createGain();
+    oscilador.frequency.value = frecuencia;
+    volumen.gain.value = 0.04;
+    oscilador.connect(volumen).connect(audio.destination);
+    oscilador.start();
+    oscilador.stop(audio.currentTime + duracion);
+    // Por si el audio se suspende a medias y onended no llega nunca.
+    const seguro = window.setTimeout(terminado, duracion * 1000 + 250);
+    oscilador.onended = () => {
+      window.clearTimeout(seguro);
+      oscilador.disconnect();
+      volumen.disconnect();
+      terminado();
+    };
+  });
 }
 
 /** El permiso de cámara, si el navegador deja consultarlo. */
@@ -54,6 +92,7 @@ export function LectorQR({
   onLeida,
   onFallo,
   describir = describirPorId,
+  anunciarLectura = true,
 }: Props) {
   const video = useRef<HTMLVideoElement>(null);
   const flujo = useRef<MediaStream | null>(null);
@@ -74,12 +113,8 @@ export function LectorQR({
     flujo.current = null;
   }, []);
 
-  useEffect(() => {
-    return () => {
-      liberarCamara();
-      if (audio.current) void audio.current.close().catch(() => undefined);
-    };
-  }, [liberarCamara]);
+  // El audio no se cierra al salir: ver audioCompartido.
+  useEffect(() => liberarCamara, [liberarCamara]);
 
   function mostrar(texto: string) {
     setMensaje(texto);
@@ -93,14 +128,7 @@ export function LectorQR({
     setMensaje("Abriendo la cámara.");
     // El audio se desbloquea aquí, aún dentro del toque y antes de cualquier
     // await: iPhone no deja hacerlo después.
-    try {
-      if (typeof AudioContext !== "undefined") {
-        audio.current ??= new AudioContext();
-        void audio.current.resume().catch(() => undefined);
-      }
-    } catch {
-      // El lector también funciona cuando el navegador no habilita audio.
-    }
+    audio.current = desbloquearAudio();
 
     // Solo se anuncia la espera si el navegador va a preguntar de verdad.
     // Si no deja consultar el permiso, se anuncia cuando la cámara tarda.
@@ -143,11 +171,19 @@ export function LectorQR({
           if (!etiqueta) return;
           escaner.current = controlesLectura;
           liberarCamara();
-          tono(audio.current, 880, 0.18);
+          const lectura = solicitud.current;
+          const sonando = tono(audio.current, 880, 0.18);
           navigator.vibrate?.(100);
           setFase("parado");
-          mostrar(`Etiqueta leída. ${describir(etiqueta)}.`);
-          onLeida(etiqueta);
+          const leida = `Etiqueta leída. ${describir(etiqueta)}.`;
+          if (anunciarLectura) mostrar(leida);
+          else setMensaje(leida);
+          // onLeida espera a que acabe el tono: si cambia de pantalla, el
+          // tono no se pisa con lo que VoiceOver empieza a leer allí. Si
+          // mientras tanto se sale o se vuelve a abrir el lector, no se llama.
+          void sonando.then(() => {
+            if (lectura === solicitud.current) onLeida(etiqueta);
+          });
         },
       );
       if (id !== solicitud.current) {

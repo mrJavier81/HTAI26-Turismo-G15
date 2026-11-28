@@ -1,8 +1,9 @@
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 
 import { Pantalla } from "../comun/Pantalla";
 import { LectorQR } from "../qr/LectorQR";
+import { ESPERA_TRAS_LEER_MS, describirLectura } from "./ficha";
 import "./personal.css";
 
 /**
@@ -17,6 +18,10 @@ export function AccesoPersonal() {
   const manual = useRef<HTMLHeadingElement>(null);
   const [numero, setNumero] = useState("");
   const [error, setError] = useState("");
+  const espera = useRef<number | undefined>(undefined);
+
+  // Si se sale de la pantalla antes de tiempo, no se abre la ficha después.
+  useEffect(() => () => window.clearTimeout(espera.current), []);
 
   function abrir(habitacion: string) {
     navegar(`/personal/habitacion/${encodeURIComponent(habitacion)}`);
@@ -28,9 +33,18 @@ export function AccesoPersonal() {
         Escanea la etiqueta QR de la puerta para ver la ficha de la habitación.
         Si no se puede, escribe el número.
       </p>
-      {/* Cualquier etiqueta de la habitación sirve: todas llevan su número. */}
+      {/* Cualquier etiqueta de la habitación sirve: todas llevan su número.
+          La ficha se abre un momento después, para que el lector de pantalla
+          diga antes qué etiqueta se ha leído. */}
       <LectorQR
-        onLeida={(etiqueta) => abrir(etiqueta.habitacion)}
+        describir={(etiqueta) => describirLectura(etiqueta.habitacion)}
+        onLeida={(etiqueta) => {
+          window.clearTimeout(espera.current);
+          espera.current = window.setTimeout(
+            () => abrir(etiqueta.habitacion),
+            ESPERA_TRAS_LEER_MS,
+          );
+        }}
         onFallo={() => manual.current?.focus()}
       />
       <section aria-labelledby={`${id}-titulo`}>

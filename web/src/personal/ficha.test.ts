@@ -13,6 +13,7 @@ import {
   anuncioFicha,
   conMayuscula,
   contar,
+  describirLectura,
   esReservado,
   imprescindiblesSinLocalizar,
   rutaIntervencion,
@@ -313,6 +314,13 @@ describe("anuncioFicha", () => {
     expect(anuncioFicha(habitacion, ficha({ estancia_id: null }))).toBe(
       "Habitación 214. Esta habitación no tiene Mi Sitio.",
     );
+  });
+});
+
+describe("describirLectura", () => {
+  it("dice la habitación leída y que se abre su ficha", () => {
+    // El lector la anuncia como «Etiqueta leída. <esto>.»
+    expect(describirLectura("214")).toBe("Habitación 214, abriendo su ficha");
   });
 });
 

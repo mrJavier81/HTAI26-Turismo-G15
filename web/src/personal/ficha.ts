@@ -123,6 +123,18 @@ export function anuncioFicha(habitacion: Habitacion, ficha: Ficha): string {
   return `Ficha de la ${habitacion.nombre.toLowerCase()}: ${partes.join(", ")}.${intervencion}`;
 }
 
+/**
+ * Lo que se espera entre leer una etiqueta y abrir la ficha. En ese tiempo el
+ * lector dice y escribe «Etiqueta leída. Habitación 214, abriendo su ficha.»:
+ * si se cambia de pantalla en el acto, VoiceOver en el iPhone no lo dice.
+ */
+export const ESPERA_TRAS_LEER_MS = 2500;
+
+/** Cómo dice el lector la etiqueta leída: cualquiera lleva a la ficha de su habitación. */
+export function describirLectura(habitacion: string): string {
+  return `Habitación ${habitacion}, abriendo su ficha`;
+}
+
 /** «mesilla derecha» → «Mesilla derecha», para títulos y listas. */
 export function conMayuscula(texto: string): string {
   return texto.charAt(0).toUpperCase() + texto.slice(1);

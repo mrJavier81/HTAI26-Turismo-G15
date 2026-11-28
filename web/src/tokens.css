@@ -239,6 +239,19 @@ textarea {
   width: 100%;
 }
 
+/* Vista previa del lector QR: a lo ancho, pero sin tapar el resto */
+.lector-video {
+  display: block;
+  width: 100%;
+  max-height: 40vh;
+  max-height: 40svh;
+  object-fit: cover;
+}
+
+.lector-video[hidden] {
+  display: none;
+}
+
 /* --- Utilidades --- */
 
 /* Oculto a la vista, pero lo lee el lector de pantalla */

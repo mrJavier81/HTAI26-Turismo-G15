@@ -153,10 +153,15 @@ export function LectorQR({ onLeida, onFallo }: Props) {
       >
         {fase === "parado" ? "Abrir lector QR" : "Detener lector QR"}
       </button>
+      {/* La vista previa solo sirve para encuadrar mirando: el lector de
+          pantalla la salta y su alto está limitado para que lo que va debajo
+          siga a mano. El estado se lee en el texto de arriba. */}
       <video
         key={vista}
         ref={video}
-        aria-label="Vista previa del lector QR"
+        className="lector-video"
+        aria-hidden="true"
+        disablePictureInPicture
         hidden={fase === "parado"}
         autoPlay
         muted

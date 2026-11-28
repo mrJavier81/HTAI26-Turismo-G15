@@ -72,8 +72,16 @@ Devuelve `ItemChecklist` y los tres campos de cierre de `Checklist` ([contrato, 
 ## Notas
 
 - La tolerancia de 0,15 es una constante con nombre. Si en los ensayos da falsos «movido» o deja pasar cambios reales, se ajusta aquí y en el contrato.
-- Un objeto con referencia `zona_id: null` (todavía no se ha visto nunca) no genera ítem.
+- Un objeto con referencia `zona_id: null` (todavía no se ha visto nunca) no genera ítem. Tampoco uno sin `posicion`.
+- **Argumentos.** `salida` es `{zona_id: [Deteccion]}`, con una clave por zona capturada: una zona capturada sin nada es una lista vacía. `confirmaciones` son los `ConfirmacionHecho | ConfirmacionJustificado` del contrato; si un objeto tiene varias, manda la última. `zonas` son ids de zona. `motivos` es `{objeto_id: frase}`, como en el cuerpo de `cerrar`. `evaluar_cierre` devuelve la tupla con nombre `Cierre(puede_cerrar, bloqueos, requiere_motivo)`.
+- **`requiere_motivo`** son los importantes sin resolver que no tienen motivo, o lo tienen en blanco. Los importantes no van a `bloqueos`, que solo nombra imprescindibles y zonas de paso. `puede_cerrar` es que no haya bloqueos ni motivos pendientes.
+- **Referencia sin centro.** Los objetos del hotel de la semilla no traen `cx`/`cy`: sin los dos centros, el mismo sitio es solo el mismo tercio. A 0,15 justos sigue siendo el mismo sitio.
+- **`visto`** se rellena siempre que el objeto se ha visto, también en `ok`, `hecho` y `justificado`.
+- **Huecos de SPEC-006.** Mientras no esté mergeada, `instruccion` es `null`, `visto.texto` es `""`, `esperado.texto` es el `texto` del objeto y `bloqueos` lleva una frase provisional con la clase o el nombre del paso. Quien llegue segundo conecta `textos.instruccion`, `textos.texto_ubicacion` y `textos.bloqueo`. Para `visto.texto` hace falta el nombre de la zona, que `comparar` no recibe: o se le pasan las `Zona` de la habitación, o SPEC-005 rellena los textos después de comparar.
 
 ## Plan y tareas
 
-- [ ] …
+- [x] `mismo_sitio` y la constante `TOLERANCIA_MISMO_SITIO` en `api/app/dominio/comparacion.py` (criterios 1 y 2).
+- [x] `comparar`: filtrar lo que no se sigue (7–9), emparejar en dos pasadas, primero cada objeto en su zona y luego con las detecciones que sobran (1–6, 12, 13), y aplicar las confirmaciones encima (10, 11).
+- [x] `evaluar_cierre`: bloqueos de imprescindibles y pasos, y `requiere_motivo` de importantes (14–18).
+- [x] Una prueba por criterio en `api/tests/test_comparacion.py`. Pasan `pytest` y `ruff check .`.

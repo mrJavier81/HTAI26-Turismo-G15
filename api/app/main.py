@@ -1,0 +1,30 @@
+"""Punto de entrada de la API: `uvicorn app.main:app --reload` desde api/."""
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.rutas import salud
+from app.semilla import cargar_semilla
+
+
+@asynccontextmanager
+async def ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
+    # Si la semilla no encaja con el contrato, la API no arranca.
+    app.state.semilla = cargar_semilla()
+    yield
+
+
+app = FastAPI(title="Mi Sitio", lifespan=ciclo_de_vida)
+
+# CORS abierto: la demo no tiene login y la web puede servirse desde cualquier host.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(salud.router)

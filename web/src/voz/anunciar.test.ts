@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { anunciar, registrarRegion } from "./anunciar";
+import { anunciar, registrarRegion, registrarRegionUrgente } from "./anunciar";
 
 describe("anunciar", () => {
   let region: HTMLDivElement;
@@ -39,6 +39,19 @@ describe("anunciar", () => {
     vi.runAllTimers();
 
     expect(region.textContent).toBe("Segundo");
+  });
+
+  it("lo urgente va por su región, sin tocar la otra", () => {
+    const urgente = document.createElement("div");
+    registrarRegionUrgente(urgente);
+
+    anunciar("Primero");
+    anunciar("Sin conexión", { urgente: true });
+    vi.runAllTimers();
+
+    expect(region.textContent).toBe("Primero");
+    expect(urgente.textContent).toBe("Sin conexión");
+    registrarRegionUrgente(null);
   });
 
   it("sin región montada no hace nada", () => {

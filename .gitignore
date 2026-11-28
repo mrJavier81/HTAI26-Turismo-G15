@@ -29,3 +29,6 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 *.log
+contexto-brainstorming.txt
+output/pdf/contexto-brainstorming.pdf
+output/pdf/flujo-del-huesped-mi-sitio.pdf

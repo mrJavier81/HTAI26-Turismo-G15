@@ -58,4 +58,9 @@ La frase del criterio 1 la devuelve el servidor: añade a `PasoChecklist` un cam
 
 ## Plan y tareas
 
-- [ ] …
+- [ ] **Contrato, en un PR aparte** (rama `contrato/paso-instruccion` desde `develop`): `instruccion: string | null` en `PasoChecklist` de `CONTRATO.md`, `tipos.ts` y `contrato.py`, con `None` por defecto en el servidor. Cuando se fusione, `git merge origin/develop` en esta rama.
+- [ ] **API, frases** (`textos.py`): `instruccion_paso(nombre, obstaculos)` → «Hay una silla en el paso de la cama al baño. Apártala y repite la foto» (y plural con varios: «Hay una silla y una maleta… Apártalas…»). `bloqueo_paso` nombra el obstáculo cuando el paso está en «obstáculo». `_paso` rellena `instruccion`. Pruebas en `pytest` para los criterios 1, 2 y 4.
+- [ ] **Mock**: el mismo `instruccion` y el mismo bloqueo en `mock.ts`, para que la demo sin API se comporte igual.
+- [ ] **Lógica pura de la web** con pruebas: `soloObstaculos(detecciones)` (silla, maleta, mochila, bolso, sin repetir) y `validarEtiquetaPaso(etiqueta, habitacion, paso)` con su motivo para zona, puerta, otra habitación u otro paso (criterio 6).
+- [ ] **Pantalla**: en cada zona de paso del cierre, «Revisar con foto»: escanear la etiqueta o elegir a mano, hacer la foto, detectar, y mandar `{ despejado, obstaculos }` (criterio 7). Enseña la `instruccion` que devuelve el servidor, con icono y palabra además del color, y la anuncia (criterios 1, 3, 4, 8). Si el detector falla, lo dice y queda el botón «Despejado» de SPEC-012 (criterio 5). Pruebas de componente con el detector simulado.
+- [ ] **Comprobar**: `npm run a11y`, build, lint, tests, `pytest`, `ruff`. A mano en un móvil con una silla en el paso (criterios 1, 3 y 4 con la cámara real).

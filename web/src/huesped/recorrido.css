@@ -1,0 +1,23 @@
+/* Recorrido guiado (SPEC-018) */
+
+.punto-recorrido {
+  margin: var(--espacio) 0;
+  padding: var(--espacio);
+  background: var(--color-superficie);
+  border-radius: var(--radio);
+}
+
+.punto-recorrido h2 {
+  margin-top: 0;
+}
+
+.texto-paso {
+  font-size: 1.25rem;
+  line-height: 1.5;
+}
+
+/* Nunca solo color: va con el icono y la palabra «Atención» */
+.atencion {
+  font-weight: 700;
+  color: var(--color-aviso);
+}

@@ -1,7 +1,7 @@
 ---
 id: SPEC-017
 titulo: "Huésped: «¿Qué hay aquí?» y «¿Dónde está…?»"
-estado: en curso
+estado: hecha
 owner: javi
 prioridad: P1
 area: web-huesped
@@ -75,8 +75,8 @@ Van en `Estado` y no como un campo `frase` en `ObjetoEstancia`, como decía ante
 - [x] 4. Lógica de la web en `web/src/huesped/consulta.ts`, con pruebas: agrupar por área y zona, qué se dice al leer cada etiqueta y la etiqueta que llega en la dirección. → 1, 2, 3, 7
 - [x] 5. Pantalla `/huesped/objetos`: `<h2>` por área, `<h3>` por zona, un `<button>` por objeto con su frase escrita, lector QR y «Al escanear». Pruebas con el mock. → 1, 2, 3, 4, 7
 - [x] 6. Enlace «Tus objetos» en `/huesped` y QR de zona con la cámara del sistema a `/huesped/objetos`.
-- [ ] 7. Comprobar.
+- [x] 7. Comprobar.
   - [x] Build, pruebas (520 en la API, 327 en la web), lint y `ruff`.
   - [x] `npm run a11y` con la parada «Tus objetos»: axe, teclado, ids, botones y sin scroll a 1280, 640 (200 %) y 320 px. 0 fallos.
   - [x] A mano con la API real, en la web que Render despliega para el PR, desde Chrome de Android: entrada, salida y cierre como limpieza, y después «Tus objetos» como huésped. Comprobado por Javier el 29 de noviembre de 2026.
-  - [ ] En el móvil, ya en Render: VoiceOver (iPhone) y TalkBack (Android) con las dos consultas, y el QR impreso de una zona con la cámara del sistema. → 8
+  - [x] En el móvil, en Render: VoiceOver (iPhone) y TalkBack (Android) con las dos consultas, y el QR impreso de una zona con la cámara del sistema. Comprobado por Javier el 29 de noviembre de 2026. → 8

@@ -70,20 +70,32 @@ Motivos y su texto en pantalla:
 
 ## Plan y tareas
 
-- [ ] **Lógica pura con pruebas** (`personal/confirmaciones.ts`): los cinco motivos con su texto, su icono y si piden zona; la palabra del estado con su motivo («Justificado: retirado para lavar»); qué ítems siguen sin resolver y cuáles piden motivo; el cuerpo de `cerrar`; los anuncios. Criterios 2, 6 y 10.
-- [ ] **Mock** (`api/mock.ts`): `confirmar`, `marcarPaso` y `cerrar`. Recuerda las confirmaciones y los pasos de cada intervención y da los bloqueos con las frases fijas de la API. `cerrar` responde 409 con `bloqueos`, o cierra con un aviso fijo.
-- [ ] **Pantalla** (`personal/Cierre.tsx`): carga como la captura de salida. Los objetos sin resolver, con su `instruccion`, «Hecho» y «Cambio justificado» (el motivo y, si toca, la zona, sin botón de guardar). Las zonas de paso, con su estado y «Despejado». «Habitación revisada», siempre activo: enseña y anuncia los bloqueos, pide el motivo de cada importante o cierra. Al cerrar, «Aviso enviado al huésped» con el texto del servidor y el borrado de las miniaturas. Criterios 1 a 8 y 10.
-- [ ] **Entrada y salida cerradas** (`personal/CapturaEntrada.tsx`, `personal/CapturaSalida.tsx`): las dos dicen que la intervención está cerrada, no dejan cambiar nada y borran las miniaturas que queden. Criterio 9.
-- [ ] **Estilos** (`personal/personal.css`): a 320 px sin scroll horizontal y con botones de 56 px o más.
-- [ ] **Pruebas de pantalla** (`Cierre.test.tsx`) contra el mock, y los casos de intervención cerrada en las pruebas de entrada y de salida.
+- [x] **Lógica pura con pruebas** (`personal/confirmaciones.ts`): los cinco motivos con su texto, su icono y si piden zona; la palabra del estado con su motivo («Justificado: retirado para lavar»); qué ítems siguen sin resolver y cuáles piden motivo; el cuerpo de `cerrar`; los anuncios. Criterios 2, 6 y 10.
+- [x] **Mock** (`api/mock.ts`): `confirmar`, `marcarPaso` y `cerrar`. Recuerda las confirmaciones y los pasos de cada intervención y da los bloqueos con las frases fijas de la API. `cerrar` responde 409 con `bloqueos`, o cierra con un aviso fijo.
+- [x] **Pantalla** (`personal/Cierre.tsx`): carga como la captura de salida. Los objetos sin resolver, con su `instruccion`, «Hecho» y «Cambio justificado» (el motivo y, si toca, la zona, sin botón de guardar). Las zonas de paso, con su estado y «Despejado». «Habitación revisada», siempre activo: enseña y anuncia los bloqueos, pide el motivo de cada importante o cierra. Al cerrar, «Aviso enviado al huésped» con el texto del servidor y el borrado de las miniaturas. Criterios 1 a 8 y 10.
+- [x] **Entrada y salida cerradas** (`personal/CapturaEntrada.tsx`, `personal/CapturaSalida.tsx`): las dos dicen que la intervención está cerrada, no dejan cambiar nada y borran las miniaturas que queden. Criterio 9.
+- [x] **Estilos** (`personal/personal.css`): a 320 px sin scroll horizontal y con botones de 56 px o más.
+- [x] **Pruebas de pantalla** (`Cierre.test.tsx`) contra el mock, y los casos de intervención cerrada en las pruebas de entrada y de salida.
 - [ ] **Comprobar**: pruebas, lint y build. El bucle entero contra la API real en local, a 320 px y con teclado. Con un móvil y lector de pantalla sobre Render: los anuncios (criterio 4) y los botones con el dedo (criterio 10).
+  - [x] Pruebas (297 en la web y 458 en la API), lint, `ruff` y build.
+  - [x] Con la API real en local y la build servida a un Chrome sin ventana, manejado por un guion a 320 px. La habitación se prepara por la API: entrada fijada y una salida en la que solo se ve el mando. «Hecho» deja la botella en «Confirmado a mano» (1); «Retirado para lavar» deja el vaso en «Justificado: retirado para lavar» y «Apartado del paso» pide la zona antes de mandar nada (2); con la botella y las dos zonas de paso sin confirmar, «Habitación revisada» no cierra, enseña las tres frases del servidor y la región `aria-live` urgente las recibe (3, 4 y 5); con el teléfono sin resolver pide el motivo y, con él, cierra (6); el texto en pantalla es idéntico al aviso que devuelve `GET /estancias/est-demo/avisos` al huésped (7); la miniatura guardada en IndexedDB antes de cerrar ya no está después (8); `/entrada`, `/salida` y `/cierre` de la intervención cerrada lo dicen y no tienen ningún botón (9). Sin scroll horizontal a 320 px ni a 640 px, y todos los controles de 56 px o más, también con los motivos y las zonas desplegados (10). Las seis escrituras del navegador a la API llevan solo JSON.
+  - [x] Con teclado, en ese mismo Chrome: el foco llega al `<h1>`; Tab alcanza los quince controles en el orden del documento, con el contorno de 3 px, sin trampa y sin barras fijas que lo tapen; «Hecho», los motivos, las zonas y «Despejado» se activan con Intro o Espacio y el motivo del cierre se elige con Espacio; al resolver un ítem el foco se queda en él, al cerrar sin motivo va a la pregunta y al cerrar va a «Aviso enviado al huésped».
+  - [ ] En un móvil con lector de pantalla, sobre Render: que los anuncios se oyen (criterio 4) y que los botones se pulsan bien con el dedo (criterio 10).
+
+**Sin comprobar:** un lector de pantalla de verdad (VoiceOver o TalkBack), un móvil de verdad y Render. Lo comprobado sobre los anuncios es que el texto llega a la región `aria-live`, no que se oiga.
 
 **Decisiones tomadas:**
 
 - **Las confirmaciones van solo en `/cierre`.** El checklist de `/salida` no cambia: allí se hacen las fotos y aquí se resuelve lo que la foto no resuelve. Es la ruta que el contrato llama «Confirmaciones y cierre».
 - **«Otro» va sin texto libre.** El motivo de un importante pendiente se manda con la etiqueta elegida. Un campo libre dejaría escribir datos que no se deben guardar y suma toques.
-- **Sin diálogo de confirmación.** La pantalla de cierre es la revisión previa que pide WCAG 3.3.4 y «Habitación revisada» es la confirmación.
+- **Sin diálogo de confirmación.** La pantalla de cierre es la revisión previa que pide WCAG 3.3.4 y «Habitación revisada» es la confirmación. Junto al botón se dice que el huésped recibe el aviso y que ya no se podrá cambiar nada.
 - **Un toque equivocado no se deshace.** Solo tienen acciones los ítems sin resolver, y la API no tiene «deshacer». Queda como límite conocido.
 - **El aviso no sobrevive a una recarga.** Al recargar `/cierre` después de cerrar, la pantalla dice que la intervención está cerrada, sin el texto del aviso: el personal no puede leer los avisos por la API y el texto no se guarda en el dispositivo.
-- **El mock gana algo de lógica.** Recuerda las confirmaciones y los pasos y calcula los bloqueos, para que las pruebas de pantalla cubran los criterios 3 a 6. Sigue sin comparar detecciones.
-- **Se toca `CapturaEntrada.tsx`** (SPEC-010, ya hecha): solo para que diga que la intervención está cerrada.
+- **El mock gana algo de lógica.** Recuerda las confirmaciones y los pasos y calcula los bloqueos, para que las pruebas de pantalla cubran los criterios 3 a 6. Sigue sin comparar detecciones, y su aviso de cierre es fijo.
+- **Se toca `CapturaEntrada.tsx`** (SPEC-010, ya hecha): solo para que diga que la intervención está cerrada. Lo pregunta al checklist y solo cuando la ficha no tiene esa intervención abierta.
+- **Se ven todos los ítems, no solo los que quedan.** Así el ítem resuelto enseña su estado nuevo («Confirmado a mano», «Justificado: …»). Solo los que siguen sin resolver llevan botones.
+- **Los bloqueos se ven antes de pulsar.** Son el «resumen de lo que queda», con las frases del servidor. Al pulsar «Habitación revisada» sin poder cerrar pasan a ser un error, con su icono, y se anuncian.
+- **El motivo de un importante se pregunta desde el principio,** en el apartado «Cierre», con tres opciones. Si se pulsa «Habitación revisada» sin elegirlo, no cierra, lo dice junto a la pregunta y lleva el foco a ella.
+- **El foco se mueve cuando si no se perdería.** Al resolver un ítem o una zona de paso desaparecen sus botones y el foco pasa al propio ítem. Lo demás se anuncia sin moverlo.
+- **Al cerrar, la pantalla mira que no quede nada guardado** de la intervención y lo dice; si no se ha podido borrar, también.
+- **La lógica pura es `confirmaciones.ts`, no `cierre.ts`.** Junto a `Cierre.tsx` se confundirían en Windows y macOS, que no distinguen mayúsculas en los nombres de archivo.

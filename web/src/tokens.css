@@ -213,11 +213,12 @@ textarea {
   gap: var(--espacio-s) var(--espacio);
 }
 
-/* Enlaces de la cabecera: área de toque de 44 px aunque sean texto */
+/* Enlaces de la cabecera: área de toque grande aunque sean texto. La cabecera
+   sale en todas las pantallas, así que lleva el tamaño mayor, el del personal. */
 .cabecera-nav a {
   display: inline-flex;
   align-items: center;
-  min-height: var(--toque-huesped);
+  min-height: var(--toque-personal);
 }
 
 .contenido {

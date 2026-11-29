@@ -1,6 +1,7 @@
 import { Navigate, useLocation } from "react-router";
 
 import { inicioDe, useRol } from "../comun/roles";
+import { rutaObjetosCon } from "../huesped/consulta";
 import { parsearRutaEtiqueta, type EtiquetaQR } from "./parsearEtiqueta";
 
 interface Props {
@@ -23,6 +24,11 @@ export function EntradaQr({ tipo }: Props) {
     return (
       <Navigate to={`/personal/habitacion/${etiqueta.habitacion}`} replace />
     );
+  }
+
+  // El huésped que escanea una zona oye qué hay en ella (SPEC-017).
+  if (rol === "huesped" && etiqueta.tipo === "zona") {
+    return <Navigate to={rutaObjetosCon(pathname)} replace />;
   }
 
   return (

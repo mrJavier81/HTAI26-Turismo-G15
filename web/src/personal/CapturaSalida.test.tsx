@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { crearClienteMock } from "../api/mock";
 import type { Habitacion, Intervencion } from "../contrato/tipos";
-import { borrarCapturas, guardarCaptura } from "./miniaturas";
+import { borrarCapturas, guardarCaptura, leerCapturas } from "./miniaturas";
 
 const simulado = vi.hoisted(() => ({
   api: null as unknown,
@@ -330,5 +330,44 @@ describe("captura de salida", () => {
     const enlace = contenedor.querySelector<HTMLAnchorElement>("a.boton");
     expect(enlace?.textContent).toBe("Escanear la puerta");
     expect(enlace?.getAttribute("href")).toBe("/personal");
+  });
+
+  it("una intervención cerrada lo dice, no deja cambiar nada y borra sus miniaturas (SPEC-012, criterio 9)", async () => {
+    for (const zona of [
+      "mesilla-derecha",
+      "mesilla-derecha",
+      "escritorio",
+      "lavabo",
+    ]) {
+      await mock.capturarSalida(intervencion.id, zona, { detecciones: [] });
+    }
+    for (const paso of habitacion.pasos) {
+      await mock.marcarPaso(intervencion.id, paso.id, {
+        despejado: true,
+        obstaculos: [],
+      });
+    }
+    await mock.cerrar(intervencion.id, { motivos: {} });
+    // Una miniatura que hubiera quedado en este móvil.
+    await guardarCaptura({
+      intervencion_id: intervencion.id,
+      fase: "entrada",
+      zona_id: "lavabo",
+      miniatura: new Blob(["foto"], { type: "image/jpeg" }),
+      detecciones: [],
+      guardada_en: "2026-12-03T10:00:00.000Z",
+    });
+
+    await abrir();
+
+    expect(contenedor.querySelector('[role="alert"]')?.textContent).toContain(
+      "Esta intervención ya está cerrada. Para volver a revisar la habitación, abre una nueva desde la ficha.",
+    );
+    // Ni zonas que capturar, ni checklist, ni cierre: solo volver a la ficha.
+    expect(contenedor.querySelector("button")).toBeNull();
+    expect(contenedor.querySelector(".checklist-items")).toBeNull();
+    const enlaces = [...contenedor.querySelectorAll("a")];
+    expect(enlaces.map((a) => a.textContent)).toEqual(["Volver a la ficha"]);
+    expect(await leerCapturas(intervencion.id)).toEqual([]);
   });
 });

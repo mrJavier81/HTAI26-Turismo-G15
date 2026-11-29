@@ -120,7 +120,7 @@ describe("cliente mock", () => {
 
   it("lo que aún no está en el mock falla diciendo dónde añadirlo", async () => {
     const fallo = await crearCliente()
-      .cerrar("int-1", { motivos: {} })
+      .reiniciar()
       .catch((e: unknown) => e);
 
     expect(fallo).toBeInstanceOf(FalloApi);
@@ -214,5 +214,137 @@ describe("cliente mock", () => {
       .capturarSalida(id, "terraza", { detecciones: [] })
       .catch((e: unknown) => e);
     expect((otra as FalloApi).estado).toBe(404);
+  });
+
+  it("recorre las confirmaciones y el cierre: bloquea, pide motivo y cierra (SPEC-012)", async () => {
+    const api = crearCliente();
+    const { id, zonas } = await api.crearIntervencion("est-demo");
+    for (const zona of zonas) {
+      await api.capturarEntrada(id, zona, { detecciones: [] });
+    }
+    const estadoDe = (checklist: { items: { estado: string }[] }) =>
+      checklist.items.map((item) => item.estado);
+
+    // Recién fijada: bloquean la botella y las dos zonas de paso; los cuatro
+    // importantes piden motivo.
+    const fijado = await api.fijarEntrada(id);
+    expect(fijado.puede_cerrar).toBe(false);
+    expect(fijado.bloqueos).toEqual([
+      "Falta confirmar la botella (imprescindible).",
+      "Falta confirmar la zona de paso de la entrada a la cama.",
+      "Falta confirmar la zona de paso de la cama al baño.",
+    ]);
+    expect(fijado.requiere_motivo).toEqual([
+      "obj-mando",
+      "obj-telefono",
+      "obj-vaso",
+      "obj-cepillo",
+    ]);
+
+    // Cerrar así no cambia nada y devuelve los bloqueos.
+    const bloqueado = await api
+      .cerrar(id, { motivos: {} })
+      .catch((e: unknown) => e);
+    expect((bloqueado as FalloApi).estado).toBe(409);
+    expect((bloqueado as FalloApi).bloqueos).toEqual(fijado.bloqueos);
+    expect((await api.checklist(id)).intervencion.fase).toBe("salida");
+
+    // «Hecho» y un cambio justificado: la última confirmación manda.
+    const hecho = await api.confirmar(id, {
+      objeto_id: "obj-botella",
+      tipo: "hecho",
+    });
+    expect(estadoDe(hecho)[1]).toBe("hecho");
+    expect(hecho.bloqueos).not.toContain(
+      "Falta confirmar la botella (imprescindible).",
+    );
+    const justificado = await api.confirmar(id, {
+      objeto_id: "obj-vaso",
+      tipo: "justificado",
+      motivo: "apartado_del_paso",
+      nueva_zona_id: "escritorio",
+    });
+    expect(justificado.items[3]).toMatchObject({
+      estado: "justificado",
+      motivo: "apartado_del_paso",
+      nueva_zona_id: "escritorio",
+    });
+    expect(justificado.requiere_motivo).not.toContain("obj-vaso");
+
+    const sinObjeto = await api
+      .confirmar(id, { objeto_id: "obj-libro", tipo: "hecho" })
+      .catch((e: unknown) => e);
+    expect((sinObjeto as FalloApi).estado).toBe(404);
+    const sinZona = await api
+      .confirmar(id, {
+        objeto_id: "obj-vaso",
+        tipo: "justificado",
+        motivo: "apartado_del_paso",
+        nueva_zona_id: "terraza",
+      })
+      .catch((e: unknown) => e);
+    expect((sinZona as FalloApi).estado).toBe(404);
+
+    // Las zonas de paso.
+    const unPaso = await api.marcarPaso(id, "cama-bano", {
+      despejado: true,
+      obstaculos: [],
+    });
+    expect(unPaso.pasos.map((paso) => paso.estado)).toEqual([
+      "pendiente",
+      "despejado",
+    ]);
+    expect(unPaso.bloqueos).toEqual([
+      "Falta confirmar la zona de paso de la entrada a la cama.",
+    ]);
+    const otroPaso = await api
+      .marcarPaso(id, "pasillo", { despejado: true, obstaculos: [] })
+      .catch((e: unknown) => e);
+    expect((otroPaso as FalloApi).estado).toBe(404);
+    const sinBloqueos = await api.marcarPaso(id, "entrada-cama", {
+      despejado: true,
+      obstaculos: [],
+    });
+    expect(sinBloqueos.bloqueos).toEqual([]);
+    // Recargar no lo pierde.
+    expect(await crearCliente().checklist(id)).toEqual(sinBloqueos);
+
+    // Sin bloqueos, los importantes que quedan piden motivo.
+    expect(sinBloqueos.puede_cerrar).toBe(false);
+    expect(sinBloqueos.requiere_motivo).toEqual([
+      "obj-mando",
+      "obj-telefono",
+      "obj-cepillo",
+    ]);
+    const sinMotivo = await api
+      .cerrar(id, { motivos: { "obj-mando": "No lo encuentro" } })
+      .catch((e: unknown) => e);
+    expect((sinMotivo as FalloApi).estado).toBe(409);
+    expect((sinMotivo as FalloApi).bloqueos).toEqual([]);
+
+    // Con un motivo para cada uno, cierra y devuelve el aviso.
+    const { intervencion, aviso } = await api.cerrar(id, {
+      motivos: {
+        "obj-mando": "No lo encuentro",
+        "obj-telefono": "Otro",
+        "obj-cepillo": "El huésped se lo ha llevado",
+      },
+    });
+    expect(intervencion.fase).toBe("cerrada");
+    expect(intervencion.cerrada_en).not.toBeNull();
+    expect(aviso.tipo).toBe("intervencion_cerrada");
+    expect(aviso.texto).toBe(
+      "Limpieza terminada a las 11:42. Todo en su sitio.",
+    );
+
+    // Cerrada: el checklist lo dice, la ficha no tiene nada abierto y ya no
+    // se puede cambiar nada.
+    expect((await api.checklist(id)).intervencion.fase).toBe("cerrada");
+    expect((await api.ficha("214")).intervencion_abierta).toBeNull();
+    const tarde = await api
+      .confirmar(id, { objeto_id: "obj-mando", tipo: "hecho" })
+      .catch((e: unknown) => e);
+    expect((tarde as FalloApi).estado).toBe(409);
+    expect((tarde as FalloApi).detail).toContain("ya está cerrada");
   });
 });

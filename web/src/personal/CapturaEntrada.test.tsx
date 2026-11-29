@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { crearClienteMock } from "../api/mock";
 import type { Habitacion, Intervencion } from "../contrato/tipos";
+import { guardarCaptura, leerCapturas } from "./miniaturas";
 
 const api = vi.hoisted(() => ({ actual: null as unknown }));
 vi.mock("../api/cliente", () => ({
@@ -126,5 +127,59 @@ describe("captura de entrada", () => {
     expect(salida?.getAttribute("href")).toBe(
       `/personal/intervencion/${intervencion.id}/salida`,
     );
+  });
+
+  it("una intervención cerrada lo dice, no deja cambiar nada y borra sus miniaturas (SPEC-012, criterio 9)", async () => {
+    for (const zona of intervencion.zonas) {
+      await mock.capturarEntrada(intervencion.id, zona, { detecciones: [] });
+    }
+    await mock.fijarEntrada(intervencion.id);
+    for (const zona of [
+      "mesilla-derecha",
+      "mesilla-derecha",
+      "escritorio",
+      "lavabo",
+    ]) {
+      await mock.capturarSalida(intervencion.id, zona, { detecciones: [] });
+    }
+    for (const paso of habitacion.pasos) {
+      await mock.marcarPaso(intervencion.id, paso.id, {
+        despejado: true,
+        obstaculos: [],
+      });
+    }
+    await mock.cerrar(intervencion.id, { motivos: {} });
+    // Una miniatura que hubiera quedado en este móvil.
+    await guardarCaptura({
+      intervencion_id: intervencion.id,
+      fase: "entrada",
+      zona_id: "lavabo",
+      miniatura: new Blob(["foto"], { type: "image/jpeg" }),
+      detecciones: [],
+      guardada_en: "2026-12-03T10:00:00.000Z",
+    });
+
+    await abrir(true);
+
+    expect(contenedor.querySelector('[role="alert"]')?.textContent).toContain(
+      "Esta intervención ya está cerrada. Para volver a revisar la habitación, abre una nueva desde la ficha.",
+    );
+    // Ni zonas que capturar ni referencia que fijar: solo volver a la ficha.
+    expect(contenedor.querySelector("button")).toBeNull();
+    const enlaces = [...contenedor.querySelectorAll("a")];
+    expect(enlaces.map((a) => a.textContent)).toEqual(["Volver a la ficha"]);
+    expect(await leerCapturas(intervencion.id)).toEqual([]);
+  });
+
+  it("si la intervención no está abierta ni cerrada, manda a la ficha a empezar", async () => {
+    const otra = intervencion.id;
+    intervencion = { ...intervencion, id: "int-no-existe" };
+    await abrir(true);
+
+    expect(texto()).toContain(
+      "La intervención int-no-existe no está abierta en la habitación 214.",
+    );
+    expect(texto()).not.toContain("ya está cerrada");
+    intervencion = { ...intervencion, id: otra };
   });
 });

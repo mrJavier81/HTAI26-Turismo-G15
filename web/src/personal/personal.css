@@ -257,7 +257,8 @@ a.boton {
   list-style: none;
 }
 
-.checklist-items li {
+/* Solo los ítems: en el cierre, dentro de cada uno hay más listas. */
+.checklist-items > li {
   padding: var(--espacio-s) 0.75rem;
   border: 1px solid var(--color-borde);
   border-radius: var(--radio);
@@ -308,4 +309,104 @@ a.boton {
 .checklist-miniatura figcaption {
   font-size: 0.875rem;
   color: var(--color-texto-suave);
+}
+
+/* --- Confirmaciones y cierre (SPEC-012) --- */
+
+/* Las acciones de un ítem van pegadas a él. */
+.checklist-items .acciones {
+  margin: var(--espacio-s) 0 0;
+}
+
+/* Un grupo de opciones: el motivo del cambio y la zona nueva. Sin el borde ni
+   el ancho mínimo que trae <fieldset>, que a 320 px desbordaría (1.4.10). */
+.grupo-opciones {
+  min-width: 0;
+  margin: var(--espacio-s) 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.grupo-opciones legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+/* Las opciones, en columna y a todo el ancho, como .acciones. */
+.opciones {
+  display: grid;
+  gap: var(--espacio-s);
+  margin: var(--espacio-s) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.opciones button {
+  width: 100%;
+}
+
+/* La zona nueva cuelga de su motivo: la sangría dice de cuál. */
+.opciones .grupo-opciones {
+  margin-bottom: var(--espacio-s);
+  padding-left: var(--espacio);
+  border-left: 4px solid var(--color-borde);
+}
+
+/* Por qué no se puede cerrar: las frases del servidor. */
+.lista-bloqueos {
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.mensaje > p {
+  margin: 0;
+}
+
+/* El motivo de un importante sin resolver: el radio a su tamaño y toda la
+   fila, de 56 px o más, para tocarla. */
+.motivo-pendiente {
+  min-width: 0;
+  margin: var(--espacio) 0;
+  padding: var(--espacio-s) var(--espacio);
+  border: 2px solid var(--color-borde);
+  border-radius: var(--radio);
+}
+
+.motivo-pendiente legend {
+  padding: 0 var(--espacio-s);
+  font-weight: 600;
+}
+
+.opcion-motivo {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-s);
+  min-height: var(--tam-toque);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.opcion-motivo input[type="radio"] {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--color-primario);
+}
+
+/* El aviso que ha recibido el huésped, tal cual. */
+.aviso-huesped {
+  margin: var(--espacio) 0;
+  padding: var(--espacio-s) var(--espacio);
+  font-size: 1.125rem;
+  font-weight: 600;
+  background: var(--color-superficie);
+  border-left: 4px solid var(--color-primario);
+  border-radius: var(--radio);
+}
+
+.aviso-huesped p {
+  margin: 0;
 }

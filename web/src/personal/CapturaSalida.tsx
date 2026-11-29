@@ -32,8 +32,10 @@ import {
   fraseProgreso,
   hayQueRecolocar,
 } from "./checklist";
+import { INTERVENCION_CERRADA } from "./confirmaciones";
 import type { EstadoIntervencion } from "./ficha";
 import {
+  borrarCapturas,
   leerCapturas,
   leerHabitacionDe,
   recordarHabitacion,
@@ -79,13 +81,11 @@ export function CapturaSalida() {
     ]).then(
       ([habitacion, checklist, locales]) => {
         if (!vigente) return;
+        // Cerrada (SPEC-012): se dice y no se deja cambiar nada. Si este
+        // móvil aún guarda algo suyo, se borra.
         if (checklist.intervencion.fase === "cerrada") {
-          setCarga({
-            clave,
-            reintentar: false,
-            fallo:
-              "Esta intervención ya está cerrada. Para volver a revisar la habitación, abre una nueva desde la ficha.",
-          });
+          void borrarCapturas(id);
+          setCarga({ clave, reintentar: false, fallo: INTERVENCION_CERRADA });
           return;
         }
         const miniaturas: Record<string, Blob> = {};

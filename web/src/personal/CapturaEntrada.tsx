@@ -26,8 +26,10 @@ import {
   zonasQueFaltan,
   type DeteccionObjeto,
 } from "./captura";
+import { INTERVENCION_CERRADA } from "./confirmaciones";
 import "./personal.css";
 import {
+  borrarCapturas,
   guardarCaptura,
   leerCapturas,
   leerHabitacionDe,
@@ -50,6 +52,18 @@ function detalle(error: unknown): string {
   return error instanceof FalloApi
     ? error.detail
     : "No se ha podido cargar la intervención.";
+}
+
+/**
+ * Si la intervención ya se cerró. La ficha solo dice cuál está abierta: que
+ * esta se cerró lo dice su checklist. Solo se pregunta cuando la ficha no la
+ * tiene abierta; si la intervención no existe, tampoco está cerrada.
+ */
+function estaCerrada(intervencionId: string): Promise<boolean> {
+  return api.checklist(intervencionId).then(
+    (checklist) => checklist.intervencion.fase === "cerrada",
+    () => false,
+  );
 }
 
 export function CapturaEntrada() {
@@ -77,14 +91,21 @@ export function CapturaEntrada() {
       api.ficha(habitacionId),
       leerCapturas(id, "entrada"),
     ]).then(
-      ([habitacion, ficha, locales]) => {
+      async ([habitacion, ficha, locales]) => {
         if (!vigente) return;
         const intervencion = ficha.intervencion_abierta;
         if (!intervencion || intervencion.id !== id) {
+          // Cerrada (SPEC-012): se dice y no se deja cambiar nada. Si este
+          // móvil aún guarda algo suyo, se borra.
+          const cerrada = await estaCerrada(id);
+          if (!vigente) return;
+          if (cerrada) void borrarCapturas(id);
           setCarga({
             clave,
             conFicha: true,
-            fallo: `La intervención ${id} no está abierta en la habitación ${habitacionId}. Vuelve a la ficha y pulsa «Empezar» o «Continuar».`,
+            fallo: cerrada
+              ? INTERVENCION_CERRADA
+              : `La intervención ${id} no está abierta en la habitación ${habitacionId}. Vuelve a la ficha y pulsa «Empezar» o «Continuar».`,
           });
           return;
         }

@@ -342,6 +342,21 @@ async function avisaSinCamara() {
   };
 }
 
+/**
+ * Al cambiar de pantalla, lo anunciado en la anterior no se queda escrito en
+ * las regiones aria-live: quien recorre la nueva con el lector de pantalla lo
+ * encontraría al final, como si fuera de ella.
+ */
+async function sinAnunciosViejos(descripcion) {
+  const { educado, urgente } = await anuncios();
+  comprobar(
+    "15",
+    `${descripcion}, no queda escrito lo anunciado en la pantalla anterior`,
+    educado === "" && urgente === "",
+    educado || urgente,
+  );
+}
+
 async function focoEnTitulo(nivel, descripcion) {
   const ok = await page.evaluate(
     (n) => document.activeElement?.tagName === `H${n}`,
@@ -707,6 +722,8 @@ async function flujoHuesped(origen) {
 
   await pulsar(enlace("Privacidad"), "Privacidad");
   await esperarPantalla("Privacidad y tus datos");
+  pantallaActual = "Privacidad, ya aceptada";
+  await sinAnunciosViejos("Al pasar del inicio a «Privacidad»");
   await parada("Privacidad, ya aceptada", {
     pantalla: "/huesped/privacidad",
     grupo: "huesped",
@@ -729,6 +746,27 @@ async function flujoHuesped(origen) {
     "13",
     "Con la estancia vinculada, /huesped/vincular lleva al inicio sin pedir el código",
     new URL(page.url()).pathname === "/huesped",
+  );
+
+  // Lo que se le ha dicho al huésped no sigue ahí al cambiar de rol: ni
+  // escrito en la región aria-live ni guardado para «Repetir el último aviso».
+  pantallaActual = "Inicio del huésped";
+  await pulsar(boton("Escuchar"), "Escuchar");
+  const dicho = (await anuncios()).educado;
+  await pulsar(enlace("Cambiar de rol"), "Cambiar de rol");
+  await esperarPantalla("¿Con qué rol entras?");
+  pantallaActual = "Portada";
+  await sinAnunciosViejos("Al cambiar de rol desde el inicio del huésped");
+  await pulsar(boton("Huésped"), "Huésped");
+  await esperarPantalla("Tu habitación");
+  pantallaActual = "Inicio del huésped";
+  await pulsar(boton("Repetir el último aviso"), "Repetir el último aviso");
+  const repetido = (await anuncios()).educado;
+  comprobar(
+    "15",
+    "Al volver como huésped, «Repetir el último aviso» no repite lo dicho antes de salir",
+    dicho.length > 0 && repetido.length > 0 && repetido !== dicho,
+    repetido,
   );
 }
 

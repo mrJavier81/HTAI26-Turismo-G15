@@ -48,3 +48,17 @@ export function anunciar(texto: string, opciones: OpcionesAnuncio = {}): void {
     destino.textContent = texto;
   }, 100);
 }
+
+/**
+ * Vacía las regiones. Lo llama el marco al cambiar de pantalla: lo anunciado en
+ * la anterior no se queda escrito para quien recorre la nueva con el lector de
+ * pantalla, que lo encontraría al final como si fuera de ella (SPEC-015).
+ *
+ * No cancela un anuncio que esté a punto de escribirse: lo que una pantalla
+ * anuncia justo antes de pasar a otra, o nada más llegar, se sigue oyendo.
+ */
+export function limpiarAnuncios(): void {
+  for (const region of [educada, urgente]) {
+    if (region.elemento) region.elemento.textContent = "";
+  }
+}

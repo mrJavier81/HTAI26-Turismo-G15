@@ -73,7 +73,10 @@ export function callar(): void {
   sintesis()?.cancel();
 }
 
-/** Solo para las pruebas: olvida lo último dicho. */
+/**
+ * Olvida lo último dicho: «Repetir» ya no lo repite. Para cuando se sale de
+ * las pantallas del huésped (SPEC-015), y para las pruebas.
+ */
 export function olvidarUltimo(): void {
   ultimo = null;
 }

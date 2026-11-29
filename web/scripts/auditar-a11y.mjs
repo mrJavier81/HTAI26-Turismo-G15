@@ -710,6 +710,62 @@ async function flujoHuesped(origen) {
     sinCamara.texto,
   );
 
+  // El recorrido guiado (SPEC-018), de punta a punta y solo con teclado.
+  await pulsar(enlace("Recorrido guiado"), "Recorrido guiado");
+  await esperarPantalla("Recorrido guiado");
+  await parada("Recorrido guiado: la descripción", {
+    pantalla: "/huesped/recorrido",
+    grupo: "huesped",
+    porRuta: true,
+  });
+  const descripcion = await page.locator(".texto-paso").innerText();
+  comprobar(
+    "15",
+    "Al abrir el recorrido, dice la descripción de la habitación",
+    (await anuncios()).educado === descripcion.trim(),
+    descripcion,
+  );
+  let alFinal = false;
+  for (let i = 0; i < 10 && !alFinal; i++) {
+    const foco = await pulsar(boton("Siguiente"), "Siguiente");
+    const punto = await page.locator(".punto-recorrido h2").innerText();
+    alFinal = punto === "Fin del recorrido";
+    comprobar(
+      "7",
+      `En «${punto}», el foco sigue en el botón pulsado`,
+      foco?.etiqueta === "button" &&
+        (foco.nombre === "Siguiente" || foco.nombre === "Empezar de nuevo"),
+      foco?.nombre,
+    );
+    const { educado, urgente } = await anuncios();
+    comprobar(
+      "15",
+      `«${punto}» se anuncia, sin mover el foco`,
+      (educado || urgente).length > 0,
+    );
+    if ((await page.locator(".atencion").count()) > 0) {
+      comprobar(
+        "15",
+        `«${punto}», con riesgo, va por la región urgente`,
+        urgente.length > 0,
+      );
+    }
+    if ((await boton("Abrir lector QR").count()) > 0) {
+      await parada(`Recorrido guiado: ${punto}, con zona`, {
+        pantalla: "/huesped/recorrido",
+        grupo: "huesped",
+      });
+    }
+  }
+  comprobar("15", "El recorrido llega a «Fin del recorrido»", alFinal);
+  await parada("Recorrido guiado: el final", {
+    pantalla: "/huesped/recorrido",
+    grupo: "huesped",
+  });
+  await pulsar(enlace("Volver al inicio"), "Volver al inicio");
+  await esperarPantalla("Tu habitación");
+  pantallaActual = "Inicio del huésped";
+
   // La casilla de la voz de la app.
   const casilla = page.getByRole("checkbox");
   await pulsar(casilla, "Voz de la app", "Space");

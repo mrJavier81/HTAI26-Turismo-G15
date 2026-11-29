@@ -218,6 +218,8 @@ export interface Estado {
   resumen_voz: string; // "Habitación 214. Revisada hoy a las 11:42. Todo en su sitio."
   ultima_intervencion: UltimaIntervencion | null;
   objetos: ObjetoEstancia[];
+  frases_objeto: Record<string, string>; // objeto_id → "El mando está en la mesilla derecha, delante a la izquierda. Confirmado hoy a las 11:42."
+  frases_zona: Record<string, string>; // zona_id → "Mesilla derecha: mando y botella."
 }
 
 export interface Insignias {

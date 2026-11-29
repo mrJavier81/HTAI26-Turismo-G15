@@ -1,8 +1,8 @@
 ---
 id: SPEC-016
 titulo: "Demo: guion, habitación simulada y ensayo"
-estado: libre
-owner: —
+estado: en curso
+owner: saul
 prioridad: P0
 area: demo
 estimacion: 4h

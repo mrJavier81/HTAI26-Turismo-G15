@@ -129,6 +129,34 @@ describe("captura de entrada", () => {
     );
   });
 
+  it("al repetir una zona el foco no se pierde: va al paso de zona y vuelve a «Fijar referencia» (SPEC-015, criterio 7)", async () => {
+    for (const zona of intervencion.zonas) {
+      await mock.capturarEntrada(intervencion.id, zona, { detecciones: [] });
+    }
+    await abrir(true);
+    const pulsar = async (nombre: string) => {
+      const boton = [...contenedor.querySelectorAll("button")].find((b) =>
+        b.textContent?.includes(nombre),
+      )!;
+      boton.focus();
+      await act(async () => boton.click());
+    };
+
+    // El botón desaparece al pulsarlo: el foco entra en el paso de zona.
+    await pulsar("Repetir una zona");
+    expect(document.activeElement?.tagName).toBe("H2");
+    expect(document.activeElement?.textContent).toBe(
+      "Escanea la etiqueta de la zona",
+    );
+
+    // Al aceptar la zona repetida, el paso desaparece entero.
+    await pulsar("Lavabo");
+    await pulsar("Sin foto: añadir a mano");
+    await pulsar("Sí, es correcto");
+    expect(document.activeElement?.tagName).toBe("H2");
+    expect(document.activeElement?.textContent).toBe("Fijar referencia");
+  });
+
   it("una intervención cerrada lo dice, no deja cambiar nada y borra sus miniaturas (SPEC-012, criterio 9)", async () => {
     for (const zona of intervencion.zonas) {
       await mock.capturarEntrada(intervencion.id, zona, { detecciones: [] });

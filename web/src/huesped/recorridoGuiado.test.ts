@@ -61,9 +61,8 @@ describe("punto", () => {
   it("dice el progreso y el texto del paso (criterio 2)", () => {
     const segundo = punto(habitacion, pasos, 1);
     expect(segundo.titulo).toBe("Paso 2 de 6");
-    expect(segundo.dicho).toBe(
-      "Paso 2 de 6. Sigue recto unos tres metros hasta el pie de la cama. El camino está despejado.",
-    );
+    // El texto viene de la semilla tal cual: se cambia allí si no encaja.
+    expect(segundo.dicho).toBe(`Paso 2 de 6. ${pasos[1].texto}`);
     expect(segundo.urgente).toBe(false);
     expect(segundo.zona).toBeNull();
   });

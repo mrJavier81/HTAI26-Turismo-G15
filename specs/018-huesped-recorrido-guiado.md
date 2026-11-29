@@ -103,6 +103,7 @@ Los nueve criterios están comprobados y la spec pasa a `hecha`.
   - **La mesilla izquierda.** La descripción dice que hay una mesilla a cada lado de la cama y el recorrido solo pedía escanear la derecha. El paso 4 rodea la cama y pide la izquierda.
   - **Volver al baño.** Del paso de la mesilla se saltaba directamente al baño. El paso 5 vuelve al pie de la cama y lleva hasta la puerta del baño, que al volver queda a la izquierda. Es un riesgo (la puerta abre hacia dentro) y se dice como urgente.
   - El paso 3 dice «la mesilla derecha» en vez de «tu mesilla», ahora que hay dos.
+- **Referencias táctiles, no pasos.** Los pasos dicen la distancia en metros aproximados y, sobre todo, qué se toca al llegar: «hasta tocar el pie de la cama», «notarás el marco de la puerta del baño». Un paso no mide lo mismo para todos, y «da dos pasos» no sirve a quien va en silla de ruedas. Los metros solos tampoco bastan: sin ver, casi nadie calcula bien tres metros. Lo que confirma que se ha llegado es lo que se toca.
   - No cambia ningún nombre de zona ni de objeto. La prueba de la API que comprueba el orden del recorrido pasa a esperar seis pasos.
 - **El riesgo no se repite.** En la semilla, el texto del paso ya incluye el riesgo («Atención: la ducha tiene un escalón…»). Se dice el texto del paso, como urgente, y no se añade la `frase` del riesgo detrás.
 - **La lógica va en `recorridoGuiado.ts`**, no en `recorrido.ts`: en Windows, que no distingue mayúsculas, `./Recorrido` podría resolverse al archivo de la lógica.

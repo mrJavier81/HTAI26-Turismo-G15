@@ -317,12 +317,15 @@ async function anuncios() {
   }));
 }
 
-/** Sin cámara, el lector QR lo dice en la pantalla y por la región aria-live. */
+/**
+ * Sin cámara, el lector QR lo dice en la pantalla y por la región aria-live.
+ * Devuelve lo que pone en la pantalla y si se ha anunciado.
+ */
 async function avisaSinCamara() {
-  await page
+  const mensaje = page
     .locator("main")
-    .getByText(/usa la entrada manual/)
-    .waitFor();
+    .getByText(/No se pudo abrir la cámara|Permiso denegado/);
+  await mensaje.waitFor();
   await page
     .waitForFunction(
       () =>
@@ -333,7 +336,10 @@ async function avisaSinCamara() {
       { timeout: 3000 },
     )
     .catch(() => undefined);
-  return /cámara/i.test((await anuncios()).educado);
+  return {
+    texto: ((await mensaje.textContent()) ?? "").trim(),
+    anunciado: /cámara/i.test((await anuncios()).educado),
+  };
 }
 
 async function focoEnTitulo(nivel, descripcion) {
@@ -673,12 +679,20 @@ async function flujoHuesped(origen) {
     (await anuncios()).educado.length > 0,
   );
 
-  // Sin cámara, el lector QR lo dice y no deja el foco en el aire.
+  // Sin cámara, el lector QR lo dice y no deja el foco en el aire. Aquí no hay
+  // entrada manual, así que no la ofrece.
   await pulsar(boton("Abrir lector QR"), "Abrir lector QR");
+  const sinCamara = await avisaSinCamara();
   comprobar(
     "15",
     "Sin cámara, el lector QR lo dice y lo anuncia",
-    await avisaSinCamara(),
+    sinCamara.anunciado,
+  );
+  comprobar(
+    "11",
+    "Sin cámara, el lector QR no ofrece una entrada manual que aquí no hay",
+    !/entrada manual/i.test(sinCamara.texto),
+    sinCamara.texto,
   );
 
   // La casilla de la voz de la app.
@@ -742,9 +756,19 @@ async function flujoPersonal() {
 
   // Sin cámara: el lector lo dice y el foco pasa a la entrada manual.
   await pulsar(boton("Abrir lector QR"), "Abrir lector QR");
-  const avisado = await avisaSinCamara();
+  const sinCamara = await avisaSinCamara();
   pantallaActual = "Acceso del personal";
-  comprobar("15", "Sin cámara, el lector QR lo dice y lo anuncia", avisado);
+  comprobar(
+    "15",
+    "Sin cámara, el lector QR lo dice y lo anuncia",
+    sinCamara.anunciado,
+  );
+  comprobar(
+    "11",
+    "Sin cámara, el lector QR ofrece la entrada manual",
+    /entrada manual/i.test(sinCamara.texto),
+    sinCamara.texto,
+  );
   comprobar(
     "3",
     "Sin cámara, el foco pasa a «Escribir el número»",

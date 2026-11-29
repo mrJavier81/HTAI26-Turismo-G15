@@ -74,9 +74,12 @@ function Inicio({ codigo }: { codigo: string }) {
         )}
       </section>
 
-      {/* La lectura no la anuncia el lector QR: la respuesta es lo que se dice. */}
+      {/* La lectura no la anuncia el lector QR: la respuesta es lo que se dice.
+          Aquí no hay otra forma de dar la puerta, así que si la cámara no se
+          abre el lector no ofrece una entrada manual. */}
       <LectorQR
         anunciarLectura={false}
+        entradaManual={false}
         onLeida={(etiqueta) => void escanear(etiqueta).then(setLectura)}
       />
       {lectura && (

@@ -62,6 +62,8 @@ Implementa `POST /estancias/{id}/checkout` y `POST /estancias/{id}/perfil/cargar
 - Formato sugerido: `MS-` y seis caracteres sin los que se confunden al oído o a la vista (0 y O, 1 e I).
 - Para leerlo cifra a cifra, sepáralo con espacios o comas en el texto que se anuncia.
 - No depende de SPEC-019: funciona con el perfil de la semilla y con lo que vean las capturas.
+- **Lo que queda en las intervenciones.** La SPEC-005 dejó apuntado que, al cerrar, se guarda el checklist de la intervención con los objetos personales, y que el resumen de voz lo usa. El criterio 4 pide que tras el check-out no quede ningún objeto personal de la estancia: eso incluye los checklists guardados de sus intervenciones, no solo `perfil` y los objetos de la estancia. Ojo también con `POST /dev/reiniciar`, que debe seguir dejándolo todo como al principio.
+- **Para el pitch.** El huésped que vuelve con su perfil es el argumento de fidelización: el turismo accesible es de los más fieles. Y es la tercera cosa que las bases piden mostrar («cómo podrían conservarse y recuperarse las preferencias para una futura estancia»). Ver `docs/mentoria-dxc.md`.
 
 ## Plan y tareas
 

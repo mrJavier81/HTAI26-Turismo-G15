@@ -68,6 +68,7 @@ ruff format .                    # formato
 npm run dev                      # arranca en http://localhost:5173
 npm test                         # pruebas (Vitest)
 npm run lint                     # ESLint con jsx-a11y, y formato con Prettier
+npm run a11y                     # auditoría de accesibilidad: axe y teclado, con el mock (pide Edge o Chrome)
 npm run format                   # corrige el formato
 npm run build                    # comprueba tipos y construye
 ```

@@ -44,9 +44,11 @@ export function App() {
           </Route>
         </Route>
 
-        {/* Personal, recepción y la portada, que usan todos: 56 px o más */}
+        {/* Personal, recepción, y la portada y «No encontrada», que usan todos:
+            56 px o más */}
         <Route element={<Toque para="personal" />}>
           <Route index element={<SelectorRol />} />
+          <Route path="*" element={<NoEncontrada />} />
           <Route path="personal" element={<AccesoPersonal />} />
           <Route
             path="personal/habitacion/:habitacion"
@@ -83,8 +85,6 @@ export function App() {
         <Route path="dev/qr" element={<BancoQr />} />
         <Route path="dev/etiquetas" element={<Etiquetas />} />
         <Route path="dev/detector" element={<BancoDetector />} />
-
-        <Route path="*" element={<NoEncontrada />} />
       </Route>
     </Routes>
   );

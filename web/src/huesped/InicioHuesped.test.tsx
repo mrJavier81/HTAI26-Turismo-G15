@@ -17,23 +17,35 @@ vi.mock("../api/cliente", async () => {
   return { api: crearClienteMock() };
 });
 
+const lector = vi.hoisted(() => ({
+  props: null as Record<string, unknown> | null,
+}));
+
 vi.mock("../qr/LectorQR", () => ({
-  LectorQR: ({ onLeida }: { onLeida: (etiqueta: EtiquetaQR) => void }) => (
-    <>
-      <button
-        type="button"
-        onClick={() => onLeida({ habitacion: "214", tipo: "puerta", id: null })}
-      >
-        Leer la 214
-      </button>
-      <button
-        type="button"
-        onClick={() => onLeida({ habitacion: "216", tipo: "puerta", id: null })}
-      >
-        Leer la 216
-      </button>
-    </>
-  ),
+  LectorQR: (props: { onLeida: (etiqueta: EtiquetaQR) => void }) => {
+    lector.props = props;
+    const { onLeida } = props;
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() =>
+            onLeida({ habitacion: "214", tipo: "puerta", id: null })
+          }
+        >
+          Leer la 214
+        </button>
+        <button
+          type="button"
+          onClick={() =>
+            onLeida({ habitacion: "216", tipo: "puerta", id: null })
+          }
+        >
+          Leer la 216
+        </button>
+      </>
+    );
+  },
 }));
 
 (
@@ -90,6 +102,7 @@ describe("InicioHuesped", () => {
   afterEach(() => {
     act(() => raiz.unmount());
     contenedor.remove();
+    lector.props = null;
   });
 
   it("criterio 9: sin estancia vinculada, lleva a /huesped/vincular", async () => {
@@ -119,6 +132,13 @@ describe("InicioHuesped", () => {
     expect(
       contenedor.querySelector('a[href="/huesped/privacidad"]')?.textContent,
     ).toBe("Privacidad");
+  });
+
+  it("le dice al lector QR que aquí no hay entrada manual, para que no la ofrezca si la cámara falla (SPEC-015)", async () => {
+    guardarPreferenciaVoz("desactivada");
+    await pintar();
+
+    expect(lector.props?.entradaManual).toBe(false);
   });
 
   it("la primera vez pregunta por el lector de pantalla; al responder, deja el foco en el estado", async () => {

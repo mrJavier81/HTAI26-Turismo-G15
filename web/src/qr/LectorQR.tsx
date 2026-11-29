@@ -15,6 +15,26 @@ interface Props {
    * VoiceOver corta el anuncio. La pantalla nueva tiene que decirlo ella.
    */
   anunciarLectura?: boolean;
+  /**
+   * Si es `false`, la pantalla no tiene otra forma de dar la etiqueta, y el
+   * mensaje de cuando la cámara no se abre no promete una entrada manual
+   * (SPEC-015).
+   */
+  entradaManual?: boolean;
+}
+
+/** Lo que se dice cuando la cámara no se abre: qué ha pasado y cómo seguir. */
+function fraseSinCamara(error: unknown, entradaManual: boolean): string {
+  const denegado =
+    error instanceof DOMException && error.name === "NotAllowedError";
+  if (denegado) {
+    return entradaManual
+      ? "Permiso denegado. Permite la cámara en los ajustes del sitio o usa la entrada manual."
+      : "Permiso denegado. Permite la cámara en los ajustes del sitio.";
+  }
+  return entradaManual
+    ? "No se pudo abrir la cámara. Comprueba que usas HTTPS y que hay una cámara disponible, o usa la entrada manual."
+    : "No se pudo abrir la cámara. Comprueba que usas HTTPS y que hay una cámara disponible.";
 }
 
 /** Sin nombres a mano, la etiqueta se dice con sus identificadores. */
@@ -93,6 +113,7 @@ export function LectorQR({
   onFallo,
   describir = describirPorId,
   anunciarLectura = true,
+  entradaManual = true,
 }: Props) {
   const video = useRef<HTMLVideoElement>(null);
   const flujo = useRef<MediaStream | null>(null);
@@ -203,11 +224,7 @@ export function LectorQR({
       if (id !== solicitud.current) return;
       liberarCamara();
       setFase("parado");
-      mostrar(
-        error instanceof DOMException && error.name === "NotAllowedError"
-          ? "Permiso denegado. Permite la cámara en los ajustes del sitio o usa la entrada manual."
-          : "No se pudo abrir la cámara. Comprueba que usas HTTPS y que hay una cámara disponible, o usa la entrada manual.",
-      );
+      mostrar(fraseSinCamara(error, entradaManual));
       onFallo?.();
     }
   }

@@ -44,6 +44,11 @@ export interface Props {
     detecciones: DeteccionObjeto[],
     miniatura: Blob | null,
   ) => Promise<void>;
+  /**
+   * Para cuando el paso aparece al pulsar un botón que desaparece («Repetir
+   * una zona»): el foco entra en su título en vez de perderse (SPEC-015).
+   */
+  focoAlEntrar?: boolean;
 }
 
 type Paso =
@@ -79,6 +84,7 @@ export function PasoZona({
   zonas,
   capturadas = [],
   onAceptar,
+  focoAlEntrar = false,
 }: Props) {
   const [paso, setPaso] = useState<Paso>({ tipo: "zona" });
   const [errorEtiqueta, setErrorEtiqueta] = useState<string | null>(null);
@@ -93,13 +99,16 @@ export function PasoZona({
   const archivo = useRef<HTMLInputElement>(null);
   const analisis = useRef(0);
   const montado = useRef(false);
+  // Solo cuenta cómo se montó: si cambia después, el foco no se mueve.
+  const entrarConFoco = useRef(focoAlEntrar);
 
   const zonasPosibles = habitacion.zonas.filter((z) => zonas.includes(z.id));
   const revisando = paso.tipo === "revisar" ? paso.zona.id : null;
 
-  // Al cambiar de paso, el foco va a su título; al montar, no: allí manda el <h1>.
+  // Al cambiar de paso, el foco va a su título. Al montar, no: allí manda el
+  // <h1>, salvo que se pida con `focoAlEntrar`.
   useEffect(() => {
-    if (montado.current) titulo.current?.focus();
+    if (montado.current || entrarConFoco.current) titulo.current?.focus();
     montado.current = true;
   }, [paso.tipo, revisando]);
 

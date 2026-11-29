@@ -218,14 +218,19 @@ function Captura({
   const fijada = intervencion.fase !== "entrada";
   const conPaso = !fijada && (!completo || repetir);
 
-  // Al terminar la última zona, el foco pasa a «Fijar referencia». Al cargar
-  // la pantalla, no: allí manda el <h1>.
-  const antes = useRef({ completo, fijada });
+  // Al terminar la última zona, o al terminar de repetir una, el paso de zona
+  // desaparece y el foco pasa a «Fijar referencia». Al cargar la pantalla,
+  // no: allí manda el <h1>.
+  const antes = useRef({ completo, fijada, repetir });
   useEffect(() => {
-    if (completo && !antes.current.completo) tituloFijar.current?.focus();
-    if (fijada && !antes.current.fijada) tituloLimpiar.current?.focus();
-    antes.current = { completo, fijada };
-  }, [completo, fijada]);
+    const previo = antes.current;
+    antes.current = { completo, fijada, repetir };
+    if (fijada && !previo.fijada) {
+      tituloLimpiar.current?.focus();
+    } else if (completo && (!previo.completo || (previo.repetir && !repetir))) {
+      tituloFijar.current?.focus();
+    }
+  }, [completo, fijada, repetir]);
 
   async function aceptarZona(
     zona: Zona,
@@ -319,6 +324,8 @@ function Captura({
           zonas={intervencion.zonas}
           capturadas={capturadas}
           onAceptar={aceptarZona}
+          // «Repetir una zona» desaparece al pulsarlo: el foco entra aquí.
+          focoAlEntrar={repetir}
         />
       )}
 

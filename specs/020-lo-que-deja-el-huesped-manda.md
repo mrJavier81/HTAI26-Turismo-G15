@@ -1,8 +1,8 @@
 ---
 id: SPEC-020
 titulo: "Lo que deja el huésped manda: el perfil se actualiza solo"
-estado: libre
-owner: —
+estado: en curso
+owner: saul
 prioridad: P1
 area: api
 estimacion: 3h

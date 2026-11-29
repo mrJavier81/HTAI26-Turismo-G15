@@ -2,7 +2,7 @@
 
 Auditoría de las pantallas P0 de Mi Sitio (SPEC-015), hecha el 29 de noviembre de 2026 sobre la rama `spec/015-accesibilidad`.
 
-**Resultado.** Los 55 criterios A y AA están revisados: 43 se cumplen, 11 no aplican y 1 queda pendiente de oírse con TalkBack. Los dos recorridos, el del huésped y el del personal, están hechos enteros con VoiceOver en un iPhone. La auditoría encontró seis fallos y un mensaje que despistaba, y los siete están arreglados. Lo que falta pide otro móvil: repetir los recorridos con TalkBack en un Android y probar el alto contraste del sistema. La lista está en [Pendiente](#pendiente) y los pasos, en [Guion de los recorridos a mano](#guion-de-los-recorridos-a-mano).
+**Resultado.** Los 55 criterios A y AA están revisados: 44 se cumplen y 11 no aplican. Los dos recorridos, el del huésped y el del personal, están hechos enteros con VoiceOver en un iPhone y con TalkBack en un Android. La auditoría encontró seis fallos y un mensaje que despistaba, y los siete están arreglados. Queda por probar el alto contraste del sistema en un móvil y poco más: la lista está en [Pendiente](#pendiente) y los pasos, en [Guion de los recorridos a mano](#guion-de-los-recorridos-a-mano).
 
 ## Qué se ha probado y con qué
 
@@ -11,8 +11,8 @@ Auditoría de las pantallas P0 de Mi Sitio (SPEC-015), hecha el 29 de noviembre 
 | Auditoría automática | `npm run a11y` en `web/`: axe-core 4.14.1 sobre la build con el mock de la API, en Chromium 158 (Edge instalado, sin ventana) | Hecha: 0 fallos |
 | Solo con teclado | El mismo guion recorre los dos flujos con Tab, Intro, Espacio y Escape, sin ratón. Además, a mano (recorrido C) | Hecha: 0 fallos |
 | Baja visión | El guion mide cada pantalla a 1280 px, a 640 px (zoom al 200 %) y a 320 px, y con el espaciado de texto de WCAG. A mano (recorrido D): zoom al 200 % en el ordenador, y texto grande y móvil en horizontal en un iPhone | Hecha, salvo el alto contraste del sistema |
-| VoiceOver en iPhone | A mano, en la web que Render despliega para el PR: recorridos A (huésped) y B (personal) enteros | Hecha. Salió un fallo, ya arreglado; falta volver a oír ese paso |
-| TalkBack en Android | A mano, en Render | Parcial: vincular y privacidad. Falta el resto |
+| VoiceOver en iPhone | A mano, en la web que Render despliega para el PR: recorridos A (huésped) y B (personal) enteros | Hecha. Salió un fallo, ya arreglado |
+| TalkBack en Android | A mano, en la misma web: recorridos A y B enteros | Hecha |
 | Revisión del código | Pantalla a pantalla, para lo que ninguna herramienta ve | Hecha |
 
 El guion (`web/scripts/auditar-a11y.mjs`) se para en 28 estados de 10 rutas y hace 702 comprobaciones. En cada parada:
@@ -31,22 +31,21 @@ Entre parada y parada activa cada control con el teclado y comprueba que el foco
 
 | Pantalla | VoiceOver | TalkBack | Teclado | Baja visión |
 | --- | --- | --- | --- | --- |
-| Portada (`/`) | Bien | Pendiente | Bien | Parcial |
-| Vincular (`/huesped/vincular`) | Bien | Bien (SPEC-013) | Bien | Parcial |
-| Privacidad (`/huesped/privacidad`) | Bien | Bien (SPEC-013) | Bien | Parcial |
-| Inicio del huésped (`/huesped`) | Bien | Pendiente | Bien | Parcial |
-| Acceso del personal (`/personal`) | Bien | Pendiente | Bien | Parcial |
-| Ficha (`/personal/habitacion/214`) | Bien | Pendiente | Bien | Parcial |
-| Captura de entrada | Bien | Pendiente | Bien | Parcial |
-| Captura de salida | Bien | Pendiente | Bien | Parcial |
-| Confirmaciones y cierre | Bien | Pendiente | Bien | Parcial |
+| Portada (`/`) | Bien | Bien | Bien | Parcial |
+| Vincular (`/huesped/vincular`) | Bien | Bien | Bien | Parcial |
+| Privacidad (`/huesped/privacidad`) | Bien | Bien | Bien | Parcial |
+| Inicio del huésped (`/huesped`) | Bien | Bien | Bien | Parcial |
+| Acceso del personal (`/personal`) | Bien | Bien | Bien | Parcial |
+| Ficha (`/personal/habitacion/214`) | Bien | Bien | Bien | Parcial |
+| Captura de entrada | Bien | Bien | Bien | Parcial |
+| Captura de salida | Bien | Bien | Bien | Parcial |
+| Confirmaciones y cierre | Bien | Bien | Bien | Parcial |
 | Entrada desde un QR (`/q/…`) | Pendiente | Pendiente | Bien | Parcial |
 | No encontrada | Pendiente | Pendiente | Bien | Parcial |
 
 Cómo leer la tabla:
 
-- **Bien, en VoiceOver:** Fabián hizo los recorridos A y B enteros el 29 de noviembre de 2026, en un iPhone, sobre la web que Render despliega para el PR. Oyó un fallo, que está en [Lo que se ha arreglado](#lo-que-se-ha-arreglado): tras «Cambiar de rol», el lector de pantalla seguía leyendo lo último anunciado al huésped. El arreglo es posterior al recorrido: falta volver a oír ese paso.
-- **Bien (SPEC-013):** Javier hizo el recorrido entero con VoiceOver y con TalkBack al cerrar esa spec.
+- **Bien, en VoiceOver y en TalkBack:** Fabián hizo los recorridos A y B enteros el 29 de noviembre de 2026, en un iPhone con VoiceOver y en un Android con TalkBack, sobre la web que Render despliega para el PR. Con VoiceOver oyó un fallo, que está en [Lo que se ha arreglado](#lo-que-se-ha-arreglado): tras «Cambiar de rol», el lector de pantalla seguía leyendo lo último anunciado al huésped. Vincular y privacidad ya los había recorrido Javier con los dos lectores al cerrar la SPEC-013.
 - **Bien, en teclado:** comprobado en esta auditoría con el guion automático y, a mano, con el recorrido C.
 - **Parcial, en baja visión:** bien en el navegador con el zoom al 200 %, a 320 px y con el espaciado de texto, y en un iPhone con el texto grande y con el móvil en horizontal (recorrido D). Falta el alto contraste del sistema.
 - **Pendiente:** nadie lo ha hecho todavía. «Entrada desde un QR» y «No encontrada» no entran en los recorridos A y B.
@@ -130,7 +129,7 @@ Son 55: 31 de nivel A y 24 de nivel AA. El 4.1.1 ya no existe en la versión 2.2
 | Criterio | Nivel | Resultado | Cómo se ha comprobado |
 | --- | --- | --- | --- |
 | 4.1.2 Nombre, función, valor | A | Cumple | axe en las 28 paradas. Todos los controles son elementos nativos; no hay ningún `div` ni `span` con `onClick` |
-| 4.1.3 Mensajes de estado | AA | Pendiente | En el navegador, las 13 situaciones comprobadas escriben en la región `aria-live` sin mover el foco, y la región se vacía al cambiar de pantalla. Con VoiceOver se han oído en los dos recorridos enteros; con TalkBack, solo en vincular y privacidad. Falta oírlos con TalkBack en el inicio del huésped y en las pantallas del personal |
+| 4.1.3 Mensajes de estado | AA | Cumple | En el navegador, las 13 situaciones comprobadas escriben en la región `aria-live` sin mover el foco, y la región se vacía al cambiar de pantalla. Con VoiceOver y con TalkBack se han oído en los dos recorridos enteros |
 
 ## Lo que se ha arreglado
 
@@ -152,13 +151,13 @@ El último salió en el recorrido a mano, no en el guion. La región de anuncios
 
 ## Pendiente
 
-1. **Recorrido del huésped con TalkBack** (criterio 1 de la SPEC-015; WCAG 4.1.3). Con VoiceOver está hecho entero. Con TalkBack están vincular y privacidad; falta el inicio: la pregunta de la voz, «Escuchar», escanear la puerta y oír un aviso sin tocar la pantalla.
-2. **Recorrido del personal con TalkBack** (criterio 2 de la SPEC-015; WCAG 4.1.3). Nadie lo ha hecho en Android. Con VoiceOver está hecho entero.
-3. **Volver a oír con VoiceOver el paso 11 del recorrido A.** El arreglo de la región de anuncios es posterior al recorrido. En el navegador está comprobado; falta oírlo: tras escanear otra puerta y pulsar «Cambiar de rol», en la portada no se oye nada de la 216.
-4. **Alto contraste del sistema, en un móvil** (WCAG 1.4.11). En el navegador los contrastes están medidos y cumplen. La emulación de alto contraste del navegador de pruebas no cambia nada, así que no cuenta como prueba. El texto grande y el móvil en horizontal ya están probados.
-5. **«Entrada desde un QR» y «No encontrada», con lector de pantalla.** No entran en los recorridos A y B. Con el teclado y con axe están bien.
-6. **«Privacidad» en un sitio fijo** (criterio 12 de la SPEC-015; WCAG 3.2.6). Hoy el enlace sale solo en el inicio del huésped, así que no hay incoherencia. Cuando existan las pantallas de P1 (objetos, recorrido, perfil y check-out), tiene que ir en el mismo sitio en todas: lo natural es la cabecera.
-7. **Encabezados del paso de zona.** «O elige la zona» es un `<h3>` que queda debajo de «Lector de QR» en vez de debajo de «Escanea la etiqueta de la zona». No incumple un criterio; es una mejora del esquema de encabezados.
+Ninguno es un criterio de WCAG incumplido. Los tres primeros son comprobaciones que faltan; los dos últimos, mejoras.
+
+1. **Alto contraste del sistema, en un móvil.** La SPEC-015 lo pide al recorrer la app «como Andrés». No es un criterio de la norma: los contrastes que exige (WCAG 1.4.3 y 1.4.11) están medidos y cumplen. La emulación de alto contraste del navegador de pruebas no cambia nada, así que no cuenta como prueba. El texto grande y el móvil en horizontal ya están probados.
+2. **Confirmar con lector de pantalla el paso 11 del recorrido A.** El arreglo de la región de anuncios es posterior al recorrido con VoiceOver en el que salió el fallo. En el navegador está comprobado; falta dejar apuntado que se ha oído: tras escanear otra puerta y pulsar «Cambiar de rol», en la portada no se oye nada de la 216.
+3. **«Entrada desde un QR» y «No encontrada», con lector de pantalla.** No entran en los recorridos A y B. Con el teclado y con axe están bien.
+4. **«Privacidad» en un sitio fijo** (criterio 12 de la SPEC-015; WCAG 3.2.6). Hoy el enlace sale solo en el inicio del huésped, así que no hay incoherencia. Cuando existan las pantallas de P1 (objetos, recorrido, perfil y check-out), tiene que ir en el mismo sitio en todas: lo natural es la cabecera.
+5. **Encabezados del paso de zona.** «O elige la zona» es un `<h3>` que queda debajo de «Lector de QR» en vez de debajo de «Escanea la etiqueta de la zona». No incumple un criterio; es una mejora del esquema de encabezados.
 
 Fuera de esta auditoría: las pantallas de P1 y P2 que hoy solo dicen «pendiente» y los bancos de pruebas de `/dev/…`.
 
@@ -195,7 +194,7 @@ Sin lector de pantalla, en cualquiera de los dos móviles: responde «No, que me
 
 ### B. Personal, con TalkBack
 
-En Chrome (Android), con el rol «Limpieza». Usa la entrada manual donde la cámara no llegue. Con VoiceOver en un iPhone ya está hecho; la spec lo pide con TalkBack.
+En Chrome (Android), con el rol «Limpieza». Usa la entrada manual donde la cámara no llegue.
 
 1. En `/personal`, **se oye** «Escanea la puerta». Lee la etiqueta de la puerta, o escribe `214` en «Número de habitación» y pulsa «Ver la ficha».
 2. **Se oye** «Habitación 214» y el resumen de la ficha. Pulsa «Empezar».
@@ -221,8 +220,10 @@ El guion ya lo hace entero. Para verlo con tus ojos, en un navegador de escritor
 
 ## Lo que se puede decir
 
-Con lo pendiente de arriba, la frase para el pitch es esta:
+Los 55 criterios A y AA se cumplen o no aplican, y los dos recorridos están hechos con VoiceOver y con TalkBack. Mientras queden comprobaciones en [Pendiente](#pendiente), la frase para el pitch es esta:
 
-> Mi Sitio está revisado contra WCAG 2.2 AA, con estos pendientes: repetir con TalkBack en un Android los recorridos que ya están hechos con VoiceOver, y probar el alto contraste del sistema en un móvil.
+> Mi Sitio está revisado contra WCAG 2.2 AA, con estos pendientes: probar el alto contraste del sistema en un móvil y recorrer con lector de pantalla dos pantallas secundarias, la entrada desde un QR y «No encontrada».
+
+Cuando estén hechos los tres primeros puntos de [Pendiente](#pendiente), la frase pasa a ser «Mi Sitio cumple WCAG 2.2 AA». Los otros dos son mejoras, no incumplimientos.
 
 Cuando los puntos 1, 2 y 3 de [Pendiente](#pendiente) estén hechos sin fallos y el 4.1.3 pase a «Cumple», la frase pasa a ser «Mi Sitio cumple WCAG 2.2 AA».

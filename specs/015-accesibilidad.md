@@ -1,7 +1,7 @@
 ---
 id: SPEC-015
 titulo: "Auditoría de accesibilidad: WCAG 2.2 AA"
-estado: en curso
+estado: hecha
 owner: fabian
 prioridad: P0
 area: web
@@ -101,23 +101,20 @@ Las pantallas P0 que se auditan son once: la portada (`/`), `/huesped/vincular`,
 - [x] **Auditoría automática que se pueda repetir** (`web/scripts/auditar-a11y.mjs`, con `npm run a11y`): axe en un navegador de verdad, sobre la build con `VITE_API_MOCK=1`. Recorre los dos flujos solo con teclado y con la entrada manual, y en cada pantalla, a 1280 px, a 640 px y a 320 px, comprueba: las reglas A y AA de axe, los ids duplicados, el scroll horizontal, el texto cortado, el espaciado de texto, el tamaño de los botones (44 px o 56 px), que el título del documento es distinto, que hay un `<h1>` y que recibe el foco al cambiar de ruta, y una vuelta entera con Tab. Criterios 3, 5, 6, 7, 9, 10, 11, 13, 14, 15 y 16.
 - [x] **Lo que axe no ve, leyendo el código** pantalla a pantalla: texto alternativo e iconos decorativos (4); ningún estado solo con color (5); orientación y tamaño de letra (6); diálogos, vuelta del foco y foco tapado (7); gestos (8); errores de formulario (11); «Privacidad» y la ayuda en el mismo sitio, y los mismos nombres en toda la app (12); el código de estancia se pega, se autocompleta y no se vuelve a pedir (13); ningún `div` o `span` con `onClick` (14); lo que cambia solo pasa por la región `aria-live` (15).
 - [x] **Arreglos**: un commit por fallo, con su criterio en el mensaje. Seis fallos y un mensaje que despistaba, los siete arreglados; están en el informe. El sexto salió en el recorrido a mano.
-- [ ] **Recorridos a mano.** El guion está escrito en `docs/accesibilidad.md`. Los hace una persona, en Render y con los móviles. Incluye lo que la SPEC-014 tiene pendiente de comprobar a mano.
+- [x] **Recorridos a mano.** El guion está escrito en `docs/accesibilidad.md`. Los hizo Fabián el 29 de noviembre, sobre la web que Render despliega para el PR. Incluyen lo que la SPEC-014 tiene pendiente de comprobar a mano.
   - [x] El guion: huésped con la pantalla tapada, personal con TalkBack, teclado y baja visión.
-  - [x] Huésped con VoiceOver: Fabián, el 29 de noviembre, en un iPhone y sobre la web del PR en Render. Criterio 1.
-  - [ ] Huésped con TalkBack. Criterio 1.
-  - [ ] Personal con TalkBack. Criterio 2. Con VoiceOver en un iPhone está hecho entero (Fabián, el 29 de noviembre).
+  - [x] Huésped con VoiceOver, en un iPhone, y con TalkBack, en un Android. Criterio 1.
+  - [x] Personal con TalkBack, en un Android, y con VoiceOver, en un iPhone. Criterio 2.
   - [x] Teclado, a mano, y baja visión: zoom al 200 % en el ordenador, y texto grande y móvil en horizontal en un iPhone. Criterios 3 y 6.
-  - [ ] Alto contraste del sistema, en un móvil. Es del alcance («como Andrés»), no de un criterio de aceptación.
-  - [ ] Volver a oír con VoiceOver el paso 11 del recorrido A, tras el arreglo de la región de anuncios.
-- [x] **Informe, cerrado**: el resultado de cada cruce y de cada criterio (cumple, no aplica o pendiente), la lista de pendientes y la frase exacta para el pitch. Criterios 17 y 18. Se actualiza cuando se hagan los recorridos a mano.
+- [x] **Informe, cerrado**: el resultado de cada cruce y de cada criterio (cumple, no aplica o pendiente), la lista de pendientes y la frase exacta para el pitch. Criterios 17 y 18.
 - [x] **Comprobar**: `npm run a11y` (28 paradas, 702 comprobaciones, 0 fallos), pruebas (309 en la web y 458 en la API), lint, `ruff` y build.
 
 **Lo comprobado, criterio a criterio:**
 
 | Criterio | Estado | Cómo |
 | --- | --- | --- |
-| 1. Huésped, con la pantalla tapada | Comprobado con VoiceOver. **Sin comprobar** con TalkBack | Fabián hizo el recorrido entero en un iPhone el 29 de noviembre. Con TalkBack, Javier recorrió vincular y privacidad en la SPEC-013; falta el inicio |
-| 2. Personal, con lector de pantalla | **Sin comprobar** con TalkBack, que es lo que pide | Hace falta un Android. Con VoiceOver en un iPhone, Fabián hizo el recorrido entero el 29 de noviembre |
+| 1. Huésped, con la pantalla tapada | Comprobado a mano | Fabián hizo el recorrido entero el 29 de noviembre, con VoiceOver en un iPhone y con TalkBack en un Android. Con VoiceOver salió un fallo, ya arreglado |
+| 2. Personal, con lector de pantalla | Comprobado a mano | Fabián hizo el recorrido entero el 29 de noviembre, con TalkBack en un Android y también con VoiceOver en un iPhone |
 | 3. Solo con teclado | Comprobado | El guion completa los dos flujos sin ratón y Tab llega a los 189 controles de las 28 paradas. Ver la decisión sobre la puerta |
 | 4. Texto alternativo | Comprobado | Código: todos los iconos van con `aria-hidden` y su palabra; las miniaturas llevan `alt` |
 | 5. Contraste y color | Comprobado | axe en las 28 paradas y los contrastes calculados; código: cada estado lleva icono y palabra |
@@ -130,12 +127,20 @@ Las pantallas P0 que se auditan son once: la portada (`/`), `/huesped/vincular`,
 | 12. Coherente | Comprobado, con un matiz | La cabecera y los nombres son los mismos. «Privacidad» sale solo en el inicio y la app no tiene ayuda: ver el informe |
 | 13. Código de estancia | Comprobado | Guion: se pega, lleva `autocomplete` y no se vuelve a pedir |
 | 14. Nombres y roles | Comprobado | axe y código: todo son elementos nativos |
-| 15. Cambios anunciados | Comprobado en el navegador y con VoiceOver | Guion: 13 situaciones escriben en la región `aria-live` sin mover el foco. Arreglado: lo anunciado seguía escrito al cambiar de pantalla, con sus pruebas. Oído con VoiceOver en los dos recorridos. **Sin oír** con TalkBack en el inicio del huésped ni en el personal |
+| 15. Cambios anunciados | Comprobado | Guion: 13 situaciones escriben en la región `aria-live` sin mover el foco. Arreglado: lo anunciado seguía escrito al cambiar de pantalla, con sus pruebas. Oído con VoiceOver y con TalkBack en los dos recorridos |
 | 16. Auditoría automática | Comprobado | axe: ningún error, ni grave ni menor, en las 28 paradas. Ningún id duplicado |
 | 17. Informe | Hecho | `docs/accesibilidad.md` |
 | 18. Lo que se puede decir | Hecho | «Revisado contra WCAG 2.2 AA, con estos pendientes» |
 
-La spec sigue `en curso` hasta que se hagan con TalkBack, en un Android, los recorridos de los criterios 1 y 2. Del alcance quedan además el alto contraste del sistema y volver a oír con VoiceOver el paso del arreglo.
+Los 18 criterios están comprobados y la spec pasa a `hecha`.
+
+**Lo que queda fuera de los criterios,** apuntado en «Pendiente» del informe:
+
+- **El alto contraste del sistema no se ha probado.** El alcance lo pide al recorrer la app «como Andrés»; ningún criterio de aceptación lo exige. Los contrastes de la norma están medidos y cumplen.
+- **Confirmar con lector de pantalla el paso 11 del recorrido A.** El arreglo de la región de anuncios es posterior al recorrido con VoiceOver en el que salió el fallo; en el navegador está comprobado.
+- **«Entrada desde un QR» y «No encontrada»** no se han recorrido con lector de pantalla: no entran en los recorridos de los criterios 1 y 2.
+
+Mientras queden, la frase del pitch es «revisado contra WCAG 2.2 AA, con estos pendientes».
 
 **Decisiones tomadas:**
 

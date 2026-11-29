@@ -18,11 +18,8 @@ from app.contrato import (
     UltimaIntervencion,
 )
 from app.dominio.estancia import como_estancia, como_habitacion, objetos_iniciales
-
 from app.dominio.perfil import PERFIL_VACIO, con_niveles_del_perfil, error_del_perfil
-
 from app.dominio.textos import frases_objeto, frases_zona, resumen_voz
-
 from app.rutas.dependencias import AlmacenDep, EstanciaDelHuesped, RolHuesped
 from app.rutas.habitaciones import buscar_habitacion
 

@@ -71,11 +71,11 @@ Decisiones que la spec no fijaba:
 Tareas:
 
 - [x] **Frases** (`textos.py`): `en_el_sitio(zona, posicion)` → «a la izquierda del lavabo», «delante, en el centro de la mesilla derecha», «en el centro del escritorio»; `aviso_perfil_actualizado` y `aviso_deshecho`. Pruebas con las nueve posiciones.
-- [x] **Lógica pura** (`dominio/perfil.py`): `cambios_del_perfil(perfil, objetos, vistas, zonas)` devuelve el perfil nuevo y un cambio por objeto (clase, entrada anterior, entrada nueva). Pruebas de los criterios 1 a 4.
+- [x] **Lógica pura** (`dominio/perfil.py`): `cambios_del_perfil(estancia_id, perfil, objetos, zonas)` devuelve el perfil nuevo y un cambio por objeto (entrada anterior y entrada nueva). Pruebas de los criterios 1 a 4.
 - [x] **Almacén:** `aviso(aviso_id)`, y guardar y leer la entrada anterior por aviso. Se borra con `borrar_avisos` y con `reiniciar`.
 - [x] **Fijar** (`rutas/intervenciones.py`): tras `fijar_referencia`, guardar el perfil actualizado y registrar un aviso deshacible por cambio. Pruebas de ruta de los criterios 1 a 4 y 9.
 - [x] **`POST /avisos/{id}/deshacer`** (`rutas/avisos.py`): huésped con el código de la estancia del aviso. 404 si no existe, 403 con otro código, 401 sin rol, 409 si ya no se puede deshacer. Pruebas de los criterios 5, 6 y 9.
 - [x] **Mock de la web:** `deshacerAviso` y un aviso `perfil_actualizado` deshacible en los avisos de la demo, para la auditoría. Pruebas en `mock.test.ts`.
-- [x] **Inicio del huésped:** botón «Deshacer» en los avisos con `se_puede_deshacer`, con su nombre completo. Al pulsar llama a la API, refresca los avisos y anuncia el texto del aviso nuevo por la región `aria-live`, sin mover el foco. Si falla, dice qué ha pasado. Pruebas de componente de los criterios 7 y 8.
+- [x] **Inicio del huésped:** botón «Deshacer» en los avisos con `se_puede_deshacer`, con su nombre completo. Al pulsar llama a la API, refresca los avisos y anuncia el texto del aviso nuevo por la región `aria-live`. Como el botón desaparece, el foco pasa al título «Avisos». Si falla, dice qué ha pasado. Pruebas de componente de los criterios 7 y 8.
 - [x] Auditoría (`npm run a11y`), pruebas, lint y build.
 - [ ] Repasar los criterios (`/spec-cerrar`).

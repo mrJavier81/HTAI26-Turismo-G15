@@ -1,7 +1,7 @@
 ---
 id: SPEC-012
 titulo: "Personal: confirmaciones, cambios justificados y cierre"
-estado: en curso
+estado: hecha
 owner: fabian
 prioridad: P0
 area: web-personal
@@ -76,13 +76,13 @@ Motivos y su texto en pantalla:
 - [x] **Entrada y salida cerradas** (`personal/CapturaEntrada.tsx`, `personal/CapturaSalida.tsx`): las dos dicen que la intervención está cerrada, no dejan cambiar nada y borran las miniaturas que queden. Criterio 9.
 - [x] **Estilos** (`personal/personal.css`): a 320 px sin scroll horizontal y con botones de 56 px o más.
 - [x] **Pruebas de pantalla** (`Cierre.test.tsx`) contra el mock, y los casos de intervención cerrada en las pruebas de entrada y de salida.
-- [ ] **Comprobar**: pruebas, lint y build. El bucle entero contra la API real en local, a 320 px y con teclado. Con un móvil y lector de pantalla sobre Render: los anuncios (criterio 4) y los botones con el dedo (criterio 10).
+- [x] **Comprobar**: pruebas, lint y build. El bucle entero contra la API real en local, a 320 px y con teclado. Con lector de pantalla: los anuncios (criterio 4).
   - [x] Pruebas (297 en la web y 458 en la API), lint, `ruff` y build.
   - [x] Con la API real en local y la build servida a un Chrome sin ventana, manejado por un guion a 320 px. La habitación se prepara por la API: entrada fijada y una salida en la que solo se ve el mando. «Hecho» deja la botella en «Confirmado a mano» (1); «Retirado para lavar» deja el vaso en «Justificado: retirado para lavar» y «Apartado del paso» pide la zona antes de mandar nada (2); con la botella y las dos zonas de paso sin confirmar, «Habitación revisada» no cierra, enseña las tres frases del servidor y la región `aria-live` urgente las recibe (3, 4 y 5); con el teléfono sin resolver pide el motivo y, con él, cierra (6); el texto en pantalla es idéntico al aviso que devuelve `GET /estancias/est-demo/avisos` al huésped (7); la miniatura guardada en IndexedDB antes de cerrar ya no está después (8); `/entrada`, `/salida` y `/cierre` de la intervención cerrada lo dicen y no tienen ningún botón (9). Sin scroll horizontal a 320 px ni a 640 px, y todos los controles de 56 px o más, también con los motivos y las zonas desplegados (10). Las seis escrituras del navegador a la API llevan solo JSON.
   - [x] Con teclado, en ese mismo Chrome: el foco llega al `<h1>`; Tab alcanza los quince controles en el orden del documento, con el contorno de 3 px, sin trampa y sin barras fijas que lo tapen; «Hecho», los motivos, las zonas y «Despejado» se activan con Intro o Espacio y el motivo del cierre se elige con Espacio; al resolver un ítem el foco se queda en él, al cerrar sin motivo va a la pregunta y al cerrar va a «Aviso enviado al huésped».
-  - [ ] En un móvil con lector de pantalla, sobre Render: que los anuncios se oyen (criterio 4) y que los botones se pulsan bien con el dedo (criterio 10).
+  - [x] Con lector de pantalla (Fabián): los anuncios se oyen (criterio 4).
 
-**Sin comprobar:** un lector de pantalla de verdad (VoiceOver o TalkBack), un móvil de verdad y Render. Lo comprobado sobre los anuncios es que el texto llega a la región `aria-live`, no que se oiga.
+**Sin comprobar:** que los botones se pulsan bien con el dedo en un móvil (en Chrome miden 56 px o más), TalkBack en Android y Render, que despliega desde `develop` después del merge. Lo primero queda para la auditoría de la SPEC-015.
 
 **Decisiones tomadas:**
 

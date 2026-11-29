@@ -105,7 +105,13 @@ export function pasoSinDespejar(paso: PasoChecklist): boolean {
 
 // --- Importantes que se quedan sin resolver ---
 
-/** La lista corta de la spec. Va sin texto libre: se manda la etiqueta. */
+/**
+ * La lista corta de la spec. Va sin texto libre: se manda la etiqueta.
+ *
+ * El servidor reconoce las dos primeras por su texto (SPEC-028): si cambian
+ * aquí, cambian también en `ETIQUETAS_NO_ENCONTRADO` de
+ * `api/app/dominio/textos.py`. Una prueba de la API lo comprueba.
+ */
 export const MOTIVOS_PENDIENTE: readonly string[] = [
   "No lo encuentro",
   "El huésped se lo ha llevado",

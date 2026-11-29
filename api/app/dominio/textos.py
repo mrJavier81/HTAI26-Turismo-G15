@@ -6,7 +6,7 @@ clase, obstáculo y zona va con su artículo, y las frases evitan pronombres y
 adjetivos que cambien con el género («Va en…», «se ha sustituido»).
 """
 
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from datetime import UTC, datetime
 from typing import NamedTuple
 from zoneinfo import ZoneInfo
@@ -228,8 +228,19 @@ SIN_RESOLVER = frozenset({"pendiente", "falta", "movido"})
 imprescindibles sin resolver no dejan cerrar)."""
 
 NOTA_SIN_CONFIRMAR = "no se ha podido confirmar"
-"""La `nota` de un objeto que se cierra sin confirmar. El motivo que escribe el
+"""La `nota` de un objeto que se cierra sin confirmar. El texto que escribe el
 personal no llega al huésped por ningún sitio."""
+
+ETIQUETAS_NO_ENCONTRADO = ("No lo encuentro", "El huésped se lo ha llevado")
+"""Los motivos del cierre que cuentan que el objeto se ha buscado y no está.
+
+Son dos etiquetas de la pantalla de cierre (SPEC-012), tal como las manda la
+web en `motivos`. El huésped no las oye: oye la frase de aquí, la misma para
+las dos (SPEC-028). Si cambian en la web, falla una prueba de `test_textos.py`.
+"""
+
+NOTA_NO_ENCONTRADO = "no se ha encontrado"
+"""La `nota` de un objeto que se cierra sin encontrar (SPEC-028)."""
 
 
 def nota_motivo(motivo: Motivo) -> str:
@@ -240,47 +251,99 @@ def nota_motivo(motivo: Motivo) -> str:
     return MOTIVOS[motivo]
 
 
-def sin_confirmar(items: list[ItemChecklist]) -> list[ClaseObjeto]:
-    """Las clases de los ítems que se cierran sin resolver, en su orden."""
-    return [item.clase for item in items if item.estado in SIN_RESOLVER]
+def dice_no_encontrado(motivo: str) -> bool:
+    """Si el motivo del personal es una de `ETIQUETAS_NO_ENCONTRADO`.
+
+    No distingue mayúsculas ni espacios al principio y al final. Cualquier
+    otro texto es un motivo sin más: no se interpreta ni se reenvía.
+    """
+    return motivo.strip().casefold() in {
+        etiqueta.casefold() for etiqueta in ETIQUETAS_NO_ENCONTRADO
+    }
+
+
+def sin_encontrar(
+    items: list[ItemChecklist], no_encontrados: Collection[str]
+) -> list[ClaseObjeto]:
+    """Las clases de los ítems que se cierran sin encontrar, en su orden.
+
+    `no_encontrados` son los `objeto_id` que decide el cierre
+    (`dominio.intervencion.objetos_sin_encontrar`).
+    """
+    return [
+        item.clase
+        for item in items
+        if item.estado in SIN_RESOLVER and item.objeto_id in no_encontrados
+    ]
+
+
+def sin_confirmar(
+    items: list[ItemChecklist], no_encontrados: Collection[str] = ()
+) -> list[ClaseObjeto]:
+    """Las clases de los demás ítems que se cierran sin resolver, en su orden."""
+    return [
+        item.clase
+        for item in items
+        if item.estado in SIN_RESOLVER and item.objeto_id not in no_encontrados
+    ]
 
 
 def _mayuscula(texto: str) -> str:
     return texto[:1].upper() + texto[1:]
 
 
-def _balance(cambios: list[Cambio], no_confirmados: list[ClaseObjeto]) -> str:
+def _balance(
+    cambios: list[Cambio],
+    no_encontrados: list[ClaseObjeto],
+    no_confirmados: list[ClaseObjeto],
+) -> str:
     """Cómo ha quedado la habitación, sin decir nunca algo que no se ha visto.
 
     - Todo confirmado: «Todo en su sitio.» o «Todo en su sitio salvo: …; ….»
-    - Con objetos sin confirmar no se dice «Todo en su sitio»: primero los
-      cambios, si los hay, y al final «No se ha podido confirmar el cepillo
-      de dientes.»
+    - Con objetos sin resolver no se dice «Todo en su sitio»: primero los
+      cambios, si los hay; después «No se ha encontrado el teléfono.»; y al
+      final «No se ha podido confirmar el cepillo de dientes.»
     """
     lista_cambios = "; ".join(texto_cambio(c) for c in cambios)
-    if not no_confirmados:
+    if not no_encontrados and not no_confirmados:
         if not cambios:
             return "Todo en su sitio."
         return f"Todo en su sitio salvo: {lista_cambios}."
-    verbo = "ha" if len(no_confirmados) == 1 else "han"
-    objetos = lista_natural(con_articulo(clase) for clase in no_confirmados)
     frases = [f"{_mayuscula(lista_cambios)}."] if cambios else []
-    frases.append(f"No se {verbo} podido confirmar {objetos}.")
+    if no_encontrados:
+        verbo = "ha" if len(no_encontrados) == 1 else "han"
+        objetos = lista_natural(con_articulo(clase) for clase in no_encontrados)
+        frases.append(f"No se {verbo} encontrado {objetos}.")
+    if no_confirmados:
+        verbo = "ha" if len(no_confirmados) == 1 else "han"
+        objetos = lista_natural(con_articulo(clase) for clase in no_confirmados)
+        frases.append(f"No se {verbo} podido confirmar {objetos}.")
     return " ".join(frases)
 
 
-def _como_ha_quedado(items: list[ItemChecklist], zonas: list[Zona]) -> str:
-    return _balance(cambios_justificados(items, zonas), sin_confirmar(items))
+def _como_ha_quedado(
+    items: list[ItemChecklist], zonas: list[Zona], no_encontrados: Collection[str]
+) -> str:
+    return _balance(
+        cambios_justificados(items, zonas),
+        sin_encontrar(items, no_encontrados),
+        sin_confirmar(items, no_encontrados),
+    )
 
 
 def aviso_cierre(
-    intervencion: Intervencion, items: list[ItemChecklist], zonas: list[Zona]
+    intervencion: Intervencion,
+    items: list[ItemChecklist],
+    zonas: list[Zona],
+    no_encontrados: Collection[str] = (),
 ) -> str:
     """El aviso al huésped al cerrar una intervención.
 
     «Limpieza terminada a las 11:42. Todo en su sitio salvo: el vaso se ha
     retirado para lavar.» `items` son todos los del checklist: también los que
-    se cierran sin resolver, que se nombran sin el motivo.
+    se cierran sin resolver. De esos, los `objeto_id` de `no_encontrados` se
+    nombran con «No se ha encontrado…» y los demás con «No se ha podido
+    confirmar…».
     """
     if intervencion.cerrada_en is None:
         raise ValueError("La intervención tiene que estar cerrada para avisar.")
@@ -289,7 +352,7 @@ def aviso_cierre(
         encabezado = f"Mantenimiento ha terminado {hora}."
     else:
         encabezado = f"Limpieza terminada {hora}."
-    return f"{encabezado} {_como_ha_quedado(items, zonas)}"
+    return f"{encabezado} {_como_ha_quedado(items, zonas, no_encontrados)}"
 
 
 def resumen_voz(
@@ -297,13 +360,15 @@ def resumen_voz(
     ultima_intervencion: UltimaIntervencion | None,
     items: list[ItemChecklist] | None = None,
     ahora: datetime | None = None,
+    no_encontrados: Collection[str] = (),
 ) -> str:
     """Lo que se oye al escanear la puerta.
 
     Sin intervenciones: «Habitación 214. Preparada.» Tras un cierre:
     «Habitación 214. Revisada hoy a las 11:42. Todo en su sitio.» `items` es el
-    checklist con el que se cerró la última intervención: cuenta lo mismo que
-    su aviso. Sin él, solo se dice «Todo en su sitio» si `todo_en_su_sitio`.
+    checklist con el que se cerró la última intervención y `no_encontrados`,
+    los objetos que se cerraron sin encontrar: cuenta lo mismo que su aviso.
+    Sin `items`, solo se dice «Todo en su sitio» si `todo_en_su_sitio`.
     """
     if ultima_intervencion is None:
         return f"{habitacion.nombre}. Preparada."
@@ -311,7 +376,8 @@ def resumen_voz(
     cuando = _dia(cerrada, ahora or datetime.now(UTC))
     revisada = f"{habitacion.nombre}. Revisada {cuando} {a_las(cerrada)}."
     if items is not None:
-        return f"{revisada} {_como_ha_quedado(items, habitacion.zonas)}"
+        balance = _como_ha_quedado(items, habitacion.zonas, no_encontrados)
+        return f"{revisada} {balance}"
     if ultima_intervencion.todo_en_su_sitio:
         return f"{revisada} Todo en su sitio."
     return revisada

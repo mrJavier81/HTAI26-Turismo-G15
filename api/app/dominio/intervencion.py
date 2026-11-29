@@ -5,7 +5,7 @@ guardan lo que devuelven. Comparar y decidir si se puede cerrar es de SPEC-004
 (`dominio.comparacion`); las frases, de SPEC-006 (`dominio.textos`).
 """
 
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable, Mapping
 from typing import get_args
 
 from pydantic import Field
@@ -28,7 +28,9 @@ from app.contrato import (
 from app.dominio.comparacion import Confirmacion, comparar, evaluar_cierre
 from app.dominio.estancia import NIVEL_FUERA_DEL_PERFIL
 from app.dominio.textos import (
+    NOTA_NO_ENCONTRADO,
     NOTA_SIN_CONFIRMAR,
+    dice_no_encontrado,
     instruccion,
     nota_motivo,
     texto_ubicacion,
@@ -39,6 +41,10 @@ CLASES_DE_OBJETO: frozenset[str] = frozenset(get_args(ClaseObjeto))
 
 QUEDAN_EN_SU_SITIO = frozenset({"ok", "hecho"})
 """Estados de un ítem que, al cerrar, dejan el objeto `en_su_sitio`."""
+
+NO_VISTOS = frozenset({"falta", "pendiente"})
+"""Estados de un ítem que el detector no ha visto en ninguna zona. Un `movido`
+sí se ha visto, en otro sitio: de ese no se dice que no se ha encontrado."""
 
 RETIRAN = frozenset({"retirado_para_lavar", "colgado_guardado"})
 """Motivos que, sin zona nueva, dejan el objeto `retirado`."""
@@ -60,6 +66,9 @@ class TrabajoIntervencion(Modelo):
     checklist_cierre: Checklist | None = None
     """El checklist con el que se cerró. Lo cuentan el aviso y el resumen de voz,
     y es el que se devuelve después: los objetos ya han cambiado con el cierre."""
+    no_encontrados: list[str] = Field(default_factory=list)
+    """Se rellena al cerrar: los `objeto_id` que se cerraron sin encontrar
+    (SPEC-028). Es lo único que queda de los motivos: su texto no se guarda."""
 
 
 # --- Fijar la referencia ---
@@ -273,19 +282,39 @@ def todo_en_su_sitio(items: list[ItemChecklist]) -> bool:
     return all(item.estado in QUEDAN_EN_SU_SITIO for item in items)
 
 
+def objetos_sin_encontrar(
+    items: list[ItemChecklist], motivos: Mapping[str, str]
+) -> list[str]:
+    """Los `objeto_id` que se cierran sin encontrar, en el orden del checklist.
+
+    Son los ítems que el detector no ha visto (`NO_VISTOS`) y cuyo motivo, de
+    los que manda el personal al cerrar, dice que se ha buscado y no está
+    (`textos.dice_no_encontrado`). El aviso, el resumen y la `nota` los cuentan
+    con «no se ha encontrado» en vez de «no se ha podido confirmar» (SPEC-028).
+    """
+    return [
+        item.objeto_id
+        for item in items
+        if item.estado in NO_VISTOS
+        and dice_no_encontrado(motivos.get(item.objeto_id, ""))
+    ]
+
+
 def aplicar_cierre(
     objetos: list[ObjetoEstancia],
     items: list[ItemChecklist],
     zonas: list[Zona],
     rol: Rol,
     fecha: str,
+    no_encontrados: Collection[str] = (),
 ) -> list[ObjetoEstancia]:
     """Lo que el cierre deja en los objetos de la estancia.
 
     - `ok` o `hecho`: `en_su_sitio`, confirmado por el rol en esa fecha.
     - `justificado`: según el motivo (ver las Notas de la spec) y con su nota.
-    - Un importante sin resolver: `sin_confirmar`, con `NOTA_SIN_CONFIRMAR`.
-      El motivo que escribe el personal no se guarda: no llega al huésped.
+    - Un importante sin resolver: `sin_confirmar`, con `NOTA_NO_ENCONTRADO` si
+      está en `no_encontrados` y con `NOTA_SIN_CONFIRMAR` si no. El texto que
+      escribe el personal no se guarda ni llega al huésped.
     Los objetos que no salen en el checklist no cambian.
     """
     por_zona = {zona.id: zona for zona in zonas}
@@ -295,7 +324,9 @@ def aplicar_cierre(
         objeto = objeto.model_copy(deep=True)
         item = por_objeto.get(objeto.id)
         if item is not None:
-            _cerrar_objeto(objeto, item, por_zona, rol, fecha)
+            _cerrar_objeto(
+                objeto, item, por_zona, rol, fecha, objeto.id in no_encontrados
+            )
         resultado.append(objeto)
     return resultado
 
@@ -306,6 +337,7 @@ def _cerrar_objeto(
     zonas: dict[str, Zona],
     rol: Rol,
     fecha: str,
+    no_encontrado: bool = False,
 ) -> None:
     if item.estado in QUEDAN_EN_SU_SITIO:
         objeto.situacion = "en_su_sitio"
@@ -323,7 +355,7 @@ def _cerrar_objeto(
             objeto.situacion = "en_su_sitio"
     else:
         objeto.situacion = "sin_confirmar"
-        objeto.nota = NOTA_SIN_CONFIRMAR
+        objeto.nota = NOTA_NO_ENCONTRADO if no_encontrado else NOTA_SIN_CONFIRMAR
         return
     objeto.confirmado_en = fecha
     objeto.confirmado_por = rol

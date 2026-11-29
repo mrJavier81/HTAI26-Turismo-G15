@@ -4,7 +4,9 @@ Las frases son literales: las pruebas las comparan tal cual. Cada prueba
 lleva el número del criterio que comprueba.
 """
 
+import re
 from datetime import datetime
+from pathlib import Path
 from typing import get_args
 
 import pytest
@@ -20,6 +22,8 @@ from app.contrato import (
     UltimaIntervencion,
 )
 from app.dominio.textos import (
+    ETIQUETAS_NO_ENCONTRADO,
+    NOTA_NO_ENCONTRADO,
     NOTA_SIN_CONFIRMAR,
     Cambio,
     a_las,
@@ -28,6 +32,7 @@ from app.dominio.textos import (
     bloqueo_paso,
     cambios_justificados,
     con_articulo,
+    dice_no_encontrado,
     instruccion,
     lista_natural,
     nota_motivo,
@@ -505,3 +510,130 @@ def test_nota_de_un_justificado_vale_para_cualquier_clase(
 
 def test_nota_sin_confirmar_no_lleva_el_motivo() -> None:
     assert NOTA_SIN_CONFIRMAR == "no se ha podido confirmar"
+
+
+# --- SPEC-028. Objetos que se cierran sin encontrar ---
+#
+# Los números de estas pruebas son los criterios de la SPEC-028.
+
+TELEFONO_SIN_VER = item(clase="telefono", estado="falta")
+
+
+def test_028_1_aviso_con_un_objeto_sin_encontrar() -> None:
+    items = [item(estado="ok"), TELEFONO_SIN_VER]
+    assert aviso_cierre(intervencion(), items, ZONAS, ["obj-telefono"]) == (
+        "Limpieza terminada a las 11:42. No se ha encontrado el teléfono."
+    )
+
+
+def test_028_2_aviso_con_varios_sin_encontrar_concuerda_en_plural() -> None:
+    items = [item(clase="mando", estado="pendiente"), TELEFONO_SIN_VER]
+    aviso = aviso_cierre(intervencion(), items, ZONAS, ["obj-mando", "obj-telefono"])
+    assert aviso == (
+        "Limpieza terminada a las 11:42. No se han encontrado el mando y el teléfono."
+    )
+
+
+def test_028_3_primero_los_cambios_despues_lo_no_encontrado_y_al_final_lo_demas() -> (
+    None
+):
+    items = [
+        CEPILLO_SIN_RESOLVER,
+        TELEFONO_SIN_VER,
+        item(clase="vaso", estado="justificado", motivo="retirado_para_lavar"),
+    ]
+    assert aviso_cierre(intervencion(), items, ZONAS, ["obj-telefono"]) == (
+        "Limpieza terminada a las 11:42. El vaso se ha retirado para lavar. "
+        "No se ha encontrado el teléfono. "
+        "No se ha podido confirmar el cepillo de dientes."
+    )
+
+
+@pytest.mark.parametrize("clase", get_args(ClaseObjeto))
+def test_028_4_y_5_nunca_todo_en_su_sitio_y_cada_clase_con_su_articulo(
+    clase: str,
+) -> None:
+    items = [item(estado="ok"), item(clase=clase, estado="falta")]
+    texto = aviso_cierre(intervencion(), items, ZONAS, [f"obj-{clase}"])
+    assert "Todo en su sitio" not in texto
+    assert texto.endswith(f"No se ha encontrado {con_articulo(clase)}.")
+    for mal in _mal_dichos():
+        assert mal not in texto
+
+
+def test_028_6_resumen_con_un_objeto_sin_encontrar() -> None:
+    resumen = resumen_voz(
+        HABITACION,
+        ultima(todo=False),
+        [TELEFONO_SIN_VER],
+        ahora=AHORA,
+        no_encontrados=["obj-telefono"],
+    )
+    assert resumen == (
+        "Habitación 214. Revisada hoy a las 11:42. No se ha encontrado el teléfono."
+    )
+    # Cuenta lo mismo que el aviso.
+    aviso = aviso_cierre(intervencion(), [TELEFONO_SIN_VER], ZONAS, ["obj-telefono"])
+    assert resumen.split("11:42. ")[1] == aviso.split("11:42. ")[1]
+
+
+def test_028_sin_la_lista_de_no_encontrados_se_oye_lo_de_siempre() -> None:
+    assert aviso_cierre(intervencion(), [TELEFONO_SIN_VER], ZONAS) == (
+        "Limpieza terminada a las 11:42. No se ha podido confirmar el teléfono."
+    )
+
+
+def test_028_un_objeto_resuelto_no_se_da_por_no_encontrado() -> None:
+    items = [item(clase="telefono", estado="hecho")]
+    assert aviso_cierre(intervencion(), items, ZONAS, ["obj-telefono"]) == (
+        "Limpieza terminada a las 11:42. Todo en su sitio."
+    )
+
+
+def test_028_nota_de_un_objeto_sin_encontrar() -> None:
+    assert NOTA_NO_ENCONTRADO == "no se ha encontrado"
+
+
+@pytest.mark.parametrize(
+    "motivo",
+    [
+        "No lo encuentro",
+        "El huésped se lo ha llevado",
+        " no lo encuentro ",
+        "EL HUÉSPED SE LO HA LLEVADO\n",
+    ],
+)
+def test_028_11_las_etiquetas_se_reconocen_sin_mirar_mayusculas_ni_espacios(
+    motivo: str,
+) -> None:
+    assert dice_no_encontrado(motivo)
+
+
+@pytest.mark.parametrize(
+    "motivo",
+    ["", "Otro", "No lo encuentro, creo", "MOTIVO-ESCRITO No lo encuentro."],
+)
+def test_028_9_cualquier_otro_texto_no_es_una_etiqueta(motivo: str) -> None:
+    assert not dice_no_encontrado(motivo)
+
+
+CONFIRMACIONES_TS = (
+    Path(__file__).resolve().parents[2]
+    / "web"
+    / "src"
+    / "personal"
+    / "confirmaciones.ts"
+)
+
+
+def test_028_12_las_etiquetas_son_las_que_manda_la_web() -> None:
+    """Si alguien cambia una etiqueta en la web, el servidor dejaría de reconocerla."""
+    fuente = CONFIRMACIONES_TS.read_text(encoding="utf-8")
+    lista = re.search(r"MOTIVOS_PENDIENTE[^=]*=\s*\[(.*?)\]", fuente, re.DOTALL)
+    assert lista, "No encuentro MOTIVOS_PENDIENTE en confirmaciones.ts."
+    etiquetas_web = re.findall(r'"([^"]+)"', lista.group(1))
+    for etiqueta in ETIQUETAS_NO_ENCONTRADO:
+        assert etiqueta in etiquetas_web, (
+            f"«{etiqueta}» ya no está en MOTIVOS_PENDIENTE de la web: "
+            "cámbiala también en ETIQUETAS_NO_ENCONTRADO de textos.py."
+        )

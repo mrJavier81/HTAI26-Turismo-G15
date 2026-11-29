@@ -19,6 +19,7 @@ from app.contrato import (
     ItemChecklist,
     Motivo,
     Nivel,
+    ObjetoEstancia,
     Posicion,
     UltimaIntervencion,
     Zona,
@@ -381,3 +382,93 @@ def resumen_voz(
     if ultima_intervencion.todo_en_su_sitio:
         return f"{revisada} Todo en su sitio."
     return revisada
+
+
+# --- Para el huésped: «¿Dónde está…?» y «¿Qué hay aquí?» (SPEC-017) ---
+
+NO_ESTA = frozenset({"retirado", "no_disponible"})
+"""Situaciones de un objeto que no está en la habitación: se dice su nota."""
+
+NOTA_NO_ESTA = {"retirado": "se ha retirado", "no_disponible": "no está disponible"}
+"""Lo que se dice de un objeto que no está en la habitación y no tiene nota."""
+
+NOTA_NO_SE_VIO = "no se vio en la última revisión"
+"""Lo que se dice de un objeto que la captura de entrada no vio (`no_estaba`)."""
+
+
+def _se_da_por_alli(objeto: ObjetoEstancia) -> bool:
+    """Si el objeto cuenta como presente en su zona.
+
+    Cuenta si se ha confirmado allí, o si nadie lo ha comprobado todavía y es
+    su sitio de partida. No cuenta si no está en la habitación, si la
+    captura no lo vio o si se cerró sin encontrarlo o sin confirmarlo: de
+    esos no se dice que están en ningún sitio.
+    """
+    if objeto.situacion == "en_su_sitio":
+        return True
+    return objeto.situacion == "sin_confirmar" and objeto.nota is None
+
+
+def frase_donde_esta(
+    objeto: ObjetoEstancia, zonas: list[Zona], ahora: datetime | None = None
+) -> str:
+    """Lo que se oye al preguntar por un objeto.
+
+    - En su sitio: «El mando está en la mesilla derecha, delante a la
+      izquierda. Confirmado hoy a las 11:42.»
+    - Sin comprobar: «… delante a la izquierda. Todavía no se ha comprobado.»
+    - Fuera de la habitación, su nota: «El vaso se ha retirado para lavar.»
+    - Sin encontrar, sin confirmar o sin ver: lo que pasó y su sitio: «El
+      teléfono no se ha encontrado. Su sitio es el escritorio, a la izquierda.»
+    """
+    sujeto = _mayuscula(con_articulo(objeto.clase))
+    if objeto.situacion in NO_ESTA:
+        return f"{sujeto} {objeto.nota or NOTA_NO_ESTA[objeto.situacion]}."
+
+    por_id = {zona.id: zona for zona in zonas}
+    zona = por_id.get(objeto.zona_id) if objeto.zona_id else None
+    if zona is None or objeto.posicion is None:
+        return f"No hay ningún sitio anotado para {con_articulo(objeto.clase)}."
+    sitio = f"{zona.articulo} {texto_ubicacion(zona, objeto.posicion)}"
+
+    if not _se_da_por_alli(objeto):
+        que_paso = NOTA_NO_SE_VIO if objeto.situacion == "no_estaba" else objeto.nota
+        return f"{sujeto} {que_paso}. Su sitio es {sitio}."
+
+    frases = [f"{sujeto} está en {sitio}."]
+    if objeto.nota:
+        # Un cambio que lo ha dejado en otra zona: «Se ha apartado del paso.»
+        frases.append(f"{_mayuscula(objeto.nota)}.")
+    if objeto.situacion == "en_su_sitio" and objeto.confirmado_en:
+        cuando = _dia(en_madrid(objeto.confirmado_en), ahora or datetime.now(UTC))
+        frases.append(f"Confirmado {cuando} {a_las(objeto.confirmado_en)}.")
+    else:
+        frases.append("Todavía no se ha comprobado.")
+    return " ".join(frases)
+
+
+def frase_que_hay(zona: Zona, objetos: list[ObjetoEstancia]) -> str:
+    """Lo que se oye al escanear la etiqueta de una zona.
+
+    «Mesilla derecha: mando y botella.» o «Mesilla izquierda: no hay nada
+    anotado.» Solo nombra lo que se da por allí, en el orden de `objetos`.
+    """
+    nombres = [
+        nombre(objeto.clase)
+        for objeto in objetos
+        if objeto.zona_id == zona.id and _se_da_por_alli(objeto)
+    ]
+    contenido = lista_natural(nombres) if nombres else "no hay nada anotado"
+    return f"{_mayuscula(zona.nombre)}: {contenido}."
+
+
+def frases_objeto(
+    objetos: list[ObjetoEstancia], zonas: list[Zona], ahora: datetime | None = None
+) -> dict[str, str]:
+    """`Estado.frases_objeto`: de cada objeto, su «¿Dónde está…?»."""
+    return {objeto.id: frase_donde_esta(objeto, zonas, ahora) for objeto in objetos}
+
+
+def frases_zona(zonas: list[Zona], objetos: list[ObjetoEstancia]) -> dict[str, str]:
+    """`Estado.frases_zona`: de cada zona de la habitación, su «¿Qué hay aquí?»."""
+    return {zona.id: frase_que_hay(zona, objetos) for zona in zonas}

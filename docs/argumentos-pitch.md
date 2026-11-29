@@ -102,5 +102,6 @@ Lo añade cada spec al cerrarse, si aporta algo que se pueda contar: el argument
 | 013 | El huésped acepta qué se guarda y puede borrarlo todo | Recorrido con VoiceOver de la SPEC-015 | La pantalla de privacidad |
 | 014 | Escanea la puerta y oye qué ha pasado: «Limpieza terminada a las 11:42. Todo en su sitio» | Probado en el móvil | El final del vídeo |
 | 015 | Revisado contra WCAG 2.2 AA y probado con VoiceOver y TalkBack sin mirar | `docs/accesibilidad.md` | — |
+| 017 | **Encuentra sus cosas sin ver:** escanea la mesilla y oye «Mesilla derecha: mando y botella», o pulsa «Mando» y oye dónde está y a qué hora se comprobó | Pruebas de las frases y del bucle entero en la API; probado en el móvil con VoiceOver y TalkBack | Lucía escanea su mesilla y oye lo que hay encima |
 | 018 | **Recorrido guiado sin acompañante**, con referencias táctiles («hasta tocar el pie de la cama») y no en pasos, que no sirven a quien va en silla de ruedas | Probado en el móvil | Lucía entra y la app la lleva hasta su mesilla |
 | 028 | Nunca información falsa: «No se ha encontrado el mando» en vez de «Todo en su sitio» | Pruebas y Chrome de Android | Variante del final |

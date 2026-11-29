@@ -766,6 +766,46 @@ async function flujoHuesped(origen) {
   await esperarPantalla("Tu habitación");
   pantallaActual = "Inicio del huésped";
 
+  // El perfil desde casa (SPEC-019), con teclado.
+  await pulsar(enlace("Tu perfil"), "Tu perfil");
+  await esperarPantalla("Tu perfil");
+  await parada("Perfil del huésped", {
+    pantalla: "/huesped/perfil",
+    grupo: "huesped",
+    porRuta: true,
+  });
+  const anadido = await pulsar(boton("Añadir mando"), "Añadir mando");
+  comprobar(
+    "7",
+    "Al añadir un objeto, el foco va a su título",
+    anadido?.etiqueta === "h3" && anadido.nombre === "Mando",
+    anadido?.nombre,
+  );
+  comprobar(
+    "15",
+    "Al añadir un objeto, anuncia que se ha guardado",
+    (await anuncios()).educado === "Has añadido el mando. Guardado.",
+    (await anuncios()).educado,
+  );
+  const zonaMando = page
+    .getByRole("article", { name: "Mando" })
+    .getByLabel("Dónde lo quieres");
+  await enfocar(zonaMando, "Dónde lo quieres");
+  await zonaMando.selectOption("mesilla-izquierda");
+  await asentar();
+  comprobar(
+    "15",
+    "Al elegir la zona, anuncia «Guardado.» sin mover el foco",
+    (await anuncios()).educado === "Guardado." && (await esFoco(zonaMando)),
+  );
+  await parada("Perfil del huésped, con zona y posición", {
+    pantalla: "/huesped/perfil",
+    grupo: "huesped",
+  });
+  await pulsar(enlace("Volver al inicio"), "Volver al inicio");
+  await esperarPantalla("Tu habitación");
+  pantallaActual = "Inicio del huésped";
+
   // La casilla de la voz de la app.
   const casilla = page.getByRole("checkbox");
   await pulsar(casilla, "Voz de la app", "Space");

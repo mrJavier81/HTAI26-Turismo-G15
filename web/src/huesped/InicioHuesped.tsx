@@ -95,6 +95,9 @@ function Inicio({ codigo }: { codigo: string }) {
         <Link className="boton boton-secundario" to="/huesped/recorrido">
           Recorrido guiado
         </Link>
+        <Link className="boton boton-secundario" to="/huesped/perfil">
+          Tu perfil
+        </Link>
         <Link className="boton boton-secundario" to="/huesped/privacidad">
           Privacidad
         </Link>

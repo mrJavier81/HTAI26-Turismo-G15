@@ -96,6 +96,9 @@ def estado(estancia: EstanciaDelHuesped, almacen: AlmacenDep) -> Estado:
         ),
         ultima_intervencion=ultima,
         objetos=almacen.objetos(estancia.id),
+        # Las frases de «¿Dónde está…?» y «¿Qué hay aquí?»: las rellena SPEC-017.
+        frases_objeto={},
+        frases_zona={},
     )
 
 

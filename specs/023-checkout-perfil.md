@@ -1,8 +1,8 @@
 ---
 id: SPEC-023
 titulo: "Check-out: guardar o borrar el perfil, y volver con él"
-estado: libre
-owner: —
+estado: en curso
+owner: jose
 prioridad: P1
 area: web-huesped
 estimacion: 3.5h

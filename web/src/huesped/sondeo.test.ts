@@ -8,6 +8,7 @@ import type { Aviso } from "../contrato/tipos";
 import { guardarMarca, leerMarca } from "./memoria";
 import {
   crearMotor,
+  FRASE_DESHACER_SIN_RED,
   SONDEO_MS,
   type MotorInicio,
   type VistaInicio,
@@ -23,6 +24,7 @@ const api = vi.hoisted(() => ({
   vincular: vi.fn(),
   estado: vi.fn(),
   avisos: vi.fn(),
+  deshacerAviso: vi.fn(),
 }));
 vi.mock("../api/cliente", () => ({ api }));
 
@@ -266,5 +268,45 @@ describe("motor del inicio del huésped", () => {
 
     await vi.advanceTimersByTimeAsync(SONDEO_MS * 2);
     expect(api.vincular).toHaveBeenCalledOnce();
+  });
+
+  // --- SPEC-020: deshacer un aviso del perfil ---
+
+  const anotado: Aviso = {
+    ...aviso(
+      "av-p",
+      30,
+      "He anotado el cepillo de dientes a la izquierda del lavabo.",
+    ),
+    tipo: "perfil_actualizado",
+    se_puede_deshacer: true,
+  };
+
+  it("SPEC-020: si ya no se puede deshacer, lo dice y quita el botón", async () => {
+    servidor.avisos = [ayer, anotado];
+    await abrir();
+    api.deshacerAviso.mockRejectedValue(
+      new FalloApi(409, "Este aviso ya está deshecho o no se puede deshacer."),
+    );
+
+    expect(await motor.deshacer("av-p")).toBe(true);
+
+    expect(dicho()).toEqual([
+      "Este aviso ya está deshecho o no se puede deshacer.",
+    ]);
+    const enVista = vista.datos?.avisos.find((a) => a.id === "av-p");
+    expect(enVista?.se_puede_deshacer).toBe(false);
+  });
+
+  it("SPEC-020: sin conexión, lo dice y el botón sigue ahí", async () => {
+    servidor.avisos = [ayer, anotado];
+    await abrir();
+    api.deshacerAviso.mockRejectedValue(SIN_CONEXION);
+
+    expect(await motor.deshacer("av-p")).toBe(false);
+
+    expect(dicho()).toEqual([FRASE_DESHACER_SIN_RED]);
+    const enVista = vista.datos?.avisos.find((a) => a.id === "av-p");
+    expect(enVista?.se_puede_deshacer).toBe(true);
   });
 });

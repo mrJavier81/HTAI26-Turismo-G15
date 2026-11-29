@@ -114,9 +114,36 @@ describe("cliente mock", () => {
     const avisos = await cliente.avisos("est-demo");
 
     expect(avisos.map((a) => a.texto)).toEqual([
+      "He anotado el cepillo de dientes a la izquierda del lavabo.",
       "Limpieza terminada a las 11:42. Todo en su sitio.",
     ]);
-    expect(await cliente.avisos("est-demo", avisos[0].fecha)).toEqual([]);
+    expect(avisos.map((a) => a.se_puede_deshacer)).toEqual([true, false]);
+    expect(await cliente.avisos("est-demo", avisos[1].fecha)).toEqual([]);
+  });
+
+  it("deshace el aviso del perfil una sola vez (SPEC-020)", async () => {
+    const cliente = crearCliente();
+    const [perfil, cierre] = await cliente.avisos("est-demo");
+
+    const [original, deshecho] = await cliente.deshacerAviso(perfil.id);
+
+    expect(original).toEqual({ ...perfil, se_puede_deshacer: false });
+    expect(deshecho.texto).toBe(
+      "Deshecho. El cepillo de dientes vuelve a la derecha del lavabo.",
+    );
+    expect(deshecho.se_puede_deshacer).toBe(false);
+    // Llega con `desde` y queda el último, después de los fijos.
+    expect(await cliente.avisos("est-demo", cierre.fecha)).toEqual([deshecho]);
+    expect((await cliente.avisos("est-demo")).at(-1)).toEqual(deshecho);
+
+    const otraVez = await cliente.deshacerAviso(perfil.id).catch((e) => e);
+    expect(otraVez).toMatchObject({ estado: 409 });
+    expect(
+      await cliente.deshacerAviso(cierre.id).catch((e) => e),
+    ).toMatchObject({ estado: 409 });
+    expect(
+      await cliente.deshacerAviso("av-no-existe").catch((e) => e),
+    ).toMatchObject({ estado: 404 });
   });
 
   it("lee y guarda el perfil, y lo lleva al estado y a la ficha (SPEC-019)", async () => {

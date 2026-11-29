@@ -80,3 +80,14 @@ a.boton {
   align-items: center;
   min-height: var(--tam-toque);
 }
+
+/* Deshacer un aviso del perfil (SPEC-020): debajo del texto, en su línea */
+.avisos .deshacer {
+  display: flex;
+  margin-top: var(--espacio-s);
+}
+
+.avisos .deshacer[aria-disabled="true"] {
+  cursor: progress;
+  opacity: 0.6;
+}

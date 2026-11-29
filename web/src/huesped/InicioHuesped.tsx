@@ -92,6 +92,9 @@ function Inicio({ codigo }: { codigo: string }) {
         <button type="button" onClick={repetirUltimo}>
           Repetir el último aviso
         </button>
+        <Link className="boton boton-secundario" to="/huesped/recorrido">
+          Recorrido guiado
+        </Link>
         <Link className="boton boton-secundario" to="/huesped/privacidad">
           Privacidad
         </Link>

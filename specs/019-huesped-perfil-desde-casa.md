@@ -1,7 +1,7 @@
 ---
 id: SPEC-019
 titulo: "Huésped: perfil desde casa"
-estado: en curso
+estado: hecha
 owner: saul
 prioridad: P1
 area: web-huesped
@@ -82,4 +82,4 @@ Tareas:
 - [x] **Lógica de la pantalla** (`huesped/perfil.ts`): añadir y quitar objetos, origen, los nueve nombres de posición (los de `personal/captura.ts`), cuentas del resumen. Pruebas.
 - [x] **Pantalla `/huesped/perfil`:** lista de objetos con, por cada uno, nivel (radios), «lo necesito de noche» (casilla), zona (select con «Donde lo deje») y posición (select de nueve opciones con nombre), alias y «Quitar»; «Añadir» para las clases que faltan; zonas de paso despejadas y «no tocar» como casillas; «Avisar antes de limpiar». Guarda al cambiar cada campo y anuncia «Guardado» o el error sin perder lo elegido. Resumen al final. Enlace desde el inicio del huésped. Pruebas de componente: el alias no va en el cuerpo del `PUT` (criterio 6), el resumen (criterio 7), la posición en `<select>` de nueve (criterio 5).
 - [x] **Auditoría:** añadir `/huesped/perfil` a `scripts/auditar-a11y.mjs` (axe y teclado). Criterio 4 con teclado; con lector de pantalla y en el móvil, a mano.
-- [ ] Pruebas, lint y build; repasar criterios.
+- [x] Pruebas, lint y build; repasar criterios.

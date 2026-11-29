@@ -95,4 +95,19 @@ No cambia el contrato. Puede tocar cualquier pantalla: avisa al owner si su spec
 
 ## Plan y tareas
 
-- [ ] …
+Las pantallas P0 que se auditan son once: la portada (`/`), `/huesped/vincular`, `/huesped/privacidad`, `/huesped`, `/personal`, la ficha (`/personal/habitacion/214`), la captura de entrada, la captura de salida, el cierre, la entrada desde un QR (`/q/…`) y «No encontrada». Con ellas van las piezas que comparten: el marco, el lector de QR con su entrada manual y la voz.
+
+- [ ] **Informe, en vacío** (`docs/accesibilidad.md`): las once pantallas, la tabla de pantalla por forma de uso y la tabla con los 55 criterios A y AA de WCAG 2.2 (31 de nivel A y 24 de nivel AA), agrupados por principio. Se rellena a medida que se comprueba. Criterio 17.
+- [ ] **Auditoría automática que se pueda repetir** (`web/scripts/auditar-a11y.mjs`, con `npm run a11y`): axe en un navegador de verdad, sobre la build con `VITE_API_MOCK=1`. Recorre los dos flujos solo con teclado y con la entrada manual, y en cada pantalla, a 1280 px y a 320 px, comprueba: las reglas A y AA de axe, los ids duplicados, el scroll horizontal, el tamaño de los botones (44 px o 56 px), que el título del documento es distinto, que hay un `<h1>` y que recibe el foco al cambiar de ruta. Criterios 3, 5, 6, 9, 10, 14 y 16, y parte del 7.
+- [ ] **Lo que axe no ve, leyendo el código** pantalla a pantalla: texto alternativo e iconos decorativos (4); ningún estado solo con color (5); orientación y tamaño de letra del sistema (6); diálogos, vuelta del foco y foco tapado (7); gestos (8); errores de formulario (11); «Privacidad» y la ayuda en el mismo sitio, y los mismos nombres en toda la app (12); el código de estancia se pega, se autocompleta y no se vuelve a pedir (13); ningún `div` o `span` con `onClick` (14); lo que cambia solo pasa por la región `aria-live` (15).
+- [ ] **Arreglos**: un commit por fallo, con su criterio en el mensaje. Lo que no dé tiempo, a la lista de pendientes del informe con el criterio que incumple.
+- [ ] **Guion de los recorridos a mano** (en `docs/accesibilidad.md`): los pasos numerados de los dos flujos para VoiceOver, TalkBack, teclado y baja visión (200 %, texto grande del sistema y alto contraste), con una casilla de resultado por pantalla. Los hace una persona, en Render y con los móviles. Criterios 1, 2, 3 y 6. Incluye lo que la SPEC-014 tiene pendiente de comprobar a mano.
+- [ ] **Informe, cerrado**: el resultado de cada cruce y de cada criterio (cumple, no aplica o pendiente), la lista de pendientes y la frase exacta para el pitch. Criterios 17 y 18.
+- [ ] **Comprobar**: pruebas, lint y build de la web; `pytest` y `ruff check .` de la API.
+
+**Decisiones del plan:**
+
+- **axe en un navegador, no en jsdom.** jsdom no calcula ni el contraste ni los tamaños. El guion usa `playwright-core` y `@axe-core/playwright` (dos dependencias de desarrollo nuevas) con el Edge o el Chrome ya instalado, sin descargar otro navegador. Lighthouse, a mano en las DevTools, queda como segunda opinión.
+- **Los recorridos con lector de pantalla no los puede hacer el agente.** VoiceOver y TalkBack piden un iPhone y un Android. Mientras no se hagan, los criterios 1 y 2 quedan «pendiente» y la frase del pitch es «revisado contra WCAG 2.2 AA, con estos pendientes».
+- **Quedan fuera** las pantallas de P1 y P2 que hoy solo enseñan «pendiente» (`/huesped/objetos`, `/recorrido`, `/perfil`, `/checkout` y `/gestion`) y los bancos de pruebas de `/dev/…`, que son herramientas del equipo y no pantallas de la demo.
+- **La SPEC-008 sigue abierta** (Jossanbro). Antes de tocar `web/src/qr/` se le avisa; lo que salga ahí se le pasa o se arregla de acuerdo con él.

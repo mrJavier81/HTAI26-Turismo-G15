@@ -100,14 +100,14 @@ Las pantallas P0 que se auditan son once: la portada (`/`), `/huesped/vincular`,
 - [x] **Informe** (`docs/accesibilidad.md`): las once pantallas, la tabla de pantalla por forma de uso y la tabla con los 55 criterios A y AA de WCAG 2.2 (31 de nivel A y 24 de nivel AA), agrupados por principio. Criterio 17.
 - [x] **Auditoría automática que se pueda repetir** (`web/scripts/auditar-a11y.mjs`, con `npm run a11y`): axe en un navegador de verdad, sobre la build con `VITE_API_MOCK=1`. Recorre los dos flujos solo con teclado y con la entrada manual, y en cada pantalla, a 1280 px, a 640 px y a 320 px, comprueba: las reglas A y AA de axe, los ids duplicados, el scroll horizontal, el texto cortado, el espaciado de texto, el tamaño de los botones (44 px o 56 px), que el título del documento es distinto, que hay un `<h1>` y que recibe el foco al cambiar de ruta, y una vuelta entera con Tab. Criterios 3, 5, 6, 7, 9, 10, 11, 13, 14, 15 y 16.
 - [x] **Lo que axe no ve, leyendo el código** pantalla a pantalla: texto alternativo e iconos decorativos (4); ningún estado solo con color (5); orientación y tamaño de letra (6); diálogos, vuelta del foco y foco tapado (7); gestos (8); errores de formulario (11); «Privacidad» y la ayuda en el mismo sitio, y los mismos nombres en toda la app (12); el código de estancia se pega, se autocompleta y no se vuelve a pedir (13); ningún `div` o `span` con `onClick` (14); lo que cambia solo pasa por la región `aria-live` (15).
-- [x] **Arreglos**: un commit por fallo, con su criterio en el mensaje. Cinco fallos, los cinco arreglados; están en el informe.
+- [x] **Arreglos**: un commit por fallo, con su criterio en el mensaje. Cinco fallos y un mensaje que despistaba, los seis arreglados; están en el informe.
 - [ ] **Recorridos a mano.** El guion está escrito en `docs/accesibilidad.md`. Los hace una persona, en Render y con los móviles. Incluye lo que la SPEC-014 tiene pendiente de comprobar a mano.
   - [x] El guion: huésped con la pantalla tapada, personal con TalkBack, teclado y baja visión.
   - [ ] Huésped con VoiceOver y con TalkBack. Criterio 1.
   - [ ] Personal con TalkBack. Criterio 2.
   - [ ] Baja visión en el móvil: texto grande del sistema, alto contraste y girar el móvil. Criterio 6.
 - [x] **Informe, cerrado**: el resultado de cada cruce y de cada criterio (cumple, no aplica o pendiente), la lista de pendientes y la frase exacta para el pitch. Criterios 17 y 18. Se actualiza cuando se hagan los recorridos a mano.
-- [x] **Comprobar**: `npm run a11y` (28 paradas, 693 comprobaciones, 0 fallos), pruebas (298 en la web y 458 en la API), lint, `ruff` y build.
+- [x] **Comprobar**: `npm run a11y` (28 paradas, 695 comprobaciones, 0 fallos), pruebas (303 en la web y 458 en la API), lint, `ruff` y build.
 
 **Lo comprobado, criterio a criterio:**
 
@@ -123,7 +123,7 @@ Las pantallas P0 que se auditan son once: la portada (`/`), `/huesped/vincular`,
 | 8. Sin gestos | Comprobado | Código: no hay arrastres, gestos ni movimiento |
 | 9. Tamaño de los botones | Comprobado | Guion, en los tres anchos. Arreglados cuatro tamaños |
 | 10. Títulos | Comprobado | Guion: 10 rutas con título distinto y un `<h1>` |
-| 11. Errores | Comprobado | Guion: el código de estancia, el número de habitación y el motivo del cierre |
+| 11. Errores | Comprobado | Guion: el código de estancia, el número de habitación, el motivo del cierre y el mensaje del lector QR sin cámara. Arreglado ese mensaje en el inicio del huésped, con su prueba |
 | 12. Coherente | Comprobado, con un matiz | La cabecera y los nombres son los mismos. «Privacidad» sale solo en el inicio y la app no tiene ayuda: ver el informe |
 | 13. Código de estancia | Comprobado | Guion: se pega, lleva `autocomplete` y no se vuelve a pedir |
 | 14. Nombres y roles | Comprobado | axe y código: todo son elementos nativos |
@@ -137,7 +137,7 @@ La spec sigue `en curso` hasta que se hagan los recorridos a mano de los criteri
 **Decisiones tomadas:**
 
 - **Para el huésped, «escanear la puerta» no tiene entrada manual.** El criterio 3 pide hacer los recorridos con la entrada manual en lugar de la cámara, y `/huesped` no tiene una. El recorrido con teclado usa «Escuchar» y «Repetir el último aviso», que dicen lo mismo que dice la puerta: el estado y los avisos. Añadir una entrada manual al huésped sería una función nueva, no un arreglo.
-- **No se toca `web/src/qr/`.** Si la cámara falla en el inicio del huésped, el lector QR dice «…o usa la entrada manual», que allí no existe. Queda en los pendientes del informe para la SPEC-008.
+- **`<LectorQR>` gana `entradaManual`.** Si la cámara fallaba en el inicio del huésped, el lector QR decía «…o usa la entrada manual», que allí no existe. Con `entradaManual={false}` el mensaje se queda en cómo permitir la cámara; por defecto es `true` y las demás pantallas no cambian. Es el único cambio en `web/src/qr/`, que es de la SPEC-008 y sigue abierta: Fabián pidió arreglarlo aquí y hay que decírselo a su owner. Ninguna rama subida tiene cambios pendientes en esa carpeta.
 - **La cabecera lleva el tamaño mayor.** «Cambiar de rol» mide 56 px en todas las pantallas, también en las del huésped: la cabecera es una sola y así no depende de la ruta.
 - **«No encontrada» pasa al grupo de 56 px,** con la portada: la usan todos los roles. Es el único cambio en `App.tsx`.
 - **Los enlaces que van solos llevan la clase `enlace-suelto`,** con el alto mínimo de un botón. Un enlace dentro de una frase no la lleva.

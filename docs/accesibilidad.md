@@ -2,7 +2,7 @@
 
 Auditoría de las pantallas P0 de Mi Sitio (SPEC-015), hecha el 29 de noviembre de 2026 sobre la rama `spec/015-accesibilidad`.
 
-**Resultado.** Los 55 criterios A y AA están revisados: 43 se cumplen, 11 no aplican y 1 queda pendiente de oírse con lector de pantalla en dos tramos. La auditoría encontró cinco fallos y los cinco están arreglados. Lo que falta no se puede hacer desde un ordenador: completar los recorridos con VoiceOver y TalkBack, y probar el texto grande y el alto contraste del sistema en un móvil. La lista está en [Pendiente](#pendiente) y los pasos, en [Guion de los recorridos a mano](#guion-de-los-recorridos-a-mano).
+**Resultado.** Los 55 criterios A y AA están revisados: 43 se cumplen, 11 no aplican y 1 queda pendiente de oírse con lector de pantalla en dos tramos. La auditoría encontró cinco fallos y un mensaje que despistaba, y los seis están arreglados. Lo que falta no se puede hacer desde un ordenador: completar los recorridos con VoiceOver y TalkBack, y probar el texto grande y el alto contraste del sistema en un móvil. La lista está en [Pendiente](#pendiente) y los pasos, en [Guion de los recorridos a mano](#guion-de-los-recorridos-a-mano).
 
 ## Qué se ha probado y con qué
 
@@ -15,7 +15,7 @@ Auditoría de las pantallas P0 de Mi Sitio (SPEC-015), hecha el 29 de noviembre 
 | TalkBack en Android | A mano, en Render | Parcial: vincular y privacidad. Falta el resto |
 | Revisión del código | Pantalla a pantalla, para lo que ninguna herramienta ve | Hecha |
 
-El guion (`web/scripts/auditar-a11y.mjs`) se para en 28 estados de 10 rutas y hace 693 comprobaciones. En cada parada:
+El guion (`web/scripts/auditar-a11y.mjs`) se para en 28 estados de 10 rutas y hace 695 comprobaciones. En cada parada:
 
 - pasa las reglas A y AA de axe (27 reglas distintas con algo que mirar), a 1280 px y a 320 px;
 - busca ids duplicados, scroll horizontal y texto cortado, en los tres anchos y con el espaciado de texto ampliado;
@@ -120,7 +120,7 @@ Son 55: 31 de nivel A y 24 de nivel AA. El 4.1.1 ya no existe en la versión 2.2
 | 3.2.6 Ayuda coherente | A | No aplica | La app no tiene un mecanismo de ayuda. Ver la nota sobre «Privacidad» en [Pendiente](#pendiente) |
 | 3.3.1 Identificación de errores | A | Cumple | Cada error se dice con texto, va unido a su campo con `aria-describedby` y no borra lo escrito |
 | 3.3.2 Etiquetas o instrucciones | A | Cumple | Etiqueta visible en cada campo, y ayuda en el código («Son seis cifras. Puedes pegarlas.») |
-| 3.3.3 Sugerencia ante errores | AA | Cumple | Los errores dicen cómo arreglarlo («Escribe solo cifras, por ejemplo 214.») |
+| 3.3.3 Sugerencia ante errores | AA | Cumple | Los errores dicen cómo arreglarlo («Escribe solo cifras, por ejemplo 214.»). Si la cámara no se abre, el lector QR dice cómo permitirla y ofrece la entrada manual solo donde la hay. Arreglado: en el inicio del huésped la ofrecía sin haberla |
 | 3.3.4 Prevención de errores | AA | Cumple | Borrar los datos se confirma en un diálogo. Cerrar la habitación se hace desde una pantalla de revisión |
 | 3.3.7 Entrada redundante | A | Cumple | Con la estancia vinculada, `/huesped/vincular` lleva al inicio sin volver a pedir el código |
 | 3.3.8 Autenticación accesible | AA | Cumple | El código se pega, se autocompleta y puede llegar en el enlace de la reserva |
@@ -141,27 +141,27 @@ Son 55: 31 de nivel A y 24 de nivel AA. El 4.1.1 ya no existe en la versión 2.2
 | La etiqueta de cada opción medía 24 px de alto, y la de «Voz de la app», 40 px | Privacidad e inicio del huésped | 2.5.8 |
 | Al pulsar «Repetir una zona» el botón desaparecía y el foco se quedaba en el aire | Captura de entrada | 2.4.3 |
 | Al aceptar la zona repetida, el foco se perdía otra vez | Captura de entrada | 2.4.3 |
+| Si la cámara no se abría, el lector QR decía «…o usa la entrada manual», que en esa pantalla no existe | Inicio del huésped | 3.3.3 |
 
-Los tres primeros incumplían la regla del proyecto (44 px y 56 px), que es más exigente que la norma (24 px).
+Los tres primeros incumplían la regla del proyecto (44 px y 56 px), que es más exigente que la norma (24 px). El último no incumplía un criterio, porque el estado y los avisos siguen en la pantalla con «Escuchar», pero la frase mandaba a un sitio que no hay. Ahora `<LectorQR>` tiene la propiedad `entradaManual`: el inicio del huésped la pone a `false` y el mensaje se queda en cómo permitir la cámara. Las demás pantallas no cambian.
 
 ## Pendiente
 
 1. **Recorrido del huésped con VoiceOver y con TalkBack** (criterio 1 de la SPEC-015; WCAG 4.1.3). Vincular y privacidad están hechos. Falta el inicio: la pregunta de la voz, «Escuchar», escanear la puerta y oír un aviso sin tocar la pantalla. Es también lo que la SPEC-014 tiene pendiente.
 2. **Recorrido del personal con TalkBack** (criterio 2 de la SPEC-015; WCAG 4.1.3). Nadie lo ha hecho en Android. En iPhone se han oído los anuncios de la entrada, la salida y el cierre, pero no el recorrido entero ni la ficha.
 3. **Texto grande del sistema y alto contraste, en un móvil** (criterio 6 de la SPEC-015; WCAG 1.4.4 y 1.4.11). En el navegador está bien. La emulación de alto contraste del navegador de pruebas no cambia nada, así que no cuenta como prueba.
-4. **«…o usa la entrada manual» en el inicio del huésped.** Si la cámara falla, el lector QR dice eso, y en `/huesped` no hay entrada manual. No incumple un criterio (el más cercano es el 3.3.3), porque el estado y los avisos ya están en esa pantalla con «Escuchar», pero la frase despista. Es de `web/src/qr/`, de la SPEC-008, que sigue abierta: se lo pasamos a su owner.
-5. **«Privacidad» en un sitio fijo** (criterio 12 de la SPEC-015; WCAG 3.2.6). Hoy el enlace sale solo en el inicio del huésped, así que no hay incoherencia. Cuando existan las pantallas de P1 (objetos, recorrido, perfil y check-out), tiene que ir en el mismo sitio en todas: lo natural es la cabecera.
-6. **Encabezados del paso de zona.** «O elige la zona» es un `<h3>` que queda debajo de «Lector de QR» en vez de debajo de «Escanea la etiqueta de la zona». No incumple un criterio; es una mejora del esquema de encabezados.
+4. **«Privacidad» en un sitio fijo** (criterio 12 de la SPEC-015; WCAG 3.2.6). Hoy el enlace sale solo en el inicio del huésped, así que no hay incoherencia. Cuando existan las pantallas de P1 (objetos, recorrido, perfil y check-out), tiene que ir en el mismo sitio en todas: lo natural es la cabecera.
+5. **Encabezados del paso de zona.** «O elige la zona» es un `<h3>` que queda debajo de «Lector de QR» en vez de debajo de «Escanea la etiqueta de la zona». No incumple un criterio; es una mejora del esquema de encabezados.
 
 Fuera de esta auditoría: las pantallas de P1 y P2 que hoy solo dicen «pendiente» y los bancos de pruebas de `/dev/…`.
 
 ## Guion de los recorridos a mano
 
-Para quien tenga los móviles. Se hace en Render, con la API real.
+Para quien tenga los móviles. Se hace en Render, con la API real: en la web de `develop` o en la que Render despliega para cada PR.
 
 **Antes de empezar**
 
-- Devuelve la demo a la semilla: `POST /dev/reiniciar` en la API.
+- Devuelve la demo a la semilla: `POST /dev/reiniciar` en la API. Avisa antes en el grupo: la web de `develop` y la de cada PR usan la misma API.
 - Si el móvil ya estuvo vinculado, borra los datos del sitio en el navegador.
 - Ten a mano las etiquetas impresas de la 214 (`/dev/etiquetas`) y la de la puerta de la 216 (`/dev/etiquetas?habitacion=216`).
 - El código de la estancia de la demo es `214001`.

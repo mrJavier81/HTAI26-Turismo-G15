@@ -58,7 +58,7 @@ La frase del criterio 1 la devuelve el servidor: añade a `PasoChecklist` un cam
 
 ## Plan y tareas
 
-- [x] **Contrato, en un PR aparte** (rama `contrato/paso-instruccion` desde `develop`): `instruccion: string | null` en `PasoChecklist` de `CONTRATO.md`, `tipos.ts` y `contrato.py`, con `None` por defecto en el servidor. Cuando se fusione, `git merge origin/develop` en esta rama. PR #43, abierto; mientras tanto, la rama del contrato está fusionada en esta.
+- [x] **Contrato, en un PR aparte** (rama `contrato/paso-instruccion` desde `develop`): `instruccion: string | null` en `PasoChecklist` de `CONTRATO.md`, `tipos.ts` y `contrato.py`, con `None` por defecto en el servidor. Cuando se fusione, `git merge origin/develop` en esta rama. PR #43, fusionado y traído con develop.
 - [x] **API, frases** (`textos.py`): `instruccion_paso(nombre, obstaculos)` → «Hay una silla en el paso de la cama al baño. Apártala y repite la foto» (y plural con varios: «Hay una silla y una maleta… Apártalas…»). `bloqueo_paso` nombra el obstáculo cuando el paso está en «obstáculo». `_paso` rellena `instruccion`. Pruebas en `pytest` para los criterios 1, 2 y 4.
 - [x] **Mock**: el mismo `instruccion` y el mismo bloqueo en `mock.ts`, para que la demo sin API se comporte igual.
 - [x] **Lógica pura de la web** con pruebas: `soloObstaculos(detecciones)` (silla, maleta, mochila, bolso, sin repetir) y `validarEtiquetaPaso(etiqueta, habitacion, paso)` con su motivo para zona, puerta, otra habitación u otro paso (criterio 6).

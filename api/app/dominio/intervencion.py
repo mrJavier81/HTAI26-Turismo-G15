@@ -264,7 +264,11 @@ def _paso(paso: Paso, marcado: CuerpoPaso | None) -> PasoChecklist:
     else:
         estado, obstaculos = "obstaculo", list(marcado.obstaculos)
     return PasoChecklist(
-        paso_id=paso.id, nombre=paso.nombre, estado=estado, obstaculos=obstaculos
+        paso_id=paso.id,
+        nombre=paso.nombre,
+        estado=estado,
+        obstaculos=obstaculos,
+        instruccion=None,  # SPEC-021 la rellena.
     )
 
 

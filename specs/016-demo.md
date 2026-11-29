@@ -1,49 +1,66 @@
 ---
 id: SPEC-016
-titulo: "Demo: guion, habitación simulada y ensayo"
+titulo: "Entrega: memoria, vídeo y pitch"
 estado: en curso
 owner: saul
 prioridad: P0
 area: demo
-estimacion: 4h
+estimacion: 6h
 depende_de: []
 integra_con: [SPEC-002, SPEC-007, SPEC-015]
 casos_de_uso: []
 ---
 
-# SPEC-016 · Demo: guion, habitación simulada y ensayo
+# SPEC-016 · Entrega: memoria, vídeo y pitch
 
 ## Para qué
 
-El jurado no va a leer el código: va a ver unos minutos de demo. Esta spec convierte lo construido en algo que se puede enseñar dos veces seguidas sin sustos, y se encarga de la entrega.
+El jurado no va a ejecutar la app. Va a escuchar un pitch de tres minutos y, si le da tiempo, a hojear el zip. En la mentoría con DXC quedó claro que el pitch pesa más que el código y la memoria (resumen en `docs/mentoria-dxc.md`).
 
-No es código, pero necesita dueño como cualquier otra. El guion y el material se pueden preparar desde el principio; los ensayos, cuando el bucle P0 funcione.
+Esta spec convierte lo construido en lo que el jurado va a ver: un zip que se entiende de un vistazo, un vídeo de la app sin voz y un pitch ensayado que vende Mi Sitio a un hotel. No es código, pero necesita dueño como cualquier otra.
+
+Hasta el 29 de noviembre preparaba una demo en vivo con la habitación simulada. No la hay: la app se enseña en vídeo mientras el equipo habla.
+
+## Formato de la entrega
+
+Lo comunicó la organización el 29 de noviembre:
+
+| Cuándo | Qué |
+| --- | --- |
+| Lunes 30, 13:00 | Un zip con el código fuente, la documentación (análisis, requisitos…) y el material que se considere relevante |
+| Lunes 30, 17:00 | Opcional: material de apoyo para el pitch. Vídeos sin voz (como mucho, música de fondo), diapositivas, foto del equipo |
+| Martes 1 de diciembre | Pitch de 3 minutos exactos en el Parque Científico de Alicante. Al llegar a 0 se corta el micro. En vivo y sin leer. Se puede teatralizar si todos los que suben tienen un papel activo |
+
+El jurado (12 personas) tiene mucho peso de accesibilidad y baja visión, impacto social, calidad de software y negocio. Visit Benidorm busca ideas replicables en otros destinos.
 
 ## Alcance
 
 **Entra**
 
-- `docs/demo.md`: el guion paso a paso. Quién hace de quién, qué se hace, qué se dice y qué se ve o se oye.
-- La habitación simulada: qué mueble o qué mesa hace de cada zona, dónde va cada etiqueta, dónde están las zonas de paso.
-- El material: los seis objetos, las etiquetas impresas, los puntos en relieve, una lámpara, dos móviles cargados.
-- Decidir D3 de los [fundamentos](FUNDAMENTOS.md#decisiones-abiertas) y dejar `datos/semilla.json` como se va a enseñar.
-- Dos ensayos completos y cronometrados.
-- El plan B para cada cosa que puede fallar.
-- El vídeo y la entrega.
+- **La memoria**, `docs/memoria.md`: breve y visual, por apartados, con un resumen de dos líneas al principio de cada uno. Qué problema resuelve, cómo funciona (con capturas), qué cumple de las bases, accesibilidad, privacidad, cómo se lleva a otro hotel o destino, qué queda fuera y cómo se ha construido (specs, pruebas, integración continua). Enlaza al resto de `docs/` y a `specs/` para quien quiera más.
+- **El zip**: generado desde `main` después de la release, sin `node_modules`, `.venv`, `dist` ni `.env`. El README dice por dónde empezar a leer y da la URL desplegada para probarlo sin instalar nada.
+- **El tiempo del personal, medido**: cronometrar la captura de entrada y la de salida de la 214, con sus cuatro zonas, y contar los toques. Es el dato que respalda «uno o dos minutos más por habitación».
+- **La habitación simulada y los objetos**: qué mesa hace de cada zona, dónde va cada etiqueta, y que cada objeto se detecte con la luz de la grabación.
+- **El vídeo** (uno o varios), sin voz: el bucle de limpieza y la vuelta del huésped, con subtítulos de lo que dice la app.
+- **El guion del pitch**, `docs/pitch.md`: tres minutos que venden Mi Sitio a un hotel. El problema, la solución con el vídeo de fondo, poco tiempo extra para el personal, coste bajo, privacidad y que se lleva a otros destinos. Sin hablar de código. Lo que pasa en el vídeo se cuenta en voz alta: puede haber personas en el jurado que no lo vean.
+- **Decidir D3** de los [fundamentos](FUNDAMENTOS.md#decisiones-abiertas) y dejar `datos/semilla.json` como se va a grabar.
+- **Ensayos del pitch**, cronometrados y sin leer.
 
 **No entra**
 
-- Las diapositivas del pitch, si se hacen aparte.
+- Demo en vivo con la habitación delante del jurado.
+- Construir funciones para el vídeo que no estén en otra spec.
 
 ## Criterios de aceptación
 
-1. **Guion.** `docs/demo.md` describe la demo paso a paso y cabe en el tiempo que da el hackathon.
-2. **Objetos fiables.** Cada objeto de la demo se detecta en la habitación simulada, con la luz que habrá, en al menos cuatro de cinco fotos. El que no llegue se sustituye.
-3. **Dos seguidos.** La demo se hace dos veces seguidas sin tocar código, usando `POST /dev/reiniciar` entre una y otra.
-4. **Con la pantalla tapada.** La parte del huésped se ensaya sin mirar el móvil.
-5. **Plan B.** `docs/demo.md` dice qué se hace si falla el detector, si falla la red y si falla un móvil, y cada plan se ha probado una vez.
-6. **Formato de entrega.** Está comprobado en la web del hackathon qué hay que entregar (vídeo, repositorio, presentación, formulario).
-7. **Entregado.** Todo subido antes de las 11:00 del lunes 30 de noviembre. El plazo acaba a las 13:00.
+1. **Memoria.** `docs/memoria.md` existe, cada apartado empieza con un resumen de dos líneas, y alguien que no conoce el proyecto entiende qué hace en cinco minutos.
+2. **Zip.** El zip se genera desde `main`, se descomprime en otra carpeta y, siguiendo el README, la web arranca con el mock. No lleva dependencias instaladas, builds ni secretos.
+3. **Zip entregado.** Subido antes de las 13:00 del lunes 30. Objetivo: las 12:00.
+4. **Tiempo medido.** `docs/memoria.md` dice cuánto tarda el personal en las dos capturas de la 214 y cuántos toques hacen falta, medido con cronómetro en un móvil.
+5. **Objetos fiables.** Cada objeto del vídeo se detecta en al menos cuatro de cinco fotos con la luz de la grabación. El que no llegue se sustituye o, en el vídeo, se añade a mano.
+6. **Vídeo.** Enseña el bucle completo: captura de entrada, objetos movidos, bloqueo por la botella, recolocar, cerrar y el huésped escaneando la puerta. Sin voz, con subtítulos de lo que dice la app y en el tiempo que deja el pitch. Subido antes de las 17:00 del lunes 30.
+7. **Pitch.** `docs/pitch.md` tiene el guion, cabe en tres minutos y no habla de código. Se ha ensayado al menos tres veces con cronómetro y sin leer, y el último ensayo acabó antes de 2:50.
+8. **Lo que se afirma.** El pitch y la memoria solo afirman lo comprobado: «revisado contra WCAG 2.2 AA, con estos pendientes» y «probado con VoiceOver y TalkBack sin mirar la pantalla», nunca «probado con usuarios ciegos».
 
 ## Contrato
 
@@ -51,12 +68,25 @@ Puede cambiar `datos/semilla.json`. Si cambia nombres de zonas u objetos, avisa:
 
 ## Notas
 
-- El guion de la propuesta habla de un neceser, que no es una clase del detector. En la demo, lo que Lucía mueve es el cepillo de dientes o el vaso.
+- **D3.** La semilla ya hace de la botella el imprescindible (hace de medicación), del cepillo un importante y del libro un secundario; el mando, el teléfono y el vaso son del hotel. Si se confirma, la semilla no cambia.
+- El guion de la propuesta habla de un neceser, que no es una clase del detector. En el vídeo, lo que Lucía mueve es el cepillo de dientes o el vaso.
 - El momento que más convence es el bloqueo: dejar la botella fuera de su sitio y enseñar que la app no deja cerrar.
-- Guion mínimo con solo P0: vincular y privacidad, captura de entrada, mover dos objetos, captura de salida con un movido y un bloqueo, recolocar, cerrar, y el huésped escanea la puerta y oye el aviso.
-- Plan B habitual: si falla el detector, «Añadir objeto» y «Hecho» a mano; si falla la red, el vídeo grabado.
+- **Al grabar la vuelta del huésped.** Con `/huesped` abierto durante la limpieza, el aviso se oye en el momento, y al escanear la puerta después solo se oye el resumen (SPEC-014). Si la limpieza se cierra con un objeto sin encontrar, se oye «No se ha encontrado…» (SPEC-028).
+- **Entre tomas**, `POST /dev/reiniciar` contra la API. Antes de grabar, despertar la API de Render abriendo `/dev/camara`: tarda alrededor de un minuto si estaba dormida.
+- **Las etiquetas**, desde `/dev/etiquetas?habitacion=214`, impresas con la URL de Render.
+- **El vídeo sin voz.** Queda preguntar a la organización si el sonido de la propia app cuenta como voz. Mientras, subtítulos.
+- **Lo que dijo la mentora para el pitch:** venderlo, no explicarlo; que el personal tarda uno o dos minutos más y con dos o tres toques; que la app del personal también es accesible; teatrillo o vídeo de fondo.
 - Ideas del ponente para el pitch, en [la transcripción](../docs/claude_transcipcion_ideas.md#consejos-para-el-pitch).
 
 ## Plan y tareas
 
-- [ ] …
+- [ ] 1. **D3.** Confirmar con el equipo que la botella hace de imprescindible y decirlo en el grupo. → D3
+- [ ] 2. **Memoria.** Borrador de `docs/memoria.md` con los apartados y sus resúmenes. Las capturas y el tiempo medido, al final. → 1, 8
+- [ ] 3. **Pitch.** Borrador de `docs/pitch.md`, segundo a segundo, con lo que se ve en el vídeo en cada momento. → 7, 8
+- [ ] 4. **Habitación y objetos.** Montar la habitación simulada, imprimir las etiquetas y hacer cinco fotos de cada objeto con `/dev/detector`. → 5
+- [ ] 5. **Tiempo del personal.** Cronometrar las dos capturas de la 214 en un móvil y contar los toques. Apuntarlo en la memoria. → 4
+- [ ] 6. **Vídeo.** Después de la congelación del código (lunes, 10:00), grabar el bucle, montarlo con subtítulos y subirlo. → 6
+- [ ] 7. **Zip.** Cuando una persona haya fusionado la release en `main`, generar el zip, descomprimirlo en otra carpeta, probar el README y subirlo. → 2, 3
+- [ ] 8. **Ensayos.** Tres ensayos cronometrados y sin leer: lunes por la tarde y martes por la mañana. → 7
+
+Lo que puede hacer el agente: los borradores de las tareas 2 y 3, y el comando y la comprobación del zip de la tarea 7. Lo demás pide personas, móviles y la habitación montada.

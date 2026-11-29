@@ -40,7 +40,7 @@ Sin esto no hay demo. Suman unas 52 horas estimadas.
 | [013 · Huésped: vincular la estancia, consentimiento y privacidad](013-huesped-vincular-privacidad.md) | web-huesped | 3 | 001 |
 | [014 · Huésped: escanear la puerta, estado y avisos por voz](014-huesped-puerta-avisos-voz.md) | web-huesped | 4 | 001 |
 | [015 · Auditoría de accesibilidad: WCAG 2.2 AA](015-accesibilidad.md) | web | 4 | 012, 013, 014 |
-| [016 · Demo: guion, habitación simulada y ensayo](016-demo.md) | demo | 4 | — |
+| [016 · Entrega: memoria, vídeo y pitch](016-demo.md) | demo | 6 | — |
 
 ### P1 · muy recomendable
 
@@ -101,7 +101,7 @@ flowchart LR
         S013["013 Vincular y privacidad"]
         S014["014 Puerta y avisos"]
         S015["015 Accesibilidad"]
-        S016["016 Demo"]
+        S016["016 Entrega"]
     end
 
     S001 --> S003

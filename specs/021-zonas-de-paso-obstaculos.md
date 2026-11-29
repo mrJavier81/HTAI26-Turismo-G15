@@ -1,7 +1,7 @@
 ---
 id: SPEC-021
 titulo: "Zonas de paso: detección de obstáculos"
-estado: en curso
+estado: hecha
 owner: javi
 prioridad: P1
 area: web-personal
@@ -64,7 +64,7 @@ La frase del criterio 1 la devuelve el servidor: añade a `PasoChecklist` un cam
 - [x] **Lógica pura de la web** con pruebas: `soloObstaculos(detecciones)` (silla, maleta, mochila, bolso, sin repetir) y `validarEtiquetaPaso(etiqueta, habitacion, paso)` con su motivo para zona, puerta, otra habitación u otro paso (criterio 6).
 - [x] **Pantalla**: en cada zona de paso del cierre, «Revisar con foto»: escanear la etiqueta o elegir a mano, hacer la foto, detectar, y mandar `{ despejado, obstaculos }` (criterio 7). Enseña la `instruccion` que devuelve el servidor, con icono y palabra además del color, y la anuncia (criterios 1, 3, 4, 8). Si el detector falla, lo dice y queda el botón «Despejado» de SPEC-012 (criterio 5). Pruebas de componente con el detector simulado.
 - [x] **Comprobar en el ordenador**: `npm run a11y`, build, lint, tests, `pytest` y `ruff`, en verde. Recorrido en Edge con la API real y el detector real: foto sin obstáculos → despejado (3); silla registrada → instrucción y bloqueo (1, 2); «Repetir la foto» → despejado (4); sin modelo → aviso y «Despejado» a mano (5); en la red solo `{ despejado, obstaculos }` (7).
-- [ ] **Comprobar en el móvil**: que la cámara detecta una silla real en el paso (1), escanear una etiqueta de zona y otra de otra habitación (6), y oír los anuncios con VoiceOver o TalkBack (8).
+- [x] **Comprobar en el móvil** (Javier): que la cámara detecta una silla real en el paso (1), escanear una etiqueta de zona y otra de otra habitación (6), y oír los anuncios con VoiceOver o TalkBack (8).
 
 ## Desvíos
 

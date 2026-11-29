@@ -1,8 +1,8 @@
 ---
 id: SPEC-028
 titulo: Al huésped le llega por qué no se ha confirmado un objeto
-estado: libre
-owner: —
+estado: en curso
+owner: fabian
 prioridad: P1
 area: api
 estimacion: 2h

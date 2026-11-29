@@ -8,6 +8,7 @@
 // API. Lo que no está aquí falla con un FalloApi que dice qué falta.
 
 import type {
+  ClaseObstaculo,
   Aviso,
   Checklist,
   ClaseObjeto,
@@ -372,6 +373,43 @@ const CON_ARTICULO: Record<ClaseObjeto, string> = {
   libro: "el libro",
 };
 
+// SPEC-021: lo que el servidor dice de los obstáculos de una zona de paso
+// (`textos.instruccion_paso` y `textos.bloqueo_paso`), para que la demo sin
+// API diga lo mismo.
+const UN_OBSTACULO: Record<ClaseObstaculo, string> = {
+  silla: "una silla",
+  maleta: "una maleta",
+  mochila: "una mochila",
+  bolso: "un bolso",
+};
+
+function hayEnElPaso(nombre: string, obstaculos: ClaseObstaculo[]): string {
+  const partes = obstaculos.map((o) => UN_OBSTACULO[o]);
+  const lista =
+    partes.length > 1
+      ? `${partes.slice(0, -1).join(", ")} y ${partes.at(-1)}`
+      : partes.join("");
+  return `Hay ${lista} en el paso ${nombre}`;
+}
+
+function instruccionPaso(nombre: string, obstaculos: ClaseObstaculo[]): string {
+  const unicos = [...new Set(obstaculos)];
+  if (unicos.length === 0) {
+    return `El paso ${nombre} no está despejado. Despéjalo y repite la foto.`;
+  }
+  const femenino = unicos.every((o) => o !== "bolso");
+  const pronombre =
+    unicos.length === 1 ? (femenino ? "la" : "lo") : femenino ? "las" : "los";
+  return `${hayEnElPaso(nombre, unicos)}. Apárta${pronombre} y repite la foto.`;
+}
+
+function bloqueoPaso(paso: PasoChecklist): string {
+  const unicos = [...new Set(paso.obstaculos)];
+  return unicos.length
+    ? `${hayEnElPaso(paso.nombre, unicos)}.`
+    : `Falta confirmar la zona de paso ${paso.nombre}.`;
+}
+
 const NO_SE_PUEDE_CERRAR = "Todavía no se puede cerrar la habitación.";
 
 function habitacionDe(intervencion: Intervencion): HabitacionSemilla {
@@ -423,6 +461,8 @@ function checklistMock(
     );
   const pasos = habitacionDe(intervencion).pasos.map((paso): PasoChecklist => {
     const marcado = trabajo?.pasos[paso.id];
+    const obstaculos =
+      marcado && !marcado.despejado ? [...marcado.obstaculos] : [];
     return {
       paso_id: paso.id,
       nombre: paso.nombre,
@@ -431,8 +471,11 @@ function checklistMock(
         : marcado.despejado
           ? "despejado"
           : "obstaculo",
-      obstaculos: marcado && !marcado.despejado ? [...marcado.obstaculos] : [],
-      instruccion: null, // SPEC-021 la rellena.
+      obstaculos,
+      instruccion:
+        marcado && !marcado.despejado
+          ? instruccionPaso(paso.nombre, obstaculos)
+          : null,
     };
   });
 
@@ -452,7 +495,7 @@ function checklistMock(
   }
   for (const paso of pasos) {
     if (paso.estado !== "despejado") {
-      bloqueos.push(`Falta confirmar la zona de paso ${paso.nombre}.`);
+      bloqueos.push(bloqueoPaso(paso));
     }
   }
   return {

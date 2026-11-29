@@ -46,13 +46,37 @@ Es la respuesta a la primera pista de las bases: cómo localiza la persona sus o
 
 ## Contrato
 
-Consume `GET /estancias/{id}/estado`. Las frases de los criterios 2 a 6 las devuelve el servidor: añade a `Estado` un campo `frase` por objeto y un mapa `frases_zona`, y actualiza el [contrato](CONTRATO.md) en un PR aparte antes de empezar.
+Consume `GET /estancias/{id}/estado`. Las frases de los criterios 2 a 6 las devuelve el servidor en dos mapas de `Estado`: `frases_objeto` (de `objeto_id` a su «¿Dónde está…?») y `frases_zona` (de `zona_id` a su «¿Qué hay aquí?»). El cambio de [contrato](CONTRATO.md#habitación-y-estancia--spec-003) va en su propio PR (#38).
+
+Van en `Estado` y no como un campo `frase` en `ObjetoEstancia`, como decía antes esta spec: `ObjetoEstancia` también va en la `Ficha` del personal, y las frases de zona no tendrían dónde ir.
 
 ## Notas
 
 - Las funciones de frase van en `api/app/dominio/textos.py`, con sus pruebas, como las de SPEC-006.
 - Cada objeto es un `<button>`; la lista entera no debe ser un bloque que el lector lea de un tirón.
 
+### Decisiones al implementar
+
+- **Qué cuenta como «está en la zona».** «¿Qué hay aquí?» nombra los objetos confirmados en esa zona y los que nadie ha comprobado todavía, porque es su sitio de partida. No nombra lo retirado, lo que está en reparación, lo que la captura no vio ni lo que se cerró sin encontrar o sin confirmar: de esos no se dice que están en ningún sitio.
+- **«¿Dónde está…?» de un objeto que no se ha encontrado** dice lo que pasó y su sitio: «El teléfono no se ha encontrado. Su sitio es el escritorio, a la izquierda.» Lo mismo con «no se ha podido confirmar» y con «no se vio en la última revisión».
+- **Etiqueta de otra habitación.** «Esta etiqueta es de la habitación 216. Tu habitación es la 214.» La compone la web con los dos números, como la de la puerta de otra habitación de SPEC-014: así no se pide nada de la otra.
+- **Otras etiquetas de su habitación** en esta pantalla: la puerta dice el resumen; una zona de paso, que ahí no se anotan objetos. Son mensajes de la interfaz.
+- **Visible y oído.** Bajo cada botón de objeto va escrita su frase: es la «posición en palabras» del criterio 1. Al pulsar, se dice.
+- **Cómo se llega.** Enlace «Tus objetos» en `/huesped` (archivo de SPEC-014). El QR de una zona leído con la cámara del sistema lleva al huésped a `/huesped/objetos?etiqueta=/q/214/zona/…`, que dice el contenido al cargar (archivo de SPEC-008). La puerta y las zonas de paso siguen llevando a `/huesped`.
+- **Al día.** La pantalla vuelve a pedir el estado cada 10 segundos con la pestaña a la vista. Sin red, conserva lo último y lo dice con su hora. No se guarda en el dispositivo.
+- **Fuera de esta pantalla.** Escanear una zona desde el lector de `/huesped` sigue diciendo el resumen de la habitación, como en SPEC-014.
+
 ## Plan y tareas
 
-- [ ] …
+- [x] 0. PR de contrato aparte (#38): `frases_objeto` y `frases_zona` en `Estado`, vacíos en la API y el mock.
+- [x] 1. Frases en `api/app/dominio/textos.py`: `frase_donde_esta` y `frase_que_hay`, con pruebas en `api/tests/test_frases_huesped.py`. → 2, 3, 4, 5, 6
+- [x] 2. `GET /estancias/{id}/estado` las rellena. Prueba con el bucle entero: entrada, salida, vaso retirado y cierre. → 2, 3, 4, 6
+- [x] 3. Mock: las mismas frases que la API antes de la primera intervención.
+- [x] 4. Lógica de la web en `web/src/huesped/consulta.ts`, con pruebas: agrupar por área y zona, qué se dice al leer cada etiqueta y la etiqueta que llega en la dirección. → 1, 2, 3, 7
+- [x] 5. Pantalla `/huesped/objetos`: `<h2>` por área, `<h3>` por zona, un `<button>` por objeto con su frase escrita, lector QR y «Al escanear». Pruebas con el mock. → 1, 2, 3, 4, 7
+- [x] 6. Enlace «Tus objetos» en `/huesped` y QR de zona con la cámara del sistema a `/huesped/objetos`.
+- [ ] 7. Comprobar.
+  - [x] Build, pruebas (520 en la API, 327 en la web), lint y `ruff`.
+  - [x] `npm run a11y` con la parada «Tus objetos»: axe, teclado, ids, botones y sin scroll a 1280, 640 (200 %) y 320 px. 0 fallos.
+  - [ ] A mano en el navegador, con la API real.
+  - [ ] En el móvil, ya en Render: VoiceOver (iPhone) y TalkBack (Android) con las dos consultas, y el QR impreso de una zona con la cámara del sistema. → 8

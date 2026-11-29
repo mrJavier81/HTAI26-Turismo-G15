@@ -73,6 +73,7 @@ Implementa el contrato §6 «Intervenciones». Usa `comparar` y `evaluar_cierre`
 
 - **Mantenimiento** no ve la clase, el nivel ni la posición de lo personal (contrato, §7), y un `ItemChecklist` los lleva. Su checklist solo incluye los objetos del hotel. Las reglas propias de mantenimiento siguen siendo de SPEC-022.
 - **Importante sin resolver cerrado con una frase en `motivos`:** queda `sin_confirmar`, con `nota` = `textos.NOTA_SIN_CONFIRMAR` («no se ha podido confirmar»). **El motivo que escribe el personal no se guarda ni llega al huésped por ningún sitio:** ni en el aviso, ni en el resumen, ni en la `nota` de `/estado`. Acordado con SPEC-006: si el huésped oyera «Todo en su sitio» con el cepillo sin aparecer, sería información falsa para alguien que no ve.
+  - **Cambia con la [SPEC-028](028-motivos-al-huesped.md).** El texto del motivo sigue sin guardarse ni llegar al huésped. Lo que se guarda al cerrar es qué objetos se han buscado y no están (`TrabajoIntervencion.no_encontrados`): los que el detector no ha visto y llevan el motivo «No lo encuentro» o «El huésped se lo ha llevado». Su `nota` es «no se ha encontrado», y el aviso y el resumen lo dicen con una frase del servidor.
 - **Justificado con `nueva_zona_id`:** la posición es la que se vio en la salida si estaba en esa zona; si no, se queda la anterior.
 - **`GET …/checklist` en fase `entrada`** da 409: aún no hay referencia. Con la intervención cerrada devuelve el checklist final.
 - **`todo_en_su_sitio`** es verdadero si al cerrar todos los ítems estaban en `ok` o `hecho`.

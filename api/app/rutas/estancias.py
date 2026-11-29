@@ -57,16 +57,18 @@ def vincular(
 
 def ultima_intervencion(
     almacen: Almacen, estancia_id: str
-) -> tuple[UltimaIntervencion | None, list[ItemChecklist] | None]:
-    """La última intervención cerrada de la estancia y los ítems con que se cerró.
+) -> tuple[UltimaIntervencion | None, list[ItemChecklist] | None, list[str]]:
+    """La última intervención cerrada de la estancia y cómo se cerró.
 
-    Sin intervenciones cerradas, `(None, None)`.
+    Con ella van los ítems del checklist del cierre y los `objeto_id` que se
+    cerraron sin encontrar (SPEC-028). Sin intervenciones cerradas,
+    `(None, None, [])`.
     """
     cerradas = [
         i for i in almacen.intervenciones(estancia_id) if i.cerrada_en is not None
     ]
     if not cerradas:
-        return None, None
+        return None, None, []
     ultima = max(cerradas, key=lambda i: i.cerrada_en)
     trabajo = almacen.trabajo(ultima.id)
     final = trabajo.checklist_cierre
@@ -77,18 +79,21 @@ def ultima_intervencion(
             todo_en_su_sitio=bool(trabajo.todo_en_su_sitio),
         ),
         final.items if final else None,
+        trabajo.no_encontrados,
     )
 
 
 @router.get("/estancias/{estancia_id}/estado", responses=DEL_HUESPED)
 def estado(estancia: EstanciaDelHuesped, almacen: AlmacenDep) -> Estado:
     habitacion = buscar_habitacion(almacen, estancia.habitacion_id)
-    ultima, items = ultima_intervencion(almacen, estancia.id)
+    ultima, items, no_encontrados = ultima_intervencion(almacen, estancia.id)
     return Estado(
         estancia_id=estancia.id,
         habitacion_id=habitacion.id,
         # El resumen cuenta lo mismo que el aviso del último cierre (SPEC-006).
-        resumen_voz=resumen_voz(habitacion, ultima, items),
+        resumen_voz=resumen_voz(
+            habitacion, ultima, items, no_encontrados=no_encontrados
+        ),
         ultima_intervencion=ultima,
         objetos=almacen.objetos(estancia.id),
     )

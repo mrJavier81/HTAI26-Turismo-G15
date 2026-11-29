@@ -27,6 +27,7 @@ from app.dominio.intervencion import (
     con_confirmacion,
     construir_checklist,
     fijar_referencia,
+    objetos_sin_encontrar,
     todo_en_su_sitio,
 )
 
@@ -419,6 +420,49 @@ def test_todo_en_su_sitio():
     assert not todo_en_su_sitio(
         [item("a", "ok"), item("b", "justificado", "sustituido")]
     )
+
+
+# --- SPEC-028: lo que se cierra sin encontrar ---
+
+
+@pytest.mark.parametrize("estado", ["falta", "pendiente"])
+def test_sin_encontrar_es_lo_no_visto_con_una_de_las_dos_etiquetas(estado):
+    items = [item("obj-a", estado), item("obj-b", estado), item("obj-c", estado)]
+    motivos = {
+        "obj-a": "El huésped se lo ha llevado",
+        "obj-b": "Otro",
+        "obj-c": "No lo encuentro",
+    }
+
+    assert objetos_sin_encontrar(items, motivos) == ["obj-a", "obj-c"]
+
+
+@pytest.mark.parametrize("estado", ["movido", "ok", "hecho", "justificado"])
+def test_lo_visto_o_resuelto_no_se_da_por_no_encontrado(estado):
+    motivo = "sustituido" if estado == "justificado" else None
+    items = [item("obj-vaso", estado, motivo)]
+
+    assert objetos_sin_encontrar(items, {"obj-vaso": "No lo encuentro"}) == []
+
+
+def test_sin_motivo_no_hay_nada_sin_encontrar():
+    assert objetos_sin_encontrar([item("obj-vaso", "falta")], {}) == []
+
+
+def test_cierre_sin_encontrar_deja_la_nota_de_no_encontrado():
+    [vaso] = aplicar_cierre(
+        [objeto("obj-vaso", "vaso", "lavabo")],
+        [item("obj-vaso", "falta")],
+        ZONAS,
+        "limpieza",
+        FECHA,
+        ["obj-vaso"],
+    )
+
+    assert vaso.situacion == "sin_confirmar"
+    assert vaso.nota == "no se ha encontrado"
+    assert vaso.confirmado_en is None
+    assert vaso.zona_id == "lavabo"
 
 
 def test_una_confirmacion_nueva_sustituye_a_la_anterior_del_mismo_objeto():

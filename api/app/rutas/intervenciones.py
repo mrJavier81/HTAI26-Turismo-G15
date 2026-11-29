@@ -34,6 +34,7 @@ from app.dominio.intervencion import (
     con_confirmacion,
     construir_checklist,
     fijar_referencia,
+    objetos_sin_encontrar,
     todo_en_su_sitio,
 )
 from app.dominio.textos import aviso_cierre
@@ -346,12 +347,16 @@ def cerrar(
     momento = datetime.now(UTC)
     fecha = momento.isoformat(timespec="seconds")
     habitacion = _habitacion(almacen, intervencion)
+    # De los motivos solo queda esto: qué objetos se han buscado y no están
+    # (SPEC-028). El texto no se guarda ni se le reenvía al huésped.
+    no_encontrados = objetos_sin_encontrar(checklist.items, motivos)
     objetos = aplicar_cierre(
         almacen.objetos(intervencion.estancia_id),
         checklist.items,
         habitacion.zonas,
         rol,
         fecha,
+        no_encontrados,
     )
     intervencion.fase = "cerrada"
     intervencion.cerrada_en = fecha
@@ -359,8 +364,11 @@ def cerrar(
     trabajo.checklist_cierre = checklist.model_copy(
         update={"intervencion": intervencion}
     )
+    trabajo.no_encontrados = no_encontrados
     # El texto se compone antes de guardar nada: si fallara, no queda a medias.
-    texto = aviso_cierre(intervencion, checklist.items, habitacion.zonas)
+    texto = aviso_cierre(
+        intervencion, checklist.items, habitacion.zonas, no_encontrados
+    )
     almacen.guardar_objetos(intervencion.estancia_id, objetos)
     almacen.guardar_trabajo(intervencion_id, trabajo)
     almacen.guardar_intervencion(intervencion)

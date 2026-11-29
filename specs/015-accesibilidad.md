@@ -103,9 +103,12 @@ Las pantallas P0 que se auditan son once: la portada (`/`), `/huesped/vincular`,
 - [x] **Arreglos**: un commit por fallo, con su criterio en el mensaje. Seis fallos y un mensaje que despistaba, los siete arreglados; están en el informe. El sexto salió en el recorrido a mano.
 - [ ] **Recorridos a mano.** El guion está escrito en `docs/accesibilidad.md`. Los hace una persona, en Render y con los móviles. Incluye lo que la SPEC-014 tiene pendiente de comprobar a mano.
   - [x] El guion: huésped con la pantalla tapada, personal con TalkBack, teclado y baja visión.
-  - [ ] Huésped con VoiceOver y con TalkBack. Criterio 1.
-  - [ ] Personal con TalkBack. Criterio 2.
-  - [ ] Baja visión en el móvil: texto grande del sistema, alto contraste y girar el móvil. Criterio 6.
+  - [x] Huésped con VoiceOver: Fabián, el 29 de noviembre, en un iPhone y sobre la web del PR en Render. Criterio 1.
+  - [ ] Huésped con TalkBack. Criterio 1.
+  - [ ] Personal con TalkBack. Criterio 2. Con VoiceOver en un iPhone está hecho entero (Fabián, el 29 de noviembre).
+  - [x] Teclado, a mano, y baja visión: zoom al 200 % en el ordenador, y texto grande y móvil en horizontal en un iPhone. Criterios 3 y 6.
+  - [ ] Alto contraste del sistema, en un móvil. Es del alcance («como Andrés»), no de un criterio de aceptación.
+  - [ ] Volver a oír con VoiceOver el paso 11 del recorrido A, tras el arreglo de la región de anuncios.
 - [x] **Informe, cerrado**: el resultado de cada cruce y de cada criterio (cumple, no aplica o pendiente), la lista de pendientes y la frase exacta para el pitch. Criterios 17 y 18. Se actualiza cuando se hagan los recorridos a mano.
 - [x] **Comprobar**: `npm run a11y` (28 paradas, 702 comprobaciones, 0 fallos), pruebas (309 en la web y 458 en la API), lint, `ruff` y build.
 
@@ -113,12 +116,12 @@ Las pantallas P0 que se auditan son once: la portada (`/`), `/huesped/vincular`,
 
 | Criterio | Estado | Cómo |
 | --- | --- | --- |
-| 1. Huésped, con la pantalla tapada | **Sin comprobar** | Hace falta un iPhone y un Android. Vincular y privacidad los recorrió Javier en la SPEC-013 |
-| 2. Personal, con lector de pantalla | **Sin comprobar** | Hace falta un Android con TalkBack |
+| 1. Huésped, con la pantalla tapada | Comprobado con VoiceOver. **Sin comprobar** con TalkBack | Fabián hizo el recorrido entero en un iPhone el 29 de noviembre. Con TalkBack, Javier recorrió vincular y privacidad en la SPEC-013; falta el inicio |
+| 2. Personal, con lector de pantalla | **Sin comprobar** con TalkBack, que es lo que pide | Hace falta un Android. Con VoiceOver en un iPhone, Fabián hizo el recorrido entero el 29 de noviembre |
 | 3. Solo con teclado | Comprobado | El guion completa los dos flujos sin ratón y Tab llega a los 189 controles de las 28 paradas. Ver la decisión sobre la puerta |
 | 4. Texto alternativo | Comprobado | Código: todos los iconos van con `aria-hidden` y su palabra; las miniaturas llevan `alt` |
 | 5. Contraste y color | Comprobado | axe en las 28 paradas y los contrastes calculados; código: cada estado lleva icono y palabra |
-| 6. Zoom y orientación | Comprobado en el navegador | 200 %, 320 px y espaciado de texto, con el guion. Nada fija la orientación y la letra va en `rem`. **Sin comprobar** en el móvil |
+| 6. Zoom y orientación | Comprobado | 200 %, 320 px y espaciado de texto, con el guion. A mano: zoom al 200 % en el ordenador, y texto grande y móvil en horizontal en un iPhone (Fabián, el 29 de noviembre) |
 | 7. Foco | Comprobado | Guion: visible, en orden, sin tapar, al `<h1>` al cambiar de ruta y de vuelta al cerrar el diálogo. Arreglado «Repetir una zona», con su prueba |
 | 8. Sin gestos | Comprobado | Código: no hay arrastres, gestos ni movimiento |
 | 9. Tamaño de los botones | Comprobado | Guion, en los tres anchos. Arreglados cuatro tamaños |
@@ -127,12 +130,12 @@ Las pantallas P0 que se auditan son once: la portada (`/`), `/huesped/vincular`,
 | 12. Coherente | Comprobado, con un matiz | La cabecera y los nombres son los mismos. «Privacidad» sale solo en el inicio y la app no tiene ayuda: ver el informe |
 | 13. Código de estancia | Comprobado | Guion: se pega, lleva `autocomplete` y no se vuelve a pedir |
 | 14. Nombres y roles | Comprobado | axe y código: todo son elementos nativos |
-| 15. Cambios anunciados | Comprobado en el navegador | Guion: 13 situaciones escriben en la región `aria-live` sin mover el foco. Arreglado: lo anunciado seguía escrito al cambiar de pantalla, con sus pruebas. **Sin oír** en el inicio del huésped ni con TalkBack en el personal |
+| 15. Cambios anunciados | Comprobado en el navegador y con VoiceOver | Guion: 13 situaciones escriben en la región `aria-live` sin mover el foco. Arreglado: lo anunciado seguía escrito al cambiar de pantalla, con sus pruebas. Oído con VoiceOver en los dos recorridos. **Sin oír** con TalkBack en el inicio del huésped ni en el personal |
 | 16. Auditoría automática | Comprobado | axe: ningún error, ni grave ni menor, en las 28 paradas. Ningún id duplicado |
 | 17. Informe | Hecho | `docs/accesibilidad.md` |
 | 18. Lo que se puede decir | Hecho | «Revisado contra WCAG 2.2 AA, con estos pendientes» |
 
-La spec sigue `en curso` hasta que se hagan los recorridos a mano de los criterios 1 y 2 y la parte del 6 que pide un móvil.
+La spec sigue `en curso` hasta que se hagan con TalkBack, en un Android, los recorridos de los criterios 1 y 2. Del alcance quedan además el alto contraste del sistema y volver a oír con VoiceOver el paso del arreglo.
 
 **Decisiones tomadas:**
 

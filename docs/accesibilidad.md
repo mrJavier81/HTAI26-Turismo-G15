@@ -2,7 +2,7 @@
 
 Auditoría de las pantallas P0 de Mi Sitio (SPEC-015), hecha el 29 de noviembre de 2026 sobre la rama `spec/015-accesibilidad`.
 
-**Resultado.** Los 55 criterios A y AA están revisados: 43 se cumplen, 11 no aplican y 1 queda pendiente de oírse con lector de pantalla en dos tramos. La auditoría encontró cinco fallos y un mensaje que despistaba, y los seis están arreglados. Lo que falta no se puede hacer desde un ordenador: completar los recorridos con VoiceOver y TalkBack, y probar el texto grande y el alto contraste del sistema en un móvil. La lista está en [Pendiente](#pendiente) y los pasos, en [Guion de los recorridos a mano](#guion-de-los-recorridos-a-mano).
+**Resultado.** Los 55 criterios A y AA están revisados: 43 se cumplen, 11 no aplican y 1 queda pendiente de oírse con lector de pantalla en dos tramos. La auditoría encontró seis fallos y un mensaje que despistaba, y los siete están arreglados. Lo que falta no se puede hacer desde un ordenador: completar los recorridos con VoiceOver y TalkBack, y probar el texto grande y el alto contraste del sistema en un móvil. La lista está en [Pendiente](#pendiente) y los pasos, en [Guion de los recorridos a mano](#guion-de-los-recorridos-a-mano).
 
 ## Qué se ha probado y con qué
 
@@ -15,7 +15,7 @@ Auditoría de las pantallas P0 de Mi Sitio (SPEC-015), hecha el 29 de noviembre 
 | TalkBack en Android | A mano, en Render | Parcial: vincular y privacidad. Falta el resto |
 | Revisión del código | Pantalla a pantalla, para lo que ninguna herramienta ve | Hecha |
 
-El guion (`web/scripts/auditar-a11y.mjs`) se para en 28 estados de 10 rutas y hace 695 comprobaciones. En cada parada:
+El guion (`web/scripts/auditar-a11y.mjs`) se para en 28 estados de 10 rutas y hace 702 comprobaciones. En cada parada:
 
 - pasa las reglas A y AA de axe (27 reglas distintas con algo que mirar), a 1280 px y a 320 px;
 - busca ids duplicados, scroll horizontal y texto cortado, en los tres anchos y con el espaciado de texto ampliado;
@@ -23,7 +23,7 @@ El guion (`web/scripts/auditar-a11y.mjs`) se para en 28 estados de 10 rutas y ha
 - comprueba el título del documento, el `<h1>` y que el foco está en el `<h1>` al cambiar de ruta;
 - da una vuelta entera con Tab: llega a todos los controles, en el orden de la pantalla, con el contorno de foco visible, sin que nada lo tape y sin quedarse atrapado.
 
-Entre parada y parada activa cada control con el teclado y comprueba que el foco no se pierde, que los errores quedan unidos a su campo y que lo que cambia llega a la región `aria-live`.
+Entre parada y parada activa cada control con el teclado y comprueba que el foco no se pierde, que los errores quedan unidos a su campo, que lo que cambia llega a la región `aria-live` y que al cambiar de pantalla no queda escrito lo anunciado en la anterior.
 
 **Límites.** El guion usa el mock de la API y la entrada manual: no abre la cámara, no lee un QR y no hace fotos. Los estados con foto (la miniatura y «Así estaba al entrar») están revisados en el código, no en el navegador. Un informe limpio de axe no es cumplir la norma: por eso están la revisión del código y los recorridos a mano.
 
@@ -130,7 +130,7 @@ Son 55: 31 de nivel A y 24 de nivel AA. El 4.1.1 ya no existe en la versión 2.2
 | Criterio | Nivel | Resultado | Cómo se ha comprobado |
 | --- | --- | --- | --- |
 | 4.1.2 Nombre, función, valor | A | Cumple | axe en las 28 paradas. Todos los controles son elementos nativos; no hay ningún `div` ni `span` con `onClick` |
-| 4.1.3 Mensajes de estado | AA | Pendiente | En el navegador, las 13 situaciones comprobadas escriben en la región `aria-live` sin mover el foco. Con lector de pantalla se han oído en vincular, privacidad, entrada, salida y cierre; con TalkBack, solo en vincular y privacidad. Falta oírlos en el inicio del huésped y, con TalkBack, en las pantallas del personal |
+| 4.1.3 Mensajes de estado | AA | Pendiente | En el navegador, las 13 situaciones comprobadas escriben en la región `aria-live` sin mover el foco, y la región se vacía al cambiar de pantalla. Con lector de pantalla se han oído en vincular, privacidad, entrada, salida y cierre; con TalkBack, solo en vincular y privacidad. Falta oírlos en el inicio del huésped y, con TalkBack, en las pantallas del personal |
 
 ## Lo que se ha arreglado
 
@@ -142,8 +142,13 @@ Son 55: 31 de nivel A y 24 de nivel AA. El 4.1.1 ya no existe en la versión 2.2
 | Al pulsar «Repetir una zona» el botón desaparecía y el foco se quedaba en el aire | Captura de entrada | 2.4.3 |
 | Al aceptar la zona repetida, el foco se perdía otra vez | Captura de entrada | 2.4.3 |
 | Si la cámara no se abría, el lector QR decía «…o usa la entrada manual», que en esa pantalla no existe | Inicio del huésped | 3.3.3 |
+| Lo último anunciado seguía escrito en la región `aria-live` al cambiar de pantalla. Tras escanear otra puerta y pulsar «Cambiar de rol», «Esta es la 216. Tu habitación es la 214.» seguía ahí | Todas las pantallas | 4.1.3 |
 
-Los tres primeros incumplían la regla del proyecto (44 px y 56 px), que es más exigente que la norma (24 px). El último no incumplía un criterio, porque el estado y los avisos siguen en la pantalla con «Escuchar», pero la frase mandaba a un sitio que no hay. Ahora `<LectorQR>` tiene la propiedad `entradaManual`: el inicio del huésped la pone a `false` y el mensaje se queda en cómo permitir la cámara. Las demás pantallas no cambian.
+Los tres primeros incumplían la regla del proyecto (44 px y 56 px), que es más exigente que la norma (24 px).
+
+El del lector QR no incumplía un criterio, porque el estado y los avisos siguen en la pantalla con «Escuchar», pero la frase mandaba a un sitio que no hay. Ahora `<LectorQR>` tiene la propiedad `entradaManual`: el inicio del huésped la pone a `false` y el mensaje se queda en cómo permitir la cámara. Las demás pantallas no cambian.
+
+El último salió en el recorrido a mano, no en el guion. La región de anuncios es una sola para toda la app y nada la vaciaba, así que quien recorría la pantalla siguiente con el lector de pantalla encontraba al final lo anunciado en la anterior. Ahora el marco la vacía al cambiar de pantalla, sin llevarse lo que una pantalla anuncia justo antes de pasar a otra. Además, al salir de las pantallas del huésped la voz de la app se calla y olvida lo último dicho: «Repetir el último aviso» ya no repite lo de antes a quien vuelve a entrar. El guion comprueba las dos cosas desde ahora.
 
 ## Pendiente
 
@@ -182,6 +187,7 @@ Una vez con VoiceOver en Safari (iPhone) y otra con TalkBack en Chrome (Android)
 8. Pulsa «Abrir lector QR» y acerca el móvil a la puerta de la 214. **Se oye** el tono y después el estado de la habitación. Con la de la 216, **se oye** «Esta es la 216. Tu habitación es la 214».
 9. Con `/huesped` abierto y sin tocar nada, otra persona cierra una limpieza desde `/personal`. **Se oye** el aviso en 15 segundos o menos, una vez.
 10. Activa el modo avión. **Se oye** una vez que no hay conexión, y el último estado sigue en la pantalla.
+11. Pulsa «Cambiar de rol» y recorre la portada hasta el final. **No se oye** nada de lo que se dijo en el inicio del huésped.
 
 Sin lector de pantalla, en cualquiera de los dos móviles: responde «No, que me hable la app» en el paso 4. **Se oye** «Voz de la app activada» por el altavoz, en español, y después los pasos 7 a 9.
 

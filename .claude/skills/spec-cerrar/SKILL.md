@@ -32,6 +32,7 @@ Ejecuta las pruebas, el lint y la build con los comandos de `AGENTS.md`. Si algo
 - Si lo construido se desvía de la spec, corrige la spec para que cuente lo que hay y apunta el desvío para el PR.
 - Marca las tareas hechas en «Plan y tareas».
 - Cambia `estado` a `hecha` en el frontmatter cuando todos los criterios estén comprobados. Si queda una prueba que requiere desplegar en Render desde `develop`, deja `estado: en curso` y documenta la prueba pendiente.
+- **Para el pitch.** Si la spec aporta algo que ayude a vender Mi Sitio, añade una fila en «Por spec» de `docs/argumentos-pitch.md`: el argumento en una frase, lo que lo respalda (la prueba o la comprobación a mano) y el momento del vídeo en que se ve. Solo lo comprobado. Si la spec tiene una sección «Para el pitch», parte de ella. Si no aporta nada que contar, no añadas nada.
 
 ## 5. Dejar el PR listo
 

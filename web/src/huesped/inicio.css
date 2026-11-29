@@ -58,12 +58,11 @@ a.boton {
   color: var(--color-texto-suave);
 }
 
-/* Casilla con su etiqueta: el toque vale en toda la fila, de 44 px o más */
+/* Casilla con su etiqueta. Lo que se toca es la etiqueta, de 44 px o más (2.5.8). */
 .casilla {
   display: flex;
   align-items: center;
   gap: var(--espacio-s);
-  min-height: var(--tam-toque);
 }
 
 .casilla input {
@@ -77,5 +76,7 @@ a.boton {
 
 .casilla label {
   flex: 1;
-  padding-block: var(--espacio-s);
+  display: flex;
+  align-items: center;
+  min-height: var(--tam-toque);
 }

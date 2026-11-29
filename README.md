@@ -19,6 +19,7 @@ El MVP se construye por specs: cada trozo de trabajo está descrito en [`specs/`
 | Alcance del MVP, stack y reglas comunes | [specs/FUNDAMENTOS.md](specs/FUNDAMENTOS.md) |
 | Tipos, etiquetas QR, rutas y API | [specs/CONTRATO.md](specs/CONTRATO.md) |
 | La propuesta completa | [docs/Mi Sitio - Propuesta.md](docs/Mi%20Sitio%20-%20Propuesta.md) |
+| Argumentos para el pitch | [docs/argumentos-pitch.md](docs/argumentos-pitch.md) |
 
 ## Demo por HTTPS
 

@@ -1024,6 +1024,27 @@ async function flujoPersonal() {
   await esperarPantalla("Confirmaciones y cierre");
   await parada("Cierre: por resolver", { ...cierre, porRuta: true });
 
+  // SPEC-021: revisar una zona de paso con foto. La foto y el detector piden
+  // un móvil; aquí se recorren la etiqueta y el paso de la foto, y se cancela.
+  let fotoPaso = await pulsar(
+    boton(/^Revisar con foto/).first(),
+    "Revisar con foto",
+  );
+  comprobar(
+    "7",
+    "Al revisar un paso con foto, el foco pasa a lo que hay que hacer",
+    fotoPaso?.etiqueta === "p",
+  );
+  await parada("Cierre: etiqueta del paso", cierre);
+  fotoPaso = await pulsar(boton("Seguir sin escanear"), "Seguir sin escanear");
+  comprobar(
+    "7",
+    "Al seguir sin escanear, el foco pasa a lo que hay que hacer",
+    fotoPaso?.etiqueta === "p",
+  );
+  await parada("Cierre: foto del paso", cierre);
+  await pulsar(boton("Cancelar"), "Cancelar");
+
   await pulsar(boton(/Habitación revisada/), "Habitación revisada");
   pantallaActual = "Cierre: no se puede cerrar";
   comprobar(

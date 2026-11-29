@@ -21,6 +21,11 @@ interface Props {
    * (SPEC-015).
    */
   entradaManual?: boolean;
+  /**
+   * El nivel del título «Lector de QR». Por defecto, 2; dentro de una sección
+   * con su propio h2 (una zona de paso del cierre, SPEC-021), 3.
+   */
+  nivelTitulo?: 2 | 3;
 }
 
 /** Lo que se dice cuando la cámara no se abre: qué ha pasado y cómo seguir. */
@@ -114,6 +119,7 @@ export function LectorQR({
   describir = describirPorId,
   anunciarLectura = true,
   entradaManual = true,
+  nivelTitulo = 2,
 }: Props) {
   const video = useRef<HTMLVideoElement>(null);
   const flujo = useRef<MediaStream | null>(null);
@@ -231,7 +237,7 @@ export function LectorQR({
 
   return (
     <section>
-      <h2>Lector de QR</h2>
+      {nivelTitulo === 3 ? <h3>Lector de QR</h3> : <h2>Lector de QR</h2>}
       {/* El estado se anuncia por la región aria-live. No va como descripción
           del botón: VoiceOver lo releería al cambiar el botón y pisaría el
           anuncio. */}

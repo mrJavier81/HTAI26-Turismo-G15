@@ -39,6 +39,8 @@ export function FotoPaso({ habitacion, paso, onResultado }: Props) {
   const archivo = useRef<HTMLInputElement>(null);
   /** El texto que guía cada paso: el foco va a él cuando el botón pulsado desaparece. */
   const guia = useRef<HTMLParagraphElement>(null);
+  /** Al cancelar no hay texto que guíe: el foco vuelve al botón que abre la revisión. */
+  const empezar = useRef<HTMLButtonElement>(null);
   const cambiado = useRef(false);
   const vivo = useRef(true);
 
@@ -52,7 +54,7 @@ export function FotoPaso({ habitacion, paso, onResultado }: Props) {
   useEffect(() => {
     if (!cambiado.current) return;
     cambiado.current = false;
-    guia.current?.focus();
+    (guia.current ?? empezar.current)?.focus();
   }, [modo, error]);
 
   function irA(nuevo: Modo, conError: string | null = null) {
@@ -141,6 +143,7 @@ export function FotoPaso({ habitacion, paso, onResultado }: Props) {
               <button
                 type="button"
                 className="boton-secundario"
+                ref={empezar}
                 onClick={hacerFoto}
               >
                 <span aria-hidden="true">📷</span> Repetir la foto
@@ -150,6 +153,7 @@ export function FotoPaso({ habitacion, paso, onResultado }: Props) {
               <button
                 type="button"
                 className="boton-secundario"
+                ref={empezar}
                 onClick={() => irA("etiqueta")}
               >
                 <span aria-hidden="true">📷</span> Revisar con foto
@@ -165,7 +169,11 @@ export function FotoPaso({ habitacion, paso, onResultado }: Props) {
           <p ref={guia} tabIndex={-1}>
             Escanea la etiqueta del paso {paso.nombre}.
           </p>
-          <LectorQR onLeida={etiquetaLeida} describir={describirEtiqueta} />
+          <LectorQR
+            onLeida={etiquetaLeida}
+            describir={describirEtiqueta}
+            nivelTitulo={3}
+          />
           {error && (
             <p className="mensaje error-campo">
               <span aria-hidden="true">⚠️ </span>

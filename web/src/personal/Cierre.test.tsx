@@ -500,6 +500,23 @@ describe("zonas de paso con foto (SPEC-021)", () => {
     expect(await faseEnElServidor()).toBe("cerrada");
   });
 
+  it("el foco nunca se pierde: va a lo que hay que hacer y, al cancelar, vuelve al botón", async () => {
+    await abrir();
+
+    await pulsar("Revisar con foto", fila("De la cama al baño"));
+    expect(document.activeElement?.textContent).toBe(
+      "Escanea la etiqueta del paso de la cama al baño.",
+    );
+    await pulsar("Seguir sin escanear", fila("De la cama al baño"));
+    expect(document.activeElement?.textContent).toContain(
+      "encuadra solo el suelo del camino",
+    );
+    await pulsar("Cancelar", fila("De la cama al baño"));
+    expect(document.activeElement).toBe(
+      boton("Revisar con foto", fila("De la cama al baño")),
+    );
+  });
+
   it("se puede seguir sin escanear la etiqueta", async () => {
     simulado.detectar.mockResolvedValue([]);
     await abrir();

@@ -10,7 +10,9 @@ export function NoEncontrada() {
         escrito.
       </p>
       <p>
-        <Link to="/">Volver al inicio</Link>
+        <Link className="enlace-suelto" to="/">
+          Volver al inicio
+        </Link>
       </p>
     </Pantalla>
   );

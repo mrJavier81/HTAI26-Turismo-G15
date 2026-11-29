@@ -51,7 +51,9 @@ function Inicio({ codigo }: { codigo: string }) {
           <>
             <p className="error-campo">{fallo}</p>
             <p>
-              <Link to="/huesped/vincular">Volver a escribir el código</Link>
+              <Link className="enlace-suelto" to="/huesped/vincular">
+                Volver a escribir el código
+              </Link>
             </p>
           </>
         )}

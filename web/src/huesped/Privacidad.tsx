@@ -307,7 +307,9 @@ export function Privacidad() {
 
       {aceptado && (
         <p>
-          <Link to={RUTA_INICIO_HUESPED}>Volver a tu habitación</Link>
+          <Link className="enlace-suelto" to={RUTA_INICIO_HUESPED}>
+            Volver a tu habitación
+          </Link>
         </p>
       )}
     </Pantalla>

@@ -110,6 +110,14 @@ a:hover {
   text-decoration-thickness: 2px;
 }
 
+/* Un enlace que va solo en su línea se toca como un botón: lleva su alto
+   mínimo. El que va dentro de una frase, no (2.5.8). */
+.enlace-suelto {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tam-toque);
+}
+
 /* --- Foco visible en todo lo que se puede enfocar (2.4.7, 2.4.11) --- */
 
 :focus-visible {

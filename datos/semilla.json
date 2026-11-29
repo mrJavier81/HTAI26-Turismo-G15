@@ -23,8 +23,10 @@
       "recorrido": [
         { "orden": 1, "texto": "Entra y da dos pasos. A tu derecha, la puerta del baño; abre hacia dentro.", "zona_id": null, "riesgo_id": "puerta-bano" },
         { "orden": 2, "texto": "Sigue recto unos tres metros hasta el pie de la cama. El camino está despejado.", "zona_id": null, "riesgo_id": null },
-        { "orden": 3, "texto": "A la derecha del cabecero está tu mesilla. Busca el punto en relieve y escanea la etiqueta.", "zona_id": "mesilla-derecha", "riesgo_id": null },
-        { "orden": 4, "texto": "Atención: la ducha tiene un escalón de 12 centímetros a la entrada. En el baño, el lavabo queda a la izquierda al entrar.", "zona_id": "lavabo", "riesgo_id": "escalon-ducha" }
+        { "orden": 3, "texto": "A la derecha del cabecero está la mesilla derecha. Busca el punto en relieve y escanea la etiqueta.", "zona_id": "mesilla-derecha", "riesgo_id": null },
+        { "orden": 4, "texto": "Rodea la cama por los pies hasta el otro lado. A la izquierda del cabecero está la mesilla izquierda. Busca el punto en relieve y escanea la etiqueta.", "zona_id": "mesilla-izquierda", "riesgo_id": null },
+        { "orden": 5, "texto": "Vuelve al pie de la cama y camina recto hacia la entrada, unos tres metros. Justo antes de la puerta de la habitación, la del baño queda a tu izquierda; abre hacia dentro.", "zona_id": null, "riesgo_id": "puerta-bano" },
+        { "orden": 6, "texto": "Atención: la ducha tiene un escalón de 12 centímetros a la entrada. En el baño, el lavabo queda a la izquierda al entrar.", "zona_id": "lavabo", "riesgo_id": "escalon-ducha" }
       ],
       "objetos_hotel": [
         { "clase": "mando", "nivel": "importante", "noche": false, "zona_id": "mesilla-derecha", "posicion": { "lateral": "izquierda", "fondo": "delante" } },

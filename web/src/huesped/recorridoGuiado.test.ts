@@ -27,7 +27,9 @@ describe("pasosOrdenados", () => {
       ...habitacion,
       recorrido: [...habitacion.recorrido].reverse(),
     };
-    expect(pasosOrdenados(revuelta).map((p) => p.orden)).toEqual([1, 2, 3, 4]);
+    expect(pasosOrdenados(revuelta).map((p) => p.orden)).toEqual([
+      1, 2, 3, 4, 5, 6,
+    ]);
   });
 });
 
@@ -58,9 +60,9 @@ describe("punto", () => {
 
   it("dice el progreso y el texto del paso (criterio 2)", () => {
     const segundo = punto(habitacion, pasos, 1);
-    expect(segundo.titulo).toBe("Paso 2 de 4");
+    expect(segundo.titulo).toBe("Paso 2 de 6");
     expect(segundo.dicho).toBe(
-      "Paso 2 de 4. Sigue recto unos tres metros hasta el pie de la cama. El camino está despejado.",
+      "Paso 2 de 6. Sigue recto unos tres metros hasta el pie de la cama. El camino está despejado.",
     );
     expect(segundo.urgente).toBe(false);
     expect(segundo.zona).toBeNull();
@@ -68,20 +70,22 @@ describe("punto", () => {
 
   it("un paso con riesgo es urgente (criterio 4)", () => {
     expect(punto(habitacion, pasos, 0).urgente).toBe(true);
-    expect(punto(habitacion, pasos, 3).urgente).toBe(true);
+    expect(punto(habitacion, pasos, 4).urgente).toBe(true);
+    expect(punto(habitacion, pasos, 5).urgente).toBe(true);
   });
 
   it("no repite el riesgo: se dice el texto del paso tal cual", () => {
-    const ducha = punto(habitacion, pasos, 3);
-    expect(ducha.dicho).toBe(`Paso 4 de 4. ${pasos[3].texto}`);
+    const ducha = punto(habitacion, pasos, 5);
+    expect(ducha.dicho).toBe(`Paso 6 de 6. ${pasos[5].texto}`);
   });
 
   it("un paso con zona trae la zona que hay que encontrar (criterio 5)", () => {
     expect(punto(habitacion, pasos, 2).zona).toEqual(mesillaDerecha);
+    expect(punto(habitacion, pasos, 3).zona?.id).toBe("mesilla-izquierda");
   });
 
   it("tras el último paso, el final (criterio 8)", () => {
-    const fin = punto(habitacion, pasos, 4);
+    const fin = punto(habitacion, pasos, 6);
     expect(fin.titulo).toBe("Fin del recorrido");
     expect(fin.dicho).toMatch(/^Fin del recorrido\./);
   });

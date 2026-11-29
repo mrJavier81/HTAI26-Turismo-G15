@@ -48,7 +48,7 @@ def test_habitacion_devuelve_zonas_pasos_riesgos_y_recorrido(cliente):
     ]
     assert [p["id"] for p in habitacion["pasos"]] == ["entrada-cama", "cama-bano"]
     assert [r["id"] for r in habitacion["riesgos"]] == ["escalon-ducha", "puerta-bano"]
-    assert [p["orden"] for p in habitacion["recorrido"]] == [1, 2, 3, 4]
+    assert [p["orden"] for p in habitacion["recorrido"]] == [1, 2, 3, 4, 5, 6]
     assert "objetos_hotel" not in habitacion
 
 

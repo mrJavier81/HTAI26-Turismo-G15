@@ -154,19 +154,19 @@ describe("Recorrido", () => {
 
     await pulsar("Siguiente");
     const boton = await pulsar("Siguiente");
-    expect(titulo()).toBe("Paso 2 de 4");
+    expect(titulo()).toBe("Paso 2 de 6");
     expect(document.activeElement).toBe(boton);
     expect((await anunciado()).educado).toBe(
-      `Paso 2 de 4. ${habitacion.recorrido[1].texto}`,
+      `Paso 2 de 6. ${habitacion.recorrido[1].texto}`,
     );
 
     await pulsar("Repetir");
     expect((await anunciado()).educado).toBe(
-      `Paso 2 de 4. ${habitacion.recorrido[1].texto}`,
+      `Paso 2 de 6. ${habitacion.recorrido[1].texto}`,
     );
 
     const atras = await pulsar("Atrás");
-    expect(titulo()).toBe("Paso 1 de 4");
+    expect(titulo()).toBe("Paso 1 de 6");
     expect(document.activeElement).toBe(atras);
     await pulsar("Atrás");
     expect(titulo()).toBe("Cómo es la habitación");
@@ -183,7 +183,7 @@ describe("Recorrido", () => {
     await anunciado();
 
     await pulsar("Siguiente");
-    expect(titulo()).toBe("Paso 1 de 4");
+    expect(titulo()).toBe("Paso 1 de 6");
     expect(contenedor.querySelector(".atencion")?.textContent).toBe(
       "⚠ Atención",
     );
@@ -191,7 +191,7 @@ describe("Recorrido", () => {
       contenedor.querySelector(".atencion [aria-hidden='true']"),
     ).not.toBeNull();
     expect((await anunciado()).urgente).toBe(
-      `Paso 1 de 4. ${habitacion.recorrido[0].texto}`,
+      `Paso 1 de 6. ${habitacion.recorrido[0].texto}`,
     );
 
     await pulsar("Siguiente");
@@ -205,7 +205,7 @@ describe("Recorrido", () => {
     expect(contenedor.querySelector(".lector-falso")).toBeNull();
 
     await pulsar("Siguiente");
-    expect(titulo()).toBe("Paso 3 de 4");
+    expect(titulo()).toBe("Paso 3 de 6");
     expect(contenedor.querySelector(".lector-falso")).not.toBeNull();
 
     await pulsar("Leer la mesilla derecha");
@@ -228,13 +228,23 @@ describe("Recorrido", () => {
 
     // Sin escanear también se sigue, y lo leído no pasa al paso siguiente.
     await pulsar("Siguiente");
-    expect(titulo()).toBe("Paso 4 de 4");
+    expect(titulo()).toBe("Paso 4 de 6");
     expect(contenedor.querySelector(".lectura")).toBeNull();
+
+    // El paso siguiente pide la otra mesilla.
+    await pulsar("Leer la mesilla izquierda");
+    expect((await anunciado()).educado).toBe(
+      "Correcto. Esta es la mesilla izquierda.",
+    );
+    await pulsar("Leer la mesilla derecha");
+    expect((await anunciado()).educado).toBe(
+      "Esta es la mesilla derecha. Busca la mesilla izquierda.",
+    );
   });
 
   it("criterio 8: tras el último paso, «Fin del recorrido», empezar de nuevo o volver al inicio", async () => {
     await pintar();
-    for (let i = 0; i < 4; i++) await pulsar("Siguiente");
+    for (let i = 0; i < 6; i++) await pulsar("Siguiente");
     const boton = await pulsar("Siguiente");
 
     expect(titulo()).toBe("Fin del recorrido");

@@ -1,8 +1,9 @@
 // El cliente en memoria (VITE_API_MOCK=1): responde con datos/semilla.json
 // sin que la API esté en marcha.
 //
-// Cubre habitación, vincular, consentimiento, borrar datos, ficha, estado y
-// avisos. Cada spec de web le añade las respuestas fijas que necesite, sin
+// Cubre habitación, vincular, consentimiento, borrar datos, ficha, estado,
+// avisos, la captura de entrada y el checklist de la captura de salida. Cada
+// spec de web le añade las respuestas fijas que necesite, sin
 // lógica: el comportamiento de verdad está en la API. Lo que no está aquí
 // falla con un FalloApi que dice qué falta.
 
@@ -12,6 +13,7 @@ import type {
   Estancia,
   Habitacion,
   Intervencion,
+  ItemChecklist,
   ObjetoEstancia,
 } from "../contrato/tipos";
 import type { ClienteApi } from "./cliente";
@@ -90,8 +92,8 @@ function objetosIniciales(habitacion: HabitacionSemilla): ObjetoEstancia[] {
 // --- Intervenciones (SPEC-010) ---
 //
 // El mock recuerda las intervenciones en el dispositivo para que la ficha
-// diga cuál está abierta y la captura de entrada sobreviva a una recarga. Solo
-// lo justo: la comparación y el checklist de verdad están en la API.
+// diga cuál está abierta y las capturas sobrevivan a una recarga. Solo lo
+// justo: la comparación y el checklist de verdad están en la API.
 
 const CLAVE_INTERVENCIONES = "mi-sitio:mock-intervenciones";
 let intervencionesEnMemoria: Intervencion[] = [];
@@ -122,24 +124,206 @@ function abiertaDe(estanciaId: string): Intervencion | null {
   );
 }
 
+/** Como la API: 409 con lo que toca hacer si la intervención no está en esa fase. */
+function exigirFase(intervencion: Intervencion, fase: "entrada" | "salida") {
+  if (intervencion.fase === fase) return;
+  if (intervencion.fase === "cerrada") {
+    throw new FalloApi(
+      409,
+      "Esta intervención ya está cerrada. Para volver a revisar la habitación, abre una nueva.",
+    );
+  }
+  throw new FalloApi(
+    409,
+    intervencion.fase === "entrada"
+      ? "Aún estás en la captura de entrada. Captura todas las zonas y fija la referencia antes de seguir."
+      : "La referencia ya está fijada. Sigue con la captura de salida.",
+  );
+}
+
 function cambiarIntervencion(
   intervencionId: string,
   cambio: (intervencion: Intervencion) => void,
+  fase: "entrada" | "salida" = "entrada",
 ): Intervencion {
   const lista = leerIntervenciones();
   const intervencion = lista.find((i) => i.id === intervencionId);
   if (!intervencion) {
     throw new FalloApi(404, `No existe la intervención ${intervencionId}.`);
   }
-  if (intervencion.fase !== "entrada") {
-    throw new FalloApi(
-      409,
-      "La referencia ya está fijada. Sigue con la captura de salida.",
-    );
-  }
+  exigirFase(intervencion, fase);
   cambio(intervencion);
   guardarIntervenciones(lista);
   return structuredClone(intervencion);
+}
+
+/** Apunta la zona como capturada en la fase actual. 404 si no es de la intervención. */
+function capturarZona(intervencion: Intervencion, zonaId: string): void {
+  if (!intervencion.zonas.includes(zonaId)) {
+    throw new FalloApi(404, `La zona ${zonaId} no es de esta intervención.`);
+  }
+  if (!intervencion.zonas_capturadas.includes(zonaId)) {
+    intervencion.zonas_capturadas.push(zonaId);
+  }
+}
+
+// --- Checklist de la captura de salida (SPEC-011) ---
+//
+// Tres checklists fijos, sin comparar nada: el mock no mira las detecciones.
+// Todo pendiente; tras la primera captura de la mesilla derecha, el mando
+// movido al escritorio; al repetirla, todo en su sitio. Los ítems de las demás
+// zonas pasan a «ok» en cuanto se captura la suya. Las frases son las que
+// daría la API (SPEC-006).
+
+const ITEMS_MOCK: ItemChecklist[] = [
+  {
+    objeto_id: "obj-mando",
+    clase: "mando",
+    origen: "hotel",
+    nivel: "importante",
+    esperado: {
+      zona_id: "mesilla-derecha",
+      posicion: { lateral: "izquierda", fondo: "delante" },
+      texto: "mesilla derecha, delante a la izquierda",
+    },
+    estado: "pendiente",
+    visto: null,
+    instruccion: null,
+    motivo: null,
+    nueva_zona_id: null,
+  },
+  {
+    objeto_id: "obj-botella",
+    clase: "botella",
+    origen: "personal",
+    nivel: "imprescindible",
+    esperado: {
+      zona_id: "mesilla-derecha",
+      posicion: { lateral: "derecha", fondo: "centro" },
+      texto: "mesilla derecha, a la derecha",
+    },
+    estado: "pendiente",
+    visto: null,
+    instruccion: null,
+    motivo: null,
+    nueva_zona_id: null,
+  },
+  {
+    objeto_id: "obj-telefono",
+    clase: "telefono",
+    origen: "hotel",
+    nivel: "importante",
+    esperado: {
+      zona_id: "escritorio",
+      posicion: { lateral: "izquierda", fondo: "centro" },
+      texto: "escritorio, a la izquierda",
+    },
+    estado: "pendiente",
+    visto: null,
+    instruccion: null,
+    motivo: null,
+    nueva_zona_id: null,
+  },
+  {
+    objeto_id: "obj-vaso",
+    clase: "vaso",
+    origen: "hotel",
+    nivel: "importante",
+    esperado: {
+      zona_id: "lavabo",
+      posicion: { lateral: "derecha", fondo: "detras" },
+      texto: "lavabo, detrás a la derecha",
+    },
+    estado: "pendiente",
+    visto: null,
+    instruccion: null,
+    motivo: null,
+    nueva_zona_id: null,
+  },
+  {
+    objeto_id: "obj-cepillo",
+    clase: "cepillo",
+    origen: "personal",
+    nivel: "importante",
+    esperado: {
+      zona_id: "lavabo",
+      posicion: { lateral: "izquierda", fondo: "centro" },
+      texto: "lavabo, a la izquierda",
+    },
+    estado: "pendiente",
+    visto: null,
+    instruccion: null,
+    motivo: null,
+    nueva_zona_id: null,
+  },
+];
+
+/** El mando, tras la primera captura de salida de su zona. */
+const MANDO_MOVIDO: Pick<ItemChecklist, "estado" | "visto" | "instruccion"> = {
+  estado: "movido",
+  visto: {
+    zona_id: "escritorio",
+    posicion: { lateral: "centro", fondo: "centro" },
+    texto: "escritorio, en el centro",
+  },
+  instruccion:
+    "Mando: está en el escritorio. Va en la mesilla derecha, delante a la izquierda.",
+};
+
+// Cuántas veces se ha capturado cada zona en la salida, por intervención: es
+// lo único que decide cuál de los checklists fijos toca.
+const CLAVE_SALIDAS = "mi-sitio:mock-salidas";
+type Salidas = Record<string, Record<string, number>>;
+let salidasEnMemoria: Salidas = {};
+
+function leerSalidas(): Salidas {
+  try {
+    const texto = localStorage.getItem(CLAVE_SALIDAS);
+    return texto ? (JSON.parse(texto) as Salidas) : {};
+  } catch {
+    return salidasEnMemoria;
+  }
+}
+
+function anotarSalida(intervencionId: string, zonaId: string): void {
+  const salidas = leerSalidas();
+  const veces = (salidas[intervencionId] ??= {});
+  veces[zonaId] = (veces[zonaId] ?? 0) + 1;
+  salidasEnMemoria = salidas;
+  try {
+    localStorage.setItem(CLAVE_SALIDAS, JSON.stringify(salidas));
+  } catch {
+    // Queda en memoria mientras la página está abierta.
+  }
+}
+
+function checklistMock(intervencion: Intervencion): Checklist {
+  const veces = leerSalidas()[intervencion.id] ?? {};
+  const estancia = buscarEstancia(intervencion.estancia_id);
+  const habitacion = buscarHabitacion(estancia.habitacion_id);
+  const items = structuredClone(ITEMS_MOCK)
+    .filter((item) => intervencion.zonas.includes(item.esperado.zona_id))
+    .map((item): ItemChecklist => {
+      const capturas = veces[item.esperado.zona_id] ?? 0;
+      if (capturas === 0) return item;
+      if (item.clase === "mando" && capturas === 1) {
+        return { ...item, ...structuredClone(MANDO_MOVIDO) };
+      }
+      return { ...item, estado: "ok", visto: { ...item.esperado } };
+    });
+  return {
+    intervencion,
+    items,
+    pasos: habitacion.pasos.map((paso) => ({
+      paso_id: paso.id,
+      nombre: paso.nombre,
+      estado: "pendiente",
+      obstaculos: [],
+    })),
+    puede_cerrar: false,
+    bloqueos: [],
+    requiere_motivo: [],
+  };
 }
 
 function noEstaEnElMock(metodo: string): () => Promise<never> {
@@ -261,20 +445,12 @@ export function crearClienteMock(): ClienteApi {
 
     capturarEntrada: (intervencionId, zonaId) =>
       responder(() =>
-        cambiarIntervencion(intervencionId, (intervencion) => {
-          if (!intervencion.zonas.includes(zonaId)) {
-            throw new FalloApi(
-              404,
-              `La zona ${zonaId} no es de esta intervención.`,
-            );
-          }
-          if (!intervencion.zonas_capturadas.includes(zonaId)) {
-            intervencion.zonas_capturadas.push(zonaId);
-          }
-        }),
+        cambiarIntervencion(intervencionId, (intervencion) =>
+          capturarZona(intervencion, zonaId),
+        ),
       ),
 
-    // Fija la fase; el checklist que devuelve va vacío, sin comparar nada.
+    // Fija la fase y devuelve el checklist fijo con todo pendiente.
     fijarEntrada: (intervencionId) =>
       responder((): Checklist => {
         const intervencion = cambiarIntervencion(intervencionId, (i) => {
@@ -288,26 +464,41 @@ export function crearClienteMock(): ClienteApi {
           i.fase = "salida";
           i.zonas_capturadas = [];
         });
-        const estancia = buscarEstancia(intervencion.estancia_id);
-        const habitacion = buscarHabitacion(estancia.habitacion_id);
-        return {
-          intervencion,
-          items: [],
-          pasos: habitacion.pasos.map((paso) => ({
-            paso_id: paso.id,
-            nombre: paso.nombre,
-            estado: "pendiente",
-            obstaculos: [],
-          })),
-          puede_cerrar: false,
-          bloqueos: [],
-          requiere_motivo: [],
-        };
+        return checklistMock(intervencion);
       }),
-    capturarSalida: noEstaEnElMock("capturarSalida"),
+
+    // SPEC-011: apunta la zona y devuelve el checklist fijo que toca.
+    capturarSalida: (intervencionId, zonaId) =>
+      responder((): Checklist => {
+        const intervencion = cambiarIntervencion(
+          intervencionId,
+          (i) => capturarZona(i, zonaId),
+          "salida",
+        );
+        anotarSalida(intervencionId, zonaId);
+        return checklistMock(intervencion);
+      }),
     marcarPaso: noEstaEnElMock("marcarPaso"),
     confirmar: noEstaEnElMock("confirmar"),
-    checklist: noEstaEnElMock("checklist"),
+    checklist: (intervencionId) =>
+      responder((): Checklist => {
+        const intervencion = leerIntervenciones().find(
+          (i) => i.id === intervencionId,
+        );
+        if (!intervencion) {
+          throw new FalloApi(
+            404,
+            `No existe la intervención ${intervencionId}.`,
+          );
+        }
+        if (intervencion.fase === "entrada") {
+          throw new FalloApi(
+            409,
+            "Aún no hay checklist: termina la captura de entrada y fija la referencia.",
+          );
+        }
+        return checklistMock(intervencion);
+      }),
     cerrar: noEstaEnElMock("cerrar"),
 
     // Sin `desde`, todos; con `desde`, ninguno nuevo: los fijos ya se han dado.

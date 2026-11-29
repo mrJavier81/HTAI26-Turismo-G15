@@ -120,7 +120,7 @@ describe("cliente mock", () => {
 
   it("lo que aún no está en el mock falla diciendo dónde añadirlo", async () => {
     const fallo = await crearCliente()
-      .checklist("int-1")
+      .cerrar("int-1", { motivos: {} })
       .catch((e: unknown) => e);
 
     expect(fallo).toBeInstanceOf(FalloApi);
@@ -151,5 +151,68 @@ describe("cliente mock", () => {
     }
     const checklist = await api.fijarEntrada(intervencion.id);
     expect(checklist.intervencion.fase).toBe("salida");
+  });
+
+  it("recorre la captura de salida con sus tres checklists fijos (SPEC-011)", async () => {
+    const api = crearCliente();
+    const { id, zonas } = await api.crearIntervencion("est-demo");
+    const estados = (checklist: { items: { estado: string }[] }) =>
+      checklist.items.map((item) => item.estado);
+
+    // En la entrada todavía no hay checklist ni captura de salida.
+    const pronto = await api.checklist(id).catch((e: unknown) => e);
+    expect((pronto as FalloApi).estado).toBe(409);
+    const antes = await api
+      .capturarSalida(id, "lavabo", { detecciones: [] })
+      .catch((e: unknown) => e);
+    expect((antes as FalloApi).estado).toBe(409);
+
+    for (const zona of zonas) {
+      await api.capturarEntrada(id, zona, { detecciones: [] });
+    }
+
+    // 1. Todo pendiente.
+    const fijado = await api.fijarEntrada(id);
+    expect(fijado.items.map((item) => item.clase)).toEqual([
+      "mando",
+      "botella",
+      "telefono",
+      "vaso",
+      "cepillo",
+    ]);
+    expect(new Set(estados(fijado))).toEqual(new Set(["pendiente"]));
+    expect(await api.checklist(id)).toEqual(fijado);
+
+    // 2. La primera captura de la mesilla derecha: el mando, movido.
+    const movido = await api.capturarSalida(id, "mesilla-derecha", {
+      detecciones: [],
+    });
+    expect(movido.intervencion.zonas_capturadas).toEqual(["mesilla-derecha"]);
+    expect(estados(movido)).toEqual([
+      "movido",
+      "ok",
+      "pendiente",
+      "pendiente",
+      "pendiente",
+    ]);
+    expect(movido.items[0].visto?.zona_id).toBe("escritorio");
+    expect(movido.items[0].instruccion).toBe(
+      "Mando: está en el escritorio. Va en la mesilla derecha, delante a la izquierda.",
+    );
+    // Recargar no lo pierde.
+    expect(await crearCliente().checklist(id)).toEqual(movido);
+
+    // 3. Al repetirla y capturar el resto, todo en su sitio.
+    for (const zona of zonas) {
+      await api.capturarSalida(id, zona, { detecciones: [] });
+    }
+    const final = await api.checklist(id);
+    expect(new Set(estados(final))).toEqual(new Set(["ok"]));
+    expect(final.items.every((item) => item.instruccion === null)).toBe(true);
+
+    const otra = await api
+      .capturarSalida(id, "terraza", { detecciones: [] })
+      .catch((e: unknown) => e);
+    expect((otra as FalloApi).estado).toBe(404);
   });
 });

@@ -1,7 +1,7 @@
 ---
 id: SPEC-028
 titulo: Al huésped le llega por qué no se ha confirmado un objeto
-estado: en curso
+estado: hecha
 owner: fabian
 prioridad: P1
 area: api
@@ -30,7 +30,7 @@ Con esta spec, Lucía oye «No se ha encontrado el mando». Sabe que no merece l
   - el motivo que llega en `motivos` es una de las dos etiquetas de la SPEC-012: «No lo encuentro» o «El huésped se lo ha llevado».
 - **En cualquier otro caso, como hasta ahora:** «No se ha podido confirmar el mando.» Vale para «Otro», para un texto que no sea una de las dos etiquetas y para un objeto que el detector ha visto en otro sitio (`movido`).
 - El cierre (`api/app/dominio/intervencion.py` y `api/app/rutas/intervenciones.py`) recuerda qué objetos se cerraron sin encontrar, para que el resumen de la puerta diga lo mismo que el aviso. Guarda eso, no el texto del motivo.
-- Una prueba que falla si las dos etiquetas que reconoce el servidor dejan de estar en `web/src/personal/confirmaciones.ts`.
+- Una prueba que falla si las dos etiquetas que reconoce el servidor dejan de estar en `web/src/personal/confirmaciones.ts`, y un comentario en ese archivo que lo avisa.
 - Poner al día las notas de las SPEC-005, SPEC-006 y SPEC-012, que hoy dicen que el motivo no llega al huésped.
 
 **No entra**
@@ -38,7 +38,7 @@ Con esta spec, Lucía oye «No se ha encontrado el mando». Sabe que no merece l
 - Cambiar el contrato. `motivos` sigue siendo texto. Cerrarlo a una lista de valores es lo limpio, pero va en un PR aparte y después de la entrega.
 - Decirle al huésped la suposición del personal («te lo has llevado»). Las dos etiquetas dan la misma frase.
 - Reenviar al huésped el texto que llega en `motivos`, o guardarlo.
-- Cambios en la web. Las pantallas ya leen las frases del servidor (SPEC-012 y SPEC-014). El aviso del mock sigue siendo fijo.
+- Cambios en lo que hace la web. Las pantallas ya leen las frases del servidor (SPEC-012 y SPEC-014). El aviso del mock sigue siendo fijo.
 - Los secundarios. Siguen sin compararse y el aviso no los nombra. Se habló y se dejó para más adelante; no tiene spec.
 
 ## Criterios de aceptación
@@ -85,6 +85,45 @@ No cambia [CONTRATO.md](CONTRATO.md), ni `web/src/contrato/`, ni `api/app/contra
 
 ## Plan y tareas
 
-Lo rellena quien coge la spec, antes de escribir código.
+- [x] **Frases** (`dominio/textos.py`): las dos etiquetas y `dice_no_encontrado`, que las reconoce sin distinguir mayúsculas ni espacios; `NOTA_NO_ENCONTRADO`; el balance con tres grupos, en el orden del criterio 3. `aviso_cierre` y `resumen_voz` reciben `no_encontrados`, con un argumento opcional: quien no lo pasa oye lo de siempre. Criterios 1 a 6 y 11.
+- [x] **Cierre** (`dominio/intervencion.py`): `objetos_sin_encontrar` saca de los ítems y de `motivos` qué objetos se cierran sin encontrar (solo `falta` o `pendiente`, con una de las dos etiquetas); `TrabajoIntervencion.no_encontrados` los recuerda; `aplicar_cierre` les pone la nota nueva. Criterios 9 y 10.
+- [x] **Rutas** (`rutas/intervenciones.py` y `rutas/estancias.py`): `cerrar` calcula la lista, la guarda y se la pasa al aviso y al cierre; `estado` se la pasa al resumen. Criterios 7 y 8.
+- [x] **Etiquetas** (`tests/test_textos.py`): la prueba que lee `web/src/personal/confirmaciones.ts`. Criterio 12.
+- [x] **Pruebas que ya había:** la de «el motivo escrito no llega al huésped» se queda como está y sigue pasando. La que sustituye `aviso_cierre` y `resumen_voz` por dobles acepta el argumento nuevo.
+- [x] **Specs al día:** una nota en las SPEC-005, SPEC-006 y SPEC-012, con un enlace a esta.
+- [x] **Comprobar:** `pytest` (497), `ruff check .` y `ruff format --check .`. En la web, `npm test` (309), `npm run lint` y `npm run build`. A mano, con la API en local y por HTTP: los cuatro casos de la tabla de abajo.
 
-- [ ] …
+**Cómo se ha comprobado cada criterio**
+
+| Criterio | Prueba |
+| --- | --- |
+| 1, 2, 3 | `test_textos.py`: `test_028_1_…`, `test_028_2_…` y `test_028_3_…`, con la frase literal |
+| 4 y 5 | `test_028_4_y_5_…`, una vez por cada una de las seis clases |
+| 6 | `test_028_6_…`: el resumen literal, y que cuenta lo mismo que el aviso |
+| 7, 8 y 11 | `test_intervenciones.py`: `test_028_cerrar_sin_encontrar_se_lo_dice_al_huesped`, con las dos etiquetas y con otras mayúsculas y espacios. Mira el aviso, el resumen y la `nota` de `/estado`, y que ningún texto diga «llevado» ni «encuentro» |
+| 9 | `test_028_9_…` en los dos archivos: «Otro» y otros textos dan la frase de siempre, y el texto no sale en el aviso, en `/estado` ni en el checklist |
+| 10 | `test_028_10_…`: con el teléfono visto en la mesilla izquierda, el ítem es `movido` y la frase es «No se ha podido confirmar…» |
+| 12 | `test_028_12_las_etiquetas_son_las_que_manda_la_web` |
+
+La lógica pura tiene además sus pruebas en `test_intervencion_dominio.py`: qué se da por no encontrado (`falta` y `pendiente` sí; `movido`, `ok`, `hecho` y `justificado` no) y la nota que deja el cierre.
+
+A mano, contra la API levantada en local, se ha recorrido el bucle entero por HTTP cuatro veces, con el teléfono sin resolver:
+
+| El detector | Motivo | Aviso, resumen de la puerta y nota |
+| --- | --- | --- |
+| No lo ve | «No lo encuentro» | «No se ha encontrado el teléfono.» · «no se ha encontrado» |
+| No lo ve | «El huésped se lo ha llevado» | Lo mismo |
+| No lo ve | «Otro» | «No se ha podido confirmar el teléfono.» · «no se ha podido confirmar» |
+| Lo ve en otra zona | «No lo encuentro» | «No se ha podido confirmar el teléfono.» · «no se ha podido confirmar» |
+
+**Sin comprobar:** oírlo en un móvil con lector de pantalla, con la web contra la API real. No es un criterio y la web no cambia: enseña y lee las frases del servidor, como ya hacía. Se puede oír en Render cuando esto esté en `develop`: cerrar con un importante sin resolver, elegir «No lo encuentro» y escanear la puerta como huésped.
+
+**Decisiones tomadas:**
+
+- **Un punto final ya es otro texto.** «No lo encuentro.» no se reconoce: la holgura es solo de mayúsculas y de espacios alrededor, como dice el criterio 11. La web manda la etiqueta sin punto.
+- **Las pruebas van en los archivos de la SPEC-005 y la SPEC-006,** con el prefijo `test_028_` para no chocar con sus números de criterio.
+- **Se toca `web/src/personal/confirmaciones.ts`** (SPEC-012, hecha): solo un comentario junto a las etiquetas. La web hace lo mismo que antes.
+- **`ultima_intervencion`,** en `rutas/estancias.py`, devuelve también la lista de no encontrados de ese cierre. Cada intervención guarda la suya: la siguiente no la arrastra, y hay una prueba de eso.
+- **No se mira el nivel.** Un imprescindible sin resolver no deja cerrar, así que al cierre solo llegan importantes sin resolver.
+
+**Pendiente fuera de esta spec:** `cerrada_en` tiene precisión de segundos. Si dos intervenciones de la misma estancia se cerraran en el mismo segundo, el resumen de la puerta contaría la primera. No pasa en el uso real, porque una intervención dura minutos, pero la prueba que cierra dos seguidas tiene que separarlas a mano.

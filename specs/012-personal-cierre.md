@@ -67,6 +67,7 @@ Motivos y su texto en pantalla:
 
 - Un botón desactivado con `disabled` no recibe el foco y el lector de pantalla no explica por qué. Mejor un botón siempre activo que, si no se puede cerrar, enseña los bloqueos.
 - Motivos para un importante pendiente: «No lo encuentro», «El huésped se lo ha llevado», «Otro».
+  - **Desde la [SPEC-028](028-motivos-al-huesped.md), el servidor reconoce las dos primeras por su texto.** Con ellas, el huésped oye «No se ha encontrado…» en vez de «No se ha podido confirmar…». Si se cambian en `confirmaciones.ts`, hay que cambiarlas también en `ETIQUETAS_NO_ENCONTRADO` de `api/app/dominio/textos.py`; una prueba de la API falla si no coinciden.
 
 ## Plan y tareas
 

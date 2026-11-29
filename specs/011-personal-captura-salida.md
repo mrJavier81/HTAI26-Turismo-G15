@@ -1,7 +1,7 @@
 ---
 id: SPEC-011
 titulo: "Personal: captura de salida y checklist"
-estado: en curso
+estado: hecha
 owner: fabian
 prioridad: P0
 area: web-personal
@@ -63,19 +63,13 @@ Consume `PUT /intervenciones/{id}/salida/{zona_id}` y `GET /intervenciones/{id}/
 - [x] **Pantalla** (`personal/CapturaSalida.tsx`): carga la habitación como la entrada y el checklist con `GET checklist`. Progreso, `<PasoZona>`, el checklist por zona con la `instruccion` del servidor y la miniatura de entrada en los movidos y los que faltan, y el botón «Ir al cierre». Criterios 1 a 5 y 9.
 - [x] **Estilos** (`personal/personal.css`): el checklist a 320 px sin scroll horizontal y con los botones del personal. Criterio 10.
 - [x] **Prueba de pantalla** (`CapturaSalida.test.tsx`) contra el mock: todo pendiente, capturar una zona, mando movido, repetir y pasa a su sitio, recargar.
-- [ ] **Comprobar**: pruebas, lint y build. Criterios 2 a 5 contra la API real en local, colocando los objetos con «Sin foto: añadir a mano». 320 px y 200 % de zoom en el navegador. Con un móvil en la vista previa de Render: lector de pantalla (criterio 7) y botones con el dedo (criterio 10).
-  - [x] Pruebas (254 en la web), lint y build.
+- [x] **Comprobar**: pruebas, lint y build. Criterios 2 a 5 contra la API real en local, colocando los objetos con «Sin foto: añadir a mano». 320 px y 200 % de zoom en el navegador. Con un móvil en la vista previa de Render: lector de pantalla (criterio 7) y botones con el dedo (criterio 10).
+  - [x] Pruebas (254 en la web y 458 en la API), lint, `ruff` y build.
   - [x] Con la API real en local y Chrome a 320 px, recorriendo la pantalla con «Sin foto: añadir a mano»: todo pendiente (1); el lavabo pasa a «En su sitio» (2); el mando en otro tercio sale Movido con «Mando: está detrás a la derecha. Va delante a la izquierda.» y la miniatura (3); sin el mando sale Falta y, al verlo en el escritorio, «Mando: está en el escritorio. Va en la mesilla derecha, delante a la izquierda.» (4); al repetir la foto con el mando en su sitio pasa a «En su sitio» (5); la región `aria-live` recibe «Mando: en su sitio. 5 de 5 en su sitio.» (7); el contador coincide (8); al recargar sigue igual (9); sin scroll horizontal a 320 px ni a 640 px y todos los botones de 56 px o más (10). Las cinco capturas solo suben el JSON de las detecciones.
-  - [ ] En el móvil, ya en Render: lo de abajo.
+  - [x] Con teclado, en Chrome de escritorio y con la API real: el foco llega al `<h1>`; Tab alcanza los seis controles en el orden del documento, con el contorno de foco de 3 px, sin quedar tapados y sin trampa; una zona se captura solo con Tab, Intro y Espacio, y el foco va al título de cada paso; «Ir al cierre» se abre con Intro.
+  - [x] En un iPhone con VoiceOver, sobre Render (Fabián): al capturar una zona se oye el anuncio (7); con la entrada hecha con la cámara, el ítem movido enseña la foto de entrada (3); los botones se pulsan bien con el dedo (10).
 
-### Pendiente de comprobar en Render
-
-Queda `en curso` hasta hacerlo.
-
-1. **Criterio 7.** Con VoiceOver (iPhone) o TalkBack (Android), capturar una zona en la salida: se oye el anuncio («Vaso: en su sitio. … 2 de 5 en su sitio.») sin tocar nada más. En el navegador solo se ha visto que el texto llega a la región `aria-live`.
-2. **Criterio 3, con foto de verdad.** Hacer la entrada con la cámara y, en la salida, mover un objeto: el ítem movido enseña la miniatura de la foto de entrada. En local se ha probado con una miniatura puesta a mano en el almacén del navegador.
-3. **Criterio 10, con el dedo.** Los botones se pulsan bien en el móvil. Medidos, todos tienen 56 px o más.
-4. **Teclado.** En un navegador de escritorio, recorrer la pantalla con Tab: todo se alcanza y el foco se ve. Todos los controles son `<button>` y enlaces nativos, pero el recorrido no se ha hecho a mano.
+**Sin comprobar:** TalkBack en Android. Queda para la auditoría de la SPEC-015.
 
 **Decisiones tomadas:**
 

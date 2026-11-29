@@ -1,8 +1,8 @@
 ---
 id: SPEC-015
 titulo: "Auditoría de accesibilidad: WCAG 2.2 AA"
-estado: libre
-owner: —
+estado: en curso
+owner: fabian
 prioridad: P0
 area: web
 estimacion: 4h

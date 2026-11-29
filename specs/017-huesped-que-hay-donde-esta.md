@@ -1,8 +1,8 @@
 ---
 id: SPEC-017
 titulo: "Huésped: «¿Qué hay aquí?» y «¿Dónde está…?»"
-estado: libre
-owner: —
+estado: en curso
+owner: javi
 prioridad: P1
 area: web-huesped
 estimacion: 3h

@@ -41,7 +41,7 @@ Incluye la parte de API.
 
 ## Criterios de aceptación
 
-1. **Borrar.** Con «Borrar todo», la respuesta trae `codigo_perfil: null` y no queda ningún perfil guardado.
+1. **Borrar.** Con «Borrar todo», la respuesta es el valor JSON `null` y no se conserva ningún perfil de esta salida.
 2. **Guardar.** Con «Guardar», la respuesta trae un código de perfil. La pantalla lo enseña en grande y lo lee cifra a cifra.
 3. **Se guarda lo que dejó.** El perfil guardado tiene cada objeto donde lo vio la última captura de entrada, no donde decía el perfil de casa.
 4. **El hotel borra su copia.** Tras el check-out, la estancia está `finalizada`, y sus objetos personales y sus avisos ya no existen.
@@ -67,4 +67,10 @@ Implementa `POST /estancias/{id}/checkout` y `POST /estancias/{id}/perfil/cargar
 
 ## Plan y tareas
 
-- [ ] …
+El criterio 1 usa la respuesta de borrado del contrato (§6). El código de la estancia caduca al salir. El código de perfil solo se entrega al elegir «Guardar mi perfil para la próxima vez».
+
+- [ ] **Perfil que se guarda (3 y 9).** Partir de la referencia de la última captura de entrada fijada. Copiar únicamente clase, origen, nivel, noche, zona y posición. Probar el caso en que el huésped dejó un objeto en otra posición y comprobar los campos guardados.
+- [ ] **Finalizar la estancia (1, 2, 4 y 5).** Implementar el check-out en la API con el rol y código de la estancia. Si se pide guardar, conservar la copia por separado con un código de perfil. En ambas opciones, finalizar la estancia y limpiar el perfil, objetos personales, avisos y datos personales de capturas y checklists. Probar las dos salidas, el 410 al volver a vincular y el reinicio de la semilla.
+- [ ] **Recuperar el perfil (7 y 8).** Implementar la carga en la estancia de vuelta y reproducir ambas operaciones en el mock. Probar `214001` → guardar → `214002`, las posiciones «sin confirmar» y que, tras un código erróneo (404), se puede reintentar en la misma estancia.
+- [ ] **Salida y vuelta en la web (2, 5–8 y 10).** Dar acceso al check-out desde el inicio del huésped, marcar «Borrar todo» por defecto y confirmar antes de finalizar. Al guardar, mostrar el código en grande y leerlo carácter a carácter. Ofrecer la carga al vincular la nueva estancia, respetando el consentimiento y conservando lo escrito si hay un error.
+- [ ] **Verificación y cierre (1–10).** Cubrir API, mock y pantallas con pruebas automáticas. Pasar pruebas, lint, build y auditoría de accesibilidad. Recorrer las dos opciones con teclado, VoiceOver en iPhone y TalkBack en Android. Registrar en el PR cómo se ha verificado cada criterio y qué sigue pendiente.

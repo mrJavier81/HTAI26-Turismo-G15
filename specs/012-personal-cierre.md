@@ -1,8 +1,8 @@
 ---
 id: SPEC-012
 titulo: "Personal: confirmaciones, cambios justificados y cierre"
-estado: libre
-owner: —
+estado: en curso
+owner: fabian
 prioridad: P0
 area: web-personal
 estimacion: 3h

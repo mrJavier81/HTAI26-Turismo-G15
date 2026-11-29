@@ -13,10 +13,12 @@ from app.contrato import (
     Estado,
     Estancia,
     ItemChecklist,
+    Perfil,
     RespuestaVincular,
     UltimaIntervencion,
 )
 from app.dominio.estancia import como_estancia, como_habitacion, objetos_iniciales
+from app.dominio.perfil import PERFIL_VACIO, con_niveles_del_perfil, error_del_perfil
 from app.dominio.textos import frases_objeto, frases_zona, resumen_voz
 from app.rutas.dependencias import AlmacenDep, EstanciaDelHuesped, RolHuesped
 from app.rutas.habitaciones import buscar_habitacion
@@ -130,3 +132,40 @@ def borrar_datos(estancia: EstanciaDelHuesped, almacen: AlmacenDep) -> Response:
     almacen.guardar_objetos(estancia.id, objetos_iniciales(habitacion, None))
     almacen.borrar_avisos(estancia.id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# --- Perfil desde casa · SPEC-019 ---
+
+
+@router.get("/estancias/{estancia_id}/perfil", responses=DEL_HUESPED)
+def leer_perfil(estancia: EstanciaDelHuesped) -> Perfil:
+    """El perfil de la estancia. Sin perfil, uno vacío."""
+    return estancia.perfil or PERFIL_VACIO
+
+
+@router.put(
+    "/estancias/{estancia_id}/perfil",
+    responses={**DEL_HUESPED, 422: {"model": ErrorApi}},
+)
+def guardar_perfil(
+    cuerpo: Perfil, estancia: EstanciaDelHuesped, almacen: AlmacenDep
+) -> Perfil:
+    """Guarda el perfil y lo lleva a los objetos de la estancia.
+
+    Antes de la primera intervención, los objetos se rehacen con el perfil:
+    los que tienen zona aparecen ahí, sin confirmar. Después, lo que deja el
+    huésped manda: solo cambian el nivel y la noche.
+    """
+    habitacion = buscar_habitacion(almacen, estancia.habitacion_id)
+    error = error_del_perfil(cuerpo, habitacion)
+    if error:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, error)
+
+    estancia.perfil = cuerpo
+    almacen.guardar_estancia(estancia)
+    if almacen.intervenciones(estancia.id):
+        objetos = con_niveles_del_perfil(almacen.objetos(estancia.id), cuerpo)
+    else:
+        objetos = objetos_iniciales(habitacion, cuerpo)
+    almacen.guardar_objetos(estancia.id, objetos)
+    return cuerpo

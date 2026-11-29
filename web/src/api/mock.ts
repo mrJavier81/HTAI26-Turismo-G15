@@ -2,8 +2,8 @@
 // sin que la API esté en marcha.
 //
 // Cubre habitación, vincular, consentimiento, borrar datos, ficha, estado,
-// avisos, la captura de entrada, el checklist de la captura de salida y las
-// confirmaciones y el cierre. Cada spec de web le añade las respuestas fijas
+// avisos, la captura de entrada, el checklist de la captura de salida, las
+// confirmaciones y el cierre, y el perfil. Cada spec de web le añade las respuestas fijas
 // que necesite, con la lógica justa: el comportamiento de verdad está en la
 // API. Lo que no está aquí falla con un FalloApi que dice qué falta.
 
@@ -20,6 +20,7 @@ import type {
   ItemChecklist,
   ObjetoEstancia,
   PasoChecklist,
+  Perfil,
   RespuestaCerrar,
 } from "../contrato/tipos";
 import type { ClienteApi } from "./cliente";
@@ -95,25 +96,101 @@ function comoEstancia(estancia: EstanciaSemilla): Estancia {
   return structuredClone(resto);
 }
 
-/** Antes de la primera intervención: los objetos del hotel en su sitio por defecto. */
-function objetosIniciales(habitacion: HabitacionSemilla): ObjetoEstancia[] {
-  return habitacion.objetos_hotel.map((objeto) => ({
-    id: `obj-${objeto.clase}`,
-    clase: objeto.clase,
-    origen: "hotel",
-    nivel: objeto.nivel,
-    noche: objeto.noche,
-    zona_id: objeto.zona_id,
-    posicion: { ...objeto.posicion },
-    cx: null,
-    cy: null,
-    texto: null,
-    situacion: "sin_confirmar",
-    nota: null,
-    confirmado_en: null,
-    confirmado_por: null,
-  }));
+/**
+ * Antes de la primera intervención: los objetos del hotel en su sitio por
+ * defecto, o donde pida el perfil, y los personales del perfil que tienen
+ * zona (SPEC-019). El mock no recuerda lo que fija la captura de entrada.
+ */
+function objetosIniciales(
+  habitacion: HabitacionSemilla,
+  perfil: Perfil | null,
+): ObjetoEstancia[] {
+  const preferencias = perfil?.objetos ?? [];
+  const delHotel = habitacion.objetos_hotel.map((objeto): ObjetoEstancia => {
+    const preferencia = preferencias.find(
+      (o) => o.origen === "hotel" && o.clase === objeto.clase,
+    );
+    const conSitio = preferencia?.zona_id && preferencia.posicion;
+    return {
+      id: `obj-${objeto.clase}`,
+      clase: objeto.clase,
+      origen: "hotel",
+      nivel: preferencia?.nivel ?? objeto.nivel,
+      noche: preferencia?.noche ?? objeto.noche,
+      zona_id: conSitio ? preferencia.zona_id : objeto.zona_id,
+      posicion: { ...(conSitio ? preferencia.posicion! : objeto.posicion) },
+      cx: null,
+      cy: null,
+      texto: null,
+      situacion: "sin_confirmar",
+      nota: null,
+      confirmado_en: null,
+      confirmado_por: null,
+    };
+  });
+  const ids = new Set(delHotel.map((o) => o.id));
+  const personales = preferencias
+    .filter((o) => o.origen === "personal" && o.zona_id && o.posicion)
+    .map((o): ObjetoEstancia => {
+      let id = `obj-${o.clase}`;
+      for (let n = 2; ids.has(id); n++) id = `obj-${o.clase}-${n}`;
+      ids.add(id);
+      return {
+        id,
+        clase: o.clase,
+        origen: "personal",
+        nivel: o.nivel,
+        noche: o.noche,
+        zona_id: o.zona_id,
+        posicion: { ...o.posicion! },
+        cx: null,
+        cy: null,
+        texto: null,
+        situacion: "sin_confirmar",
+        nota: null,
+        confirmado_en: null,
+        confirmado_por: null,
+      };
+    });
+  return [...delHotel, ...personales];
 }
+
+// --- Perfil (SPEC-019) ---
+//
+// El mock recuerda en el dispositivo el perfil que se guarda, por estancia.
+// Sin comprobarlo: eso lo hace la API.
+
+const CLAVE_PERFILES = "mi-sitio:mock-perfiles";
+let perfilesEnMemoria: Record<string, Perfil> = {};
+
+function leerPerfiles(): Record<string, Perfil> {
+  try {
+    const texto = localStorage.getItem(CLAVE_PERFILES);
+    return texto ? (JSON.parse(texto) as Record<string, Perfil>) : {};
+  } catch {
+    return perfilesEnMemoria;
+  }
+}
+
+function perfilDe(estancia: EstanciaSemilla): Perfil | null {
+  return leerPerfiles()[estancia.id] ?? estancia.perfil;
+}
+
+function guardarPerfilMock(estanciaId: string, perfil: Perfil): void {
+  const perfiles = { ...leerPerfiles(), [estanciaId]: structuredClone(perfil) };
+  perfilesEnMemoria = perfiles;
+  try {
+    localStorage.setItem(CLAVE_PERFILES, JSON.stringify(perfiles));
+  } catch {
+    // Queda en memoria mientras la página está abierta.
+  }
+}
+
+const PERFIL_VACIO: Perfil = {
+  objetos: [],
+  pasos_despejados: [],
+  preferencias: { avisar_antes: false, no_tocar: [] },
+};
 
 // --- Intervenciones (SPEC-010) ---
 //
@@ -557,7 +634,10 @@ export function crearClienteMock(): ClienteApi {
           habitacion_id: estancia.habitacion_id,
           resumen_voz: RESUMEN_VOZ_MOCK,
           ultima_intervencion: null,
-          objetos: objetosIniciales(buscarHabitacion(estancia.habitacion_id)),
+          objetos: objetosIniciales(
+            buscarHabitacion(estancia.habitacion_id),
+            perfilDe(estancia),
+          ),
           frases_objeto: { ...FRASES_OBJETO_MOCK },
           frases_zona: { ...FRASES_ZONA_MOCK },
         };
@@ -569,7 +649,7 @@ export function crearClienteMock(): ClienteApi {
         const estancia = semilla.estancias.find(
           (e) => e.habitacion_id === habitacionId && e.estado === "activa",
         );
-        const perfil = estancia?.perfil;
+        const perfil = estancia ? perfilDe(estancia) : null;
         return {
           habitacion_id: habitacion.id,
           estancia_id: estancia?.id ?? null,
@@ -580,7 +660,7 @@ export function crearClienteMock(): ClienteApi {
             pasos_despejados: perfil?.pasos_despejados.length ?? 0,
             avisar_antes: perfil?.preferencias.avisar_antes ?? false,
           },
-          objetos: estancia ? objetosIniciales(habitacion) : [],
+          objetos: estancia ? objetosIniciales(habitacion, perfil) : [],
           pasos: structuredClone(habitacion.pasos),
           no_tocar: [...(perfil?.preferencias.no_tocar ?? [])],
           intervencion_abierta: estancia ? abiertaDe(estancia.id) : null,
@@ -782,8 +862,16 @@ export function crearClienteMock(): ClienteApi {
             );
       }),
 
-    perfil: noEstaEnElMock("perfil"),
-    guardarPerfil: noEstaEnElMock("guardarPerfil"),
+    perfil: (estanciaId) =>
+      responder(() =>
+        structuredClone(perfilDe(buscarEstancia(estanciaId)) ?? PERFIL_VACIO),
+      ),
+    guardarPerfil: (estanciaId, perfil) =>
+      responder(() => {
+        buscarEstancia(estanciaId);
+        guardarPerfilMock(estanciaId, perfil);
+        return structuredClone(perfil);
+      }),
     deshacerAviso: noEstaEnElMock("deshacerAviso"),
     checkout: noEstaEnElMock("checkout"),
     cargarPerfil: noEstaEnElMock("cargarPerfil"),

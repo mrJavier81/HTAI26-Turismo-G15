@@ -1,8 +1,8 @@
 ---
 id: SPEC-021
 titulo: "Zonas de paso: detección de obstáculos"
-estado: libre
-owner: —
+estado: en curso
+owner: javi
 prioridad: P1
 area: web-personal
 estimacion: 2.5h

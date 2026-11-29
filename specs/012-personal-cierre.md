@@ -70,4 +70,20 @@ Motivos y su texto en pantalla:
 
 ## Plan y tareas
 
-- [ ] …
+- [ ] **Lógica pura con pruebas** (`personal/cierre.ts`): los cinco motivos con su texto, su icono y si piden zona; la palabra del estado con su motivo («Justificado: retirado para lavar»); qué ítems siguen sin resolver y cuáles piden motivo; el cuerpo de `cerrar`; los anuncios. Criterios 2, 6 y 10.
+- [ ] **Mock** (`api/mock.ts`): `confirmar`, `marcarPaso` y `cerrar`. Recuerda las confirmaciones y los pasos de cada intervención y da los bloqueos con las frases fijas de la API. `cerrar` responde 409 con `bloqueos`, o cierra con un aviso fijo.
+- [ ] **Pantalla** (`personal/Cierre.tsx`): carga como la captura de salida. Los objetos sin resolver, con su `instruccion`, «Hecho» y «Cambio justificado» (el motivo y, si toca, la zona, sin botón de guardar). Las zonas de paso, con su estado y «Despejado». «Habitación revisada», siempre activo: enseña y anuncia los bloqueos, pide el motivo de cada importante o cierra. Al cerrar, «Aviso enviado al huésped» con el texto del servidor y el borrado de las miniaturas. Criterios 1 a 8 y 10.
+- [ ] **Entrada y salida cerradas** (`personal/CapturaEntrada.tsx`, `personal/CapturaSalida.tsx`): las dos dicen que la intervención está cerrada, no dejan cambiar nada y borran las miniaturas que queden. Criterio 9.
+- [ ] **Estilos** (`personal/personal.css`): a 320 px sin scroll horizontal y con botones de 56 px o más.
+- [ ] **Pruebas de pantalla** (`Cierre.test.tsx`) contra el mock, y los casos de intervención cerrada en las pruebas de entrada y de salida.
+- [ ] **Comprobar**: pruebas, lint y build. El bucle entero contra la API real en local, a 320 px y con teclado. Con un móvil y lector de pantalla sobre Render: los anuncios (criterio 4) y los botones con el dedo (criterio 10).
+
+**Decisiones tomadas:**
+
+- **Las confirmaciones van solo en `/cierre`.** El checklist de `/salida` no cambia: allí se hacen las fotos y aquí se resuelve lo que la foto no resuelve. Es la ruta que el contrato llama «Confirmaciones y cierre».
+- **«Otro» va sin texto libre.** El motivo de un importante pendiente se manda con la etiqueta elegida. Un campo libre dejaría escribir datos que no se deben guardar y suma toques.
+- **Sin diálogo de confirmación.** La pantalla de cierre es la revisión previa que pide WCAG 3.3.4 y «Habitación revisada» es la confirmación.
+- **Un toque equivocado no se deshace.** Solo tienen acciones los ítems sin resolver, y la API no tiene «deshacer». Queda como límite conocido.
+- **El aviso no sobrevive a una recarga.** Al recargar `/cierre` después de cerrar, la pantalla dice que la intervención está cerrada, sin el texto del aviso: el personal no puede leer los avisos por la API y el texto no se guarda en el dispositivo.
+- **El mock gana algo de lógica.** Recuerda las confirmaciones y los pasos y calcula los bloqueos, para que las pruebas de pantalla cubran los criterios 3 a 6. Sigue sin comparar detecciones.
+- **Se toca `CapturaEntrada.tsx`** (SPEC-010, ya hecha): solo para que diga que la intervención está cerrada.

@@ -318,6 +318,7 @@ def paso(estado: str = "despejado") -> PasoChecklist:
         nombre="de la cama al baño",
         estado=estado,
         obstaculos=["maleta"] if estado == "obstaculo" else [],
+        instruccion=None,
     )
 
 

@@ -83,6 +83,7 @@ function paso(cambio: Partial<PasoChecklist> = {}): PasoChecklist {
     nombre: "de la cama al baño",
     estado: "pendiente",
     obstaculos: [],
+    instruccion: null,
     ...cambio,
   };
 }

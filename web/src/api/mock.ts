@@ -509,6 +509,7 @@ function checklistMock(
           ? "despejado"
           : "obstaculo",
       obstaculos: marcado && !marcado.despejado ? [...marcado.obstaculos] : [],
+      instruccion: null, // SPEC-021 la rellena.
     };
   });
 

@@ -738,6 +738,27 @@ async function flujoHuesped(origen) {
   await pulsar(enlace("Volver a tu habitación"), "Volver a tu habitación");
   await esperarPantalla("Tu habitación");
 
+  // «¿Qué hay aquí?» y «¿Dónde está…?» (SPEC-017).
+  await pulsar(enlace("Tus objetos"), "Tus objetos");
+  await esperarPantalla("Tus objetos");
+  pantallaActual = "Tus objetos";
+  await sinAnunciosViejos("Al pasar del inicio a «Tus objetos»");
+  await page.locator(".objetos button").first().waitFor();
+  await parada("Tus objetos", {
+    pantalla: "/huesped/objetos",
+    grupo: "huesped",
+    porRuta: true,
+  });
+  await pulsar(boton("Mando"), "Mando");
+  comprobar(
+    "15",
+    "Pulsar un objeto dice dónde está por la región aria-live",
+    /^El mando está en /.test((await anuncios()).educado),
+    (await anuncios()).educado,
+  );
+  await pulsar(enlace("Volver a tu habitación"), "Volver a tu habitación");
+  await esperarPantalla("Tu habitación");
+
   // El código no se vuelve a pedir.
   await page.goto(`${origen}huesped/vincular`);
   await esperarPantalla("Tu habitación");

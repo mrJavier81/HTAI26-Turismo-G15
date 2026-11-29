@@ -33,6 +33,26 @@ import { guardarCodigoEstancia, leerRol } from "./sesion";
 /** Frase fija del mock. En la API la genera el servidor (SPEC-006). */
 const RESUMEN_VOZ_MOCK = "Habitación 214. Todavía no hay ninguna revisión.";
 
+/**
+ * Frases fijas del mock para «¿Dónde está…?» y «¿Qué hay aquí?» (SPEC-017),
+ * las mismas que da la API antes de la primera intervención. En la API las
+ * genera el servidor.
+ */
+const FRASES_OBJETO_MOCK: Record<string, string> = {
+  "obj-mando":
+    "El mando está en la mesilla derecha, delante a la izquierda. Todavía no se ha comprobado.",
+  "obj-telefono":
+    "El teléfono está en el escritorio, a la izquierda. Todavía no se ha comprobado.",
+  "obj-vaso":
+    "El vaso está en el lavabo, detrás a la derecha. Todavía no se ha comprobado.",
+};
+const FRASES_ZONA_MOCK: Record<string, string> = {
+  "mesilla-derecha": "Mesilla derecha: mando.",
+  "mesilla-izquierda": "Mesilla izquierda: no hay nada anotado.",
+  escritorio: "Escritorio: teléfono.",
+  lavabo: "Lavabo: vaso.",
+};
+
 /** Avisos fijos del mock (SPEC-014). En la API los crea el cierre (SPEC-005). */
 const AVISOS_MOCK: Aviso[] = [
   {
@@ -494,9 +514,8 @@ export function crearClienteMock(): ClienteApi {
           resumen_voz: RESUMEN_VOZ_MOCK,
           ultima_intervencion: null,
           objetos: objetosIniciales(buscarHabitacion(estancia.habitacion_id)),
-          // Las frases de «¿Dónde está…?» y «¿Qué hay aquí?»: las rellena SPEC-017.
-          frases_objeto: {},
-          frases_zona: {},
+          frases_objeto: { ...FRASES_OBJETO_MOCK },
+          frases_zona: { ...FRASES_ZONA_MOCK },
         };
       }),
 

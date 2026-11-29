@@ -1,7 +1,7 @@
 ---
 id: SPEC-008
 titulo: "Etiquetas QR: lector e imprimibles"
-estado: en curso
+estado: hecha
 owner: Jossanbro
 prioridad: P0
 area: web
@@ -65,10 +65,15 @@ Expone `parsearEtiqueta`, `<LectorQR>` y `<EntradaManual>`. `onLeida` recibe `{ 
 ## Plan y tareas
 
 - [x] Implementar `parsearEtiqueta` y probar puerta, zona, paso, distintos hosts, etiquetas de otras habitaciones y rutas inválidas.
-- [ ] Completar la entrada `/q/…` y recuperar el enlace al elegir rol. Probar los destinos de huésped y personal.
-- [ ] Integrar ZXing en `LectorQR`. Pedir la cámara trasera tras pulsar el botón, liberar las pistas al detener o salir y dar feedback con tono, vibración y un anuncio.
-- [ ] Implementar `EntradaManual` y el banco `/dev/qr`. Comprobar que el error de permisos lleva el foco a la alternativa y que se puede elegir habitación, zona o paso con teclado y lector de pantalla.
-- [ ] Generar la hoja A4 en `/dev/etiquetas?habitacion=214` con los nombres de la semilla y enlaces de la web HTTPS. Verificar que hay siete códigos y que se leen al imprimir.
-- [ ] Pasar pruebas, lint y build. En Render, comprobar Safari con VoiceOver y Chrome en Android, lectura a unos 30 cm en menos de dos segundos y cámara apagada al salir.
+- [x] Completar la entrada `/q/…` y recuperar el enlace al elegir rol. Probar los destinos de huésped y personal.
+- [x] Integrar ZXing en `LectorQR`. Pedir la cámara trasera tras pulsar el botón, liberar las pistas al detener o salir y dar feedback con tono, vibración y un anuncio.
+- [x] Implementar `EntradaManual` y el banco `/dev/qr`. Comprobar que el error de permisos lleva el foco a la alternativa y que se puede elegir habitación, zona o paso con teclado y lector de pantalla.
+- [x] Generar la hoja A4 en `/dev/etiquetas?habitacion=214` con los nombres de la semilla y enlaces de la web HTTPS. Verificar que hay siete códigos y que se leen al imprimir.
+- [x] Pasar pruebas, lint y build. En Render, comprobar Safari con VoiceOver y Chrome en Android, lectura a unos 30 cm en menos de dos segundos y cámara apagada al salir.
 
-El lector, la entrada manual, las rutas por rol y la hoja A4 están implementados. Queda comprobar el flujo en móviles reales, con etiquetas impresas y lector de pantalla.
+El lector, la entrada manual, las rutas por rol y la hoja A4 están implementados y fusionados en `develop` (PR #22).
+
+## Validación de cierre
+
+- El 29 de noviembre, Saúl termina la spec y confirma que funciona: las etiquetas se leen con el lector y llevan a cada rol a su sitio. Las pruebas, el lint y la build pasan en `develop` (309 pruebas en la web y 497 en la API).
+- La SPEC-015 añadió a `<LectorQR>` el prop `entradaManual` (por defecto `true`), para que el inicio del huésped no ofrezca una entrada manual que no tiene. Las demás pantallas no cambian.

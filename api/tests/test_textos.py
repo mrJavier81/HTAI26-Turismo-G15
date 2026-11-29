@@ -423,6 +423,7 @@ def test_6_el_motor_de_spec_004_usa_estos_bloqueos() -> None:
                 nombre="de la cama al baño",
                 estado="pendiente",
                 obstaculos=[],
+                instruccion=None,
             )
         ],
         {},

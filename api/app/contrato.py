@@ -187,6 +187,8 @@ class PasoChecklist(Modelo):
     nombre: str
     estado: Literal["pendiente", "despejado", "obstaculo"]
     obstaculos: list[ClaseObstaculo]
+    # «Hay una silla en el paso… Apártala y repite la foto.» (SPEC-021)
+    instruccion: str | None
 
 
 class Checklist(Modelo):

@@ -141,6 +141,7 @@ interface PasoChecklist {
   nombre: string;
   estado: "pendiente" | "despejado" | "obstaculo";
   obstaculos: ClaseObstaculo[];
+  instruccion: string | null; // "Hay una silla en el paso de la cama al baño. Apártala y repite la foto." (SPEC-021)
 }
 interface Checklist {
   intervencion: Intervencion;

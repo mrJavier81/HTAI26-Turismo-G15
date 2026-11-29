@@ -17,7 +17,7 @@ from app.contrato import (
     UltimaIntervencion,
 )
 from app.dominio.estancia import como_estancia, como_habitacion, objetos_iniciales
-from app.dominio.textos import resumen_voz
+from app.dominio.textos import frases_objeto, frases_zona, resumen_voz
 from app.rutas.dependencias import AlmacenDep, EstanciaDelHuesped, RolHuesped
 from app.rutas.habitaciones import buscar_habitacion
 
@@ -87,6 +87,7 @@ def ultima_intervencion(
 def estado(estancia: EstanciaDelHuesped, almacen: AlmacenDep) -> Estado:
     habitacion = buscar_habitacion(almacen, estancia.habitacion_id)
     ultima, items, no_encontrados = ultima_intervencion(almacen, estancia.id)
+    objetos = almacen.objetos(estancia.id)
     return Estado(
         estancia_id=estancia.id,
         habitacion_id=habitacion.id,
@@ -95,10 +96,10 @@ def estado(estancia: EstanciaDelHuesped, almacen: AlmacenDep) -> Estado:
             habitacion, ultima, items, no_encontrados=no_encontrados
         ),
         ultima_intervencion=ultima,
-        objetos=almacen.objetos(estancia.id),
-        # Las frases de «¿Dónde está…?» y «¿Qué hay aquí?»: las rellena SPEC-017.
-        frases_objeto={},
-        frases_zona={},
+        objetos=objetos,
+        # «¿Dónde está…?» y «¿Qué hay aquí?», listas para decir (SPEC-017).
+        frases_objeto=frases_objeto(objetos, habitacion.zonas),
+        frases_zona=frases_zona(habitacion.zonas, objetos),
     )
 
 

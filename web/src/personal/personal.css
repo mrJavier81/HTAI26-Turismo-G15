@@ -1,0 +1,412 @@
+/*
+ * Pantallas del personal (SPEC-009 en adelante). Solo colores de tokens.css,
+ * con fondo blanco o --color-superficie: el contraste ya está comprobado allí.
+ * Nada de anchos fijos: a 320 px y al 200 % todo se apila (WCAG 1.4.10).
+ */
+
+/* --- Un objeto con su nivel: <ObjetoConNivel> --- */
+
+.objeto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem var(--espacio-s);
+}
+
+.objeto-icono {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.objeto-nombre {
+  font-weight: 600;
+}
+
+/* El nivel se lee por la palabra; el color solo acompaña (1.4.1) */
+.nivel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0 var(--espacio-s);
+  font-size: 0.875rem;
+  color: var(--color-texto-suave);
+  border: 2px solid var(--color-borde);
+  border-radius: 999px;
+}
+
+.nivel-imprescindible {
+  font-weight: 700;
+  color: var(--color-error);
+  border-color: var(--color-error);
+}
+
+/* --- Ficha de la habitación --- */
+
+.ficha-insignias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-s);
+  margin: 0 0 var(--espacio-l);
+  padding: 0;
+  list-style: none;
+}
+
+.ficha-insignias li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-s);
+  padding: 0.25rem 0.75rem;
+  font-weight: 600;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+}
+
+.ficha-zona h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-s);
+  margin-bottom: var(--espacio-s);
+}
+
+.marca-no-tocar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0 var(--espacio-s);
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--color-aviso);
+  border: 2px solid var(--color-aviso);
+  border-radius: 999px;
+}
+
+.ficha-objetos {
+  display: grid;
+  gap: var(--espacio-s);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ficha-objetos li {
+  padding: var(--espacio-s) 0.75rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+}
+
+.ficha-accion {
+  display: grid;
+  gap: var(--espacio-s);
+  margin: var(--espacio-l) 0;
+}
+
+.ficha-accion p {
+  margin: 0;
+}
+
+/* Un enlace con forma de botón no lleva subrayado: ya parece un botón */
+a.boton {
+  text-decoration: none;
+}
+
+/* --- Acceso del personal: escribir el número --- */
+
+.formulario-habitacion {
+  display: grid;
+  gap: var(--espacio-s);
+  justify-items: start;
+}
+
+.formulario-habitacion input {
+  width: 100%;
+  max-width: 12rem;
+}
+
+.error-campo {
+  margin: 0;
+  font-weight: 600;
+  color: var(--color-error);
+}
+
+/* --- Capturas: <PasoZona> y la captura de entrada (SPEC-010; la reutiliza SPEC-011) --- */
+
+/* Botones en columna, a todo el ancho: con guantes, mejor grandes y separados. */
+.acciones {
+  display: grid;
+  gap: var(--espacio-s);
+  margin: var(--espacio) 0;
+}
+
+.acciones > button,
+.acciones > .boton {
+  width: 100%;
+}
+
+.mensaje {
+  margin: var(--espacio) 0;
+}
+
+/* El color acompaña al icono y a la palabra; nunca va solo (1.4.1).
+   Para los errores, .error-campo, junto con .mensaje para el espacio. */
+.mensaje-aviso {
+  color: var(--color-aviso);
+  font-weight: 600;
+}
+
+.etiqueta-estado {
+  font-weight: 400;
+}
+
+.miniatura {
+  display: block;
+  width: 100%;
+  max-width: 16rem;
+  margin: var(--espacio) 0;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+}
+
+/* Lo detectado: texto a la izquierda y «Quitar» a la derecha; con poco ancho, debajo. */
+.lista-detecciones {
+  margin: var(--espacio) 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--espacio-s);
+}
+
+.lista-detecciones li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-s);
+  padding: var(--espacio-s);
+  background: var(--color-superficie);
+  border-radius: var(--radio);
+}
+
+.anadir-objeto {
+  margin: var(--espacio) 0;
+}
+
+/* Cuadrícula de 3 × 3 con el mismo orden que la foto. Con poco ancho (o mucho
+   zoom), una columna: los botones dicen su posición con palabras. */
+.rejilla-casillas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--espacio-s);
+  margin: var(--espacio) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rejilla-casillas button {
+  width: 100%;
+  height: 100%;
+}
+
+@media (max-width: 30rem) {
+  .rejilla-casillas {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Lista de zonas con su estado */
+.lista-zonas {
+  margin: var(--espacio) 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--espacio-s);
+}
+
+.lista-zonas li {
+  padding: var(--espacio-s) var(--espacio);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+}
+
+.lista-zonas p {
+  margin: 0.25rem 0 0;
+}
+
+.estado-capturada {
+  color: var(--color-ok);
+  font-weight: 600;
+}
+
+.estado-pendiente {
+  color: var(--color-texto-suave);
+  font-weight: 600;
+}
+
+/* --- Captura de salida: el checklist (SPEC-011; lo reutiliza SPEC-012) --- */
+
+.checklist-zona h3 {
+  margin-bottom: var(--espacio-s);
+}
+
+.checklist-items {
+  display: grid;
+  gap: var(--espacio-s);
+  margin: 0 0 var(--espacio-l);
+  padding: 0;
+  list-style: none;
+}
+
+/* Solo los ítems: en el cierre, dentro de cada uno hay más listas. */
+.checklist-items > li {
+  padding: var(--espacio-s) 0.75rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+}
+
+/* El imprescindible se reconoce por su etiqueta, con icono y palabra; el
+   borde solo acompaña (1.4.1). */
+.checklist-items .item-imprescindible {
+  border: 2px solid var(--color-error);
+}
+
+.checklist-items p {
+  margin: 0.25rem 0 0;
+}
+
+/* El estado se lee por el icono y la palabra; el color solo acompaña (1.4.1) */
+.estado-item {
+  font-weight: 600;
+}
+
+.estado-item-pendiente {
+  color: var(--color-texto-suave);
+}
+
+.estado-item-ok,
+.estado-item-hecho,
+.estado-item-justificado {
+  color: var(--color-ok);
+}
+
+.estado-item-movido {
+  color: var(--color-aviso);
+}
+
+.estado-item-falta {
+  color: var(--color-error);
+}
+
+/* La zona como estaba al entrar, de guía para recolocar */
+.checklist-miniatura {
+  margin: var(--espacio-s) 0 0;
+}
+
+.checklist-miniatura .miniatura {
+  margin: 0 0 0.25rem;
+}
+
+.checklist-miniatura figcaption {
+  font-size: 0.875rem;
+  color: var(--color-texto-suave);
+}
+
+/* --- Confirmaciones y cierre (SPEC-012) --- */
+
+/* Las acciones de un ítem van pegadas a él. */
+.checklist-items .acciones {
+  margin: var(--espacio-s) 0 0;
+}
+
+/* Un grupo de opciones: el motivo del cambio y la zona nueva. Sin el borde ni
+   el ancho mínimo que trae <fieldset>, que a 320 px desbordaría (1.4.10). */
+.grupo-opciones {
+  min-width: 0;
+  margin: var(--espacio-s) 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.grupo-opciones legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+/* Las opciones, en columna y a todo el ancho, como .acciones. */
+.opciones {
+  display: grid;
+  gap: var(--espacio-s);
+  margin: var(--espacio-s) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.opciones button {
+  width: 100%;
+}
+
+/* La zona nueva cuelga de su motivo: la sangría dice de cuál. */
+.opciones .grupo-opciones {
+  margin-bottom: var(--espacio-s);
+  padding-left: var(--espacio);
+  border-left: 4px solid var(--color-borde);
+}
+
+/* Por qué no se puede cerrar: las frases del servidor. */
+.lista-bloqueos {
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.mensaje > p {
+  margin: 0;
+}
+
+/* El motivo de un importante sin resolver: el radio a su tamaño y toda la
+   fila, de 56 px o más, para tocarla. */
+.motivo-pendiente {
+  min-width: 0;
+  margin: var(--espacio) 0;
+  padding: var(--espacio-s) var(--espacio);
+  border: 2px solid var(--color-borde);
+  border-radius: var(--radio);
+}
+
+.motivo-pendiente legend {
+  padding: 0 var(--espacio-s);
+  font-weight: 600;
+}
+
+.opcion-motivo {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-s);
+  min-height: var(--tam-toque);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.opcion-motivo input[type="radio"] {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--color-primario);
+}
+
+/* El aviso que ha recibido el huésped, tal cual. */
+.aviso-huesped {
+  margin: var(--espacio) 0;
+  padding: var(--espacio-s) var(--espacio);
+  font-size: 1.125rem;
+  font-weight: 600;
+  background: var(--color-superficie);
+  border-left: 4px solid var(--color-primario);
+  border-radius: var(--radio);
+}
+
+.aviso-huesped p {
+  margin: 0;
+}

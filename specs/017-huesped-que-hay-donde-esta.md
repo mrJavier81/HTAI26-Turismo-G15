@@ -78,5 +78,5 @@ Van en `Estado` y no como un campo `frase` en `ObjetoEstancia`, como decía ante
 - [ ] 7. Comprobar.
   - [x] Build, pruebas (520 en la API, 327 en la web), lint y `ruff`.
   - [x] `npm run a11y` con la parada «Tus objetos»: axe, teclado, ids, botones y sin scroll a 1280, 640 (200 %) y 320 px. 0 fallos.
-  - [ ] A mano en el navegador, con la API real.
+  - [x] A mano con la API real, en la web que Render despliega para el PR, desde Chrome de Android: entrada, salida y cierre como limpieza, y después «Tus objetos» como huésped. Comprobado por Javier el 29 de noviembre de 2026.
   - [ ] En el móvil, ya en Render: VoiceOver (iPhone) y TalkBack (Android) con las dos consultas, y el QR impreso de una zona con la cámara del sistema. → 8

@@ -233,6 +233,8 @@ class Estado(Modelo):
     resumen_voz: str
     ultima_intervencion: UltimaIntervencion | None
     objetos: list[ObjetoEstancia]
+    frases_objeto: dict[str, str]  # objeto_id → «¿Dónde está…?» (SPEC-017)
+    frases_zona: dict[str, str]  # zona_id → «¿Qué hay aquí?» (SPEC-017)
 
 
 class Insignias(Modelo):

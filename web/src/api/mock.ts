@@ -494,6 +494,9 @@ export function crearClienteMock(): ClienteApi {
           resumen_voz: RESUMEN_VOZ_MOCK,
           ultima_intervencion: null,
           objetos: objetosIniciales(buscarHabitacion(estancia.habitacion_id)),
+          // Las frases de «¿Dónde está…?» y «¿Qué hay aquí?»: las rellena SPEC-017.
+          frases_objeto: {},
+          frases_zona: {},
         };
       }),
 

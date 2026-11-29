@@ -48,7 +48,7 @@ Orden propuesto. Las cuatro primeras se pueden hacer a la vez, una por persona:
 
 | | Spec | Horas | Por qué |
 | --- | --- | --- | --- |
-| 0 | Cerrar SPEC-014 | 0,2 | Solo papeleo: los recorridos de SPEC-015 cubren lo que tenía pendiente. Desbloquea SPEC-017 |
+| 0 | ~~Cerrar SPEC-014~~ | — | Hecho en este mismo PR: probada en los móviles. Desbloquea SPEC-017 |
 | 1 | **SPEC-023** Check-out: guardar o borrar el perfil, y volver con él | 3,5 | Lo que falta de las bases. Es el argumento de fidelización |
 | 2 | **SPEC-021** Zonas de paso: detección de obstáculos | 2,5 | Seguridad (tropiezos y caídas) y personas con movilidad reducida. Muy visual: una silla en el paso y no deja cerrar |
 | 3 | **SPEC-017** «¿Qué hay aquí?» y «¿Dónde está…?» | 3 | Autonomía del huésped, que es lo que más mirará la parte del jurado experta en baja visión |
@@ -61,6 +61,7 @@ Orden propuesto. Las cuatro primeras se pueden hacer a la vez, una por persona:
 
 - **SPEC-016** pasa de «demo en vivo con ensayo» a **«Entrega: memoria, vídeo y pitch»**: memoria breve y visual, zip, tiempo del personal medido, vídeo sin voz con subtítulos y pitch de 3 minutos ensayado. Se cambia en su rama, `spec/016-demo`.
 - **SPEC-023**: una nota sobre los checklists guardados en las intervenciones, que también llevan objetos personales y hay que borrar en el check-out (lo dejó pendiente la SPEC-005).
+- **SPEC-014** pasa a `hecha`: el equipo confirma que está probada en los móviles, y los recorridos de SPEC-015 cubren lo que tenía pendiente.
 - Las demás specs sin hacer no necesitan cambios.
 
 ## Calendario

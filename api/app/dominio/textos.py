@@ -186,9 +186,49 @@ def bloqueo_objeto(clase: ClaseObjeto, nivel: Nivel) -> str:
     return f"Falta confirmar {con_articulo(clase)} ({nivel})."
 
 
-def bloqueo_paso(nombre_paso: str) -> str:
-    """Por qué no se puede cerrar: «Falta confirmar la zona de paso de la cama al baño.»"""
+def bloqueo_paso(nombre_paso: str, obstaculos: Iterable[ClaseObstaculo] = ()) -> str:
+    """Por qué no se puede cerrar una zona de paso.
+
+    Sin revisar: «Falta confirmar la zona de paso de la cama al baño.»
+    Con obstáculos (SPEC-021): «Hay una silla en el paso de la cama al baño.»
+    """
+    obstaculos = _sin_repetir(obstaculos)
+    if obstaculos:
+        return f"{_hay_en_el_paso(nombre_paso, obstaculos)}."
     return f"Falta confirmar la zona de paso {nombre_paso}."
+
+
+def instruccion_paso(nombre_paso: str, obstaculos: Iterable[ClaseObstaculo]) -> str:
+    """La frase que guía al personal para despejar una zona de paso (SPEC-021).
+
+    «Hay una silla en el paso de la cama al baño. Apártala y repite la foto.»
+    Con varios: «Hay una silla y una maleta en el paso… Apártalas y repite la foto.»
+    """
+    obstaculos = _sin_repetir(obstaculos)
+    if not obstaculos:
+        return f"El paso {nombre_paso} no está despejado. Despéjalo y repite la foto."
+    if len(obstaculos) == 1:
+        pronombre = "la" if ARTICULOS[obstaculos[0]] == "la" else "lo"
+    else:
+        femenino = all(ARTICULOS[o] == "la" for o in obstaculos)
+        pronombre = "las" if femenino else "los"
+    return (
+        f"{_hay_en_el_paso(nombre_paso, obstaculos)}. "
+        f"Apárta{pronombre} y repite la foto."
+    )
+
+
+def _sin_repetir(obstaculos: Iterable[ClaseObstaculo]) -> list[ClaseObstaculo]:
+    """Los obstáculos en el orden en que llegan, cada uno una vez."""
+    return list(dict.fromkeys(obstaculos))
+
+
+def _hay_en_el_paso(nombre_paso: str, obstaculos: list[ClaseObstaculo]) -> str:
+    """«Hay una silla y un bolso en el paso de la cama al baño», sin punto."""
+    con_indefinido = (
+        f"{'una' if ARTICULOS[o] == 'la' else 'un'} {NOMBRES[o]}" for o in obstaculos
+    )
+    return f"Hay {lista_natural(con_indefinido)} en el paso {nombre_paso}"
 
 
 # --- Para el huésped: aviso de cierre y resumen ---

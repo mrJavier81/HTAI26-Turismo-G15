@@ -18,6 +18,7 @@ import { Pantalla } from "../comun/Pantalla";
 import type {
   Aviso,
   Checklist,
+  ClaseObstaculo,
   CuerpoConfirmacion,
   Habitacion,
   ItemChecklist,
@@ -58,6 +59,7 @@ import {
   zonasNuevas,
 } from "./confirmaciones";
 import type { EstadoIntervencion } from "./ficha";
+import { FotoPaso } from "./FotoPaso";
 import {
   borrarCapturas,
   leerCapturas,
@@ -65,6 +67,7 @@ import {
   recordarHabitacion,
 } from "./miniaturas";
 import { ObjetoConNivel } from "./ObjetoConNivel";
+import { anuncioFotoPaso, cuerpoPaso } from "./pasos";
 import "./personal.css";
 
 type Carga =
@@ -288,6 +291,19 @@ function Revision({
     );
   }
 
+  /** El resultado de la foto de un paso (SPEC-021): solo el estado y los obstáculos. */
+  function fotoPaso(paso: PasoChecklist, obstaculos: ClaseObstaculo[]) {
+    return enviar(
+      idPaso(paso),
+      () =>
+        api.marcarPaso(intervencionId, paso.paso_id, cuerpoPaso(obstaculos)),
+      (nuevo) =>
+        anuncioFotoPaso(
+          nuevo.pasos.find((p) => p.paso_id === paso.paso_id) ?? paso,
+        ),
+    );
+  }
+
   async function cerrar() {
     if (ocupado.current) return;
     setFallo(null);
@@ -394,8 +410,10 @@ function Revision({
               key={paso.paso_id}
               id={idPaso(paso)}
               paso={paso}
+              habitacion={habitacion}
               fallo={fallo?.donde === idPaso(paso) ? fallo.texto : null}
               onDespejar={() => despejar(paso)}
+              onFoto={(obstaculos) => fotoPaso(paso, obstaculos)}
             />
           ))}
         </ul>
@@ -686,12 +704,24 @@ const CLASE_PASO: Record<PasoChecklist["estado"], string> = {
 interface PropsPaso {
   id: string;
   paso: PasoChecklist;
+  habitacion: Habitacion;
   fallo: string | null;
   onDespejar: () => void;
+  onFoto: (obstaculos: ClaseObstaculo[]) => Promise<void>;
 }
 
-/** Una zona de paso con su estado y, mientras no esté despejada, su botón. */
-function PasoCierre({ id, paso, fallo, onDespejar }: PropsPaso) {
+/**
+ * Una zona de paso con su estado y, mientras no esté despejada, sus botones:
+ * revisarla con foto (SPEC-021) o darla por despejada a mano (SPEC-012).
+ */
+function PasoCierre({
+  id,
+  paso,
+  habitacion,
+  fallo,
+  onDespejar,
+  onFoto,
+}: PropsPaso) {
   return (
     <li id={id} tabIndex={-1}>
       <span className="objeto-nombre">{nombrePaso(paso)}</span>
@@ -699,6 +729,11 @@ function PasoCierre({ id, paso, fallo, onDespejar }: PropsPaso) {
         <span aria-hidden="true">{ESTADO_PASO[paso.estado].icono} </span>
         {palabraPaso(paso)}
       </p>
+      {/* La frase es del servidor: qué hay y qué hacer. */}
+      {paso.instruccion && <p>{paso.instruccion}</p>}
+      {pasoSinDespejar(paso) && (
+        <FotoPaso habitacion={habitacion} paso={paso} onResultado={onFoto} />
+      )}
       {pasoSinDespejar(paso) && (
         <div className="acciones">
           <button type="button" onClick={onDespejar}>

@@ -341,6 +341,20 @@ describe("cliente mock", () => {
     expect(unPaso.bloqueos).toEqual([
       "Falta confirmar la zona de paso de la entrada a la cama.",
     ]);
+    // SPEC-021: con una silla en el paso, la instrucción y el bloqueo la nombran.
+    const conSilla = await api.marcarPaso(id, "cama-bano", {
+      despejado: false,
+      obstaculos: ["silla"],
+    });
+    const pasoConSilla = conSilla.pasos.find((p) => p.paso_id === "cama-bano");
+    expect(pasoConSilla?.estado).toBe("obstaculo");
+    expect(pasoConSilla?.instruccion).toBe(
+      "Hay una silla en el paso de la cama al baño. Apártala y repite la foto.",
+    );
+    expect(conSilla.bloqueos).toContain(
+      "Hay una silla en el paso de la cama al baño.",
+    );
+    await api.marcarPaso(id, "cama-bano", { despejado: true, obstaculos: [] });
     const otroPaso = await api
       .marcarPaso(id, "pasillo", { despejado: true, obstaculos: [] })
       .catch((e: unknown) => e);

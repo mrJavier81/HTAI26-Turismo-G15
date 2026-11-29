@@ -1,8 +1,8 @@
 ---
 id: SPEC-018
 titulo: "Huésped: recorrido guiado"
-estado: libre
-owner: —
+estado: en curso
+owner: saul
 prioridad: P1
 area: web-huesped
 estimacion: 3h

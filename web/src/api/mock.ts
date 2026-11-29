@@ -2,19 +2,24 @@
 // sin que la API esté en marcha.
 //
 // Cubre habitación, vincular, consentimiento, borrar datos, ficha, estado,
-// avisos, la captura de entrada y el checklist de la captura de salida. Cada
-// spec de web le añade las respuestas fijas que necesite, sin
-// lógica: el comportamiento de verdad está en la API. Lo que no está aquí
-// falla con un FalloApi que dice qué falta.
+// avisos, la captura de entrada, el checklist de la captura de salida y las
+// confirmaciones y el cierre. Cada spec de web le añade las respuestas fijas
+// que necesite, con la lógica justa: el comportamiento de verdad está en la
+// API. Lo que no está aquí falla con un FalloApi que dice qué falta.
 
 import type {
   Aviso,
   Checklist,
+  ClaseObjeto,
+  CuerpoConfirmacion,
+  CuerpoPaso,
   Estancia,
   Habitacion,
   Intervencion,
   ItemChecklist,
   ObjetoEstancia,
+  PasoChecklist,
+  RespuestaCerrar,
 } from "../contrato/tipos";
 import type { ClienteApi } from "./cliente";
 import { FalloApi } from "./errores";
@@ -297,10 +302,92 @@ function anotarSalida(intervencionId: string, zonaId: string): void {
   }
 }
 
-function checklistMock(intervencion: Intervencion): Checklist {
+// --- Confirmaciones, zonas de paso y cierre (SPEC-012) ---
+//
+// El mock recuerda lo que Rosa confirma a mano y las zonas de paso que marca,
+// y con eso dice si se puede cerrar. Es la única lógica que tiene: sin ella no
+// se puede recorrer el cierre sin la API. Las frases de bloqueo son las que
+// daría la API (SPEC-006) y el aviso del cierre es fijo.
+
+interface TrabajoMock {
+  /** Por `objeto_id`: la última confirmación sustituye a la anterior. */
+  confirmaciones: Record<string, CuerpoConfirmacion>;
+  /** Por `paso_id`. */
+  pasos: Record<string, CuerpoPaso>;
+}
+
+const CLAVE_TRABAJOS = "mi-sitio:mock-trabajos";
+type Trabajos = Record<string, TrabajoMock>;
+let trabajosEnMemoria: Trabajos = {};
+
+function leerTrabajos(): Trabajos {
+  try {
+    const texto = localStorage.getItem(CLAVE_TRABAJOS);
+    return texto ? (JSON.parse(texto) as Trabajos) : {};
+  } catch {
+    return trabajosEnMemoria;
+  }
+}
+
+function cambiarTrabajo(
+  intervencionId: string,
+  cambio: (trabajo: TrabajoMock) => void,
+): void {
+  const trabajos = leerTrabajos();
+  cambio((trabajos[intervencionId] ??= { confirmaciones: {}, pasos: {} }));
+  trabajosEnMemoria = trabajos;
+  try {
+    localStorage.setItem(CLAVE_TRABAJOS, JSON.stringify(trabajos));
+  } catch {
+    // Queda en memoria mientras la página está abierta.
+  }
+}
+
+const CON_ARTICULO: Record<ClaseObjeto, string> = {
+  mando: "el mando",
+  telefono: "el teléfono",
+  botella: "la botella",
+  vaso: "el vaso",
+  cepillo: "el cepillo de dientes",
+  libro: "el libro",
+};
+
+const NO_SE_PUEDE_CERRAR = "Todavía no se puede cerrar la habitación.";
+
+function habitacionDe(intervencion: Intervencion): HabitacionSemilla {
+  return buscarHabitacion(
+    buscarEstancia(intervencion.estancia_id).habitacion_id,
+  );
+}
+
+/** Como la API: una confirmación manda sobre lo que se vio en la foto. */
+function conConfirmacion(
+  item: ItemChecklist,
+  confirmacion: CuerpoConfirmacion | undefined,
+): ItemChecklist {
+  if (!confirmacion) return item;
+  if (confirmacion.tipo === "hecho") {
+    return { ...item, estado: "hecho", instruccion: null };
+  }
+  return {
+    ...item,
+    estado: "justificado",
+    instruccion: null,
+    motivo: confirmacion.motivo,
+    nueva_zona_id: confirmacion.nueva_zona_id,
+  };
+}
+
+/**
+ * El checklist fijo que toca, con lo confirmado a mano encima. `motivos` son
+ * los que llegan al cerrar: un importante sin resolver deja de pedir el suyo.
+ */
+function checklistMock(
+  intervencion: Intervencion,
+  motivos: Record<string, string> = {},
+): Checklist {
   const veces = leerSalidas()[intervencion.id] ?? {};
-  const estancia = buscarEstancia(intervencion.estancia_id);
-  const habitacion = buscarHabitacion(estancia.habitacion_id);
+  const trabajo = leerTrabajos()[intervencion.id];
   const items = structuredClone(ITEMS_MOCK)
     .filter((item) => intervencion.zonas.includes(item.esperado.zona_id))
     .map((item): ItemChecklist => {
@@ -310,19 +397,50 @@ function checklistMock(intervencion: Intervencion): Checklist {
         return { ...item, ...structuredClone(MANDO_MOVIDO) };
       }
       return { ...item, estado: "ok", visto: { ...item.esperado } };
-    });
+    })
+    .map((item) =>
+      conConfirmacion(item, trabajo?.confirmaciones[item.objeto_id]),
+    );
+  const pasos = habitacionDe(intervencion).pasos.map((paso): PasoChecklist => {
+    const marcado = trabajo?.pasos[paso.id];
+    return {
+      paso_id: paso.id,
+      nombre: paso.nombre,
+      estado: !marcado
+        ? "pendiente"
+        : marcado.despejado
+          ? "despejado"
+          : "obstaculo",
+      obstaculos: marcado && !marcado.despejado ? [...marcado.obstaculos] : [],
+    };
+  });
+
+  // Bloquean los imprescindibles sin resolver y las zonas de paso sin
+  // despejar; un importante sin resolver pide un motivo.
+  const bloqueos: string[] = [];
+  const requiere_motivo: string[] = [];
+  for (const item of items) {
+    if (["ok", "hecho", "justificado"].includes(item.estado)) continue;
+    if (item.nivel === "imprescindible") {
+      bloqueos.push(
+        `Falta confirmar ${CON_ARTICULO[item.clase]} (imprescindible).`,
+      );
+    } else if (!motivos[item.objeto_id]?.trim()) {
+      requiere_motivo.push(item.objeto_id);
+    }
+  }
+  for (const paso of pasos) {
+    if (paso.estado !== "despejado") {
+      bloqueos.push(`Falta confirmar la zona de paso ${paso.nombre}.`);
+    }
+  }
   return {
     intervencion,
     items,
-    pasos: habitacion.pasos.map((paso) => ({
-      paso_id: paso.id,
-      nombre: paso.nombre,
-      estado: "pendiente",
-      obstaculos: [],
-    })),
-    puede_cerrar: false,
-    bloqueos: [],
-    requiere_motivo: [],
+    pasos,
+    puede_cerrar: bloqueos.length === 0 && requiere_motivo.length === 0,
+    bloqueos,
+    requiere_motivo,
   };
 }
 
@@ -478,8 +596,62 @@ export function crearClienteMock(): ClienteApi {
         anotarSalida(intervencionId, zonaId);
         return checklistMock(intervencion);
       }),
-    marcarPaso: noEstaEnElMock("marcarPaso"),
-    confirmar: noEstaEnElMock("confirmar"),
+
+    // SPEC-012: recuerda la zona de paso y devuelve el checklist.
+    marcarPaso: (intervencionId, pasoId, cuerpo) =>
+      responder((): Checklist => {
+        const intervencion = cambiarIntervencion(
+          intervencionId,
+          (i) => {
+            if (!habitacionDe(i).pasos.some((paso) => paso.id === pasoId)) {
+              throw new FalloApi(
+                404,
+                `No existe la zona de paso ${pasoId} en esta habitación.`,
+              );
+            }
+          },
+          "salida",
+        );
+        cambiarTrabajo(intervencionId, (trabajo) => {
+          trabajo.pasos[pasoId] = structuredClone(cuerpo);
+        });
+        return checklistMock(intervencion);
+      }),
+
+    // SPEC-012: recuerda la confirmación y devuelve el checklist.
+    confirmar: (intervencionId, cuerpo) =>
+      responder((): Checklist => {
+        const intervencion = cambiarIntervencion(
+          intervencionId,
+          (i) => {
+            const enChecklist = checklistMock(i).items.some(
+              (item) => item.objeto_id === cuerpo.objeto_id,
+            );
+            if (!enChecklist) {
+              throw new FalloApi(
+                404,
+                `El objeto ${cuerpo.objeto_id} no está en el checklist de esta intervención.`,
+              );
+            }
+            const zonaId =
+              cuerpo.tipo === "justificado" ? cuerpo.nueva_zona_id : null;
+            if (
+              zonaId !== null &&
+              !habitacionDe(i).zonas.some((zona) => zona.id === zonaId)
+            ) {
+              throw new FalloApi(
+                404,
+                `No existe la zona ${zonaId} en esta habitación.`,
+              );
+            }
+          },
+          "salida",
+        );
+        cambiarTrabajo(intervencionId, (trabajo) => {
+          trabajo.confirmaciones[cuerpo.objeto_id] = structuredClone(cuerpo);
+        });
+        return checklistMock(intervencion);
+      }),
     checklist: (intervencionId) =>
       responder((): Checklist => {
         const intervencion = leerIntervenciones().find(
@@ -499,7 +671,39 @@ export function crearClienteMock(): ClienteApi {
         }
         return checklistMock(intervencion);
       }),
-    cerrar: noEstaEnElMock("cerrar"),
+
+    // SPEC-012: como la API, 409 con los bloqueos si no se puede cerrar. Si se
+    // puede, cierra y devuelve un aviso fijo: el de verdad lo compone la API.
+    cerrar: (intervencionId, cuerpo) =>
+      responder((): RespuestaCerrar => {
+        const intervencion = cambiarIntervencion(
+          intervencionId,
+          (i) => {
+            const estado = checklistMock(i, cuerpo.motivos);
+            if (!estado.puede_cerrar) {
+              throw new FalloApi(
+                409,
+                estado.requiere_motivo.length
+                  ? `${NO_SE_PUEDE_CERRAR} Hay objetos importantes sin resolver: confírmalos o escribe por qué no están.`
+                  : NO_SE_PUEDE_CERRAR,
+                estado.bloqueos,
+              );
+            }
+            i.fase = "cerrada";
+            i.cerrada_en = new Date().toISOString();
+          },
+          "salida",
+        );
+        return {
+          intervencion,
+          aviso: {
+            ...structuredClone(AVISOS_MOCK[0]),
+            id: `av-${intervencion.id}`,
+            estancia_id: intervencion.estancia_id,
+            fecha: intervencion.cerrada_en ?? new Date().toISOString(),
+          },
+        };
+      }),
 
     // Sin `desde`, todos; con `desde`, ninguno nuevo: los fijos ya se han dado.
     avisos: (estanciaId, desde) =>

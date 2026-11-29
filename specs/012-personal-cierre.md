@@ -70,7 +70,7 @@ Motivos y su texto en pantalla:
 
 ## Plan y tareas
 
-- [ ] **Lógica pura con pruebas** (`personal/cierre.ts`): los cinco motivos con su texto, su icono y si piden zona; la palabra del estado con su motivo («Justificado: retirado para lavar»); qué ítems siguen sin resolver y cuáles piden motivo; el cuerpo de `cerrar`; los anuncios. Criterios 2, 6 y 10.
+- [ ] **Lógica pura con pruebas** (`personal/confirmaciones.ts`): los cinco motivos con su texto, su icono y si piden zona; la palabra del estado con su motivo («Justificado: retirado para lavar»); qué ítems siguen sin resolver y cuáles piden motivo; el cuerpo de `cerrar`; los anuncios. Criterios 2, 6 y 10.
 - [ ] **Mock** (`api/mock.ts`): `confirmar`, `marcarPaso` y `cerrar`. Recuerda las confirmaciones y los pasos de cada intervención y da los bloqueos con las frases fijas de la API. `cerrar` responde 409 con `bloqueos`, o cierra con un aviso fijo.
 - [ ] **Pantalla** (`personal/Cierre.tsx`): carga como la captura de salida. Los objetos sin resolver, con su `instruccion`, «Hecho» y «Cambio justificado» (el motivo y, si toca, la zona, sin botón de guardar). Las zonas de paso, con su estado y «Despejado». «Habitación revisada», siempre activo: enseña y anuncia los bloqueos, pide el motivo de cada importante o cierra. Al cerrar, «Aviso enviado al huésped» con el texto del servidor y el borrado de las miniaturas. Criterios 1 a 8 y 10.
 - [ ] **Entrada y salida cerradas** (`personal/CapturaEntrada.tsx`, `personal/CapturaSalida.tsx`): las dos dicen que la intervención está cerrada, no dejan cambiar nada y borran las miniaturas que queden. Criterio 9.

@@ -116,7 +116,15 @@ A mano, contra la API levantada en local, se ha recorrido el bucle entero por HT
 | No lo ve | «Otro» | «No se ha podido confirmar el teléfono.» · «no se ha podido confirmar» |
 | Lo ve en otra zona | «No lo encuentro» | «No se ha podido confirmar el teléfono.» · «no se ha podido confirmar» |
 
-**Sin comprobar:** oírlo en un móvil con lector de pantalla, con la web contra la API real. No es un criterio y la web no cambia: enseña y lee las frases del servidor, como ya hacía. Se puede oír en Render cuando esto esté en `develop`: cerrar con un importante sin resolver, elegir «No lo encuentro» y escanear la puerta como huésped.
+**En Chrome de Android,** en un emulador con Android 16 y Chrome 133, contra la web y la API de este PC. La entrada y la salida se han mandado a la API, porque piden cámara; el cierre y lo del huésped se han hecho en las pantallas:
+
+- **Cierre, como limpieza.** Al elegir «No lo encuentro» y pulsar «Habitación revisada», la pantalla enseña «Limpieza terminada a las 13:18. No se ha encontrado el teléfono.» y la región `aria-live` recibe ese mismo aviso.
+- **Huésped, al pulsar «Escuchar».** La pantalla enseña y la región recibe «Habitación 214. Revisada hoy a las 13:18. No se ha encontrado el teléfono.»
+- **Huésped, con la app abierta.** Un segundo cierre, con «El huésped se lo ha llevado», llega solo a la lista de avisos y a la región, con la misma frase.
+
+**Sin comprobar:** oírlo con TalkBack o con VoiceOver. En el emulador se ha visto lo que la web le entrega al lector de pantalla, no lo que el lector dice. No es un criterio y la web no cambia: enseña y anuncia las frases del servidor, como ya hacía.
+
+**Dónde oírlo.** En la preview de Render de este PR no se puede: Render solo despliega ahí la web, que llama a la API de `develop`. Se podrá oír cuando esto esté en `develop`: cerrar con un importante sin resolver, elegir «No lo encuentro» y escanear la puerta como huésped.
 
 **Decisiones tomadas:**
 

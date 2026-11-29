@@ -1,8 +1,8 @@
 ---
 id: SPEC-019
 titulo: "Huésped: perfil desde casa"
-estado: libre
-owner: —
+estado: en curso
+owner: saul
 prioridad: P1
 area: web-huesped
 estimacion: 4h

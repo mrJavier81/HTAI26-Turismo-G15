@@ -828,7 +828,7 @@ export function crearClienteMock(): ClienteApi {
         if (!Object.hasOwn(salidas.perfiles, codigo))
           throw new FalloApi(
             404,
-            "Ese código de perfil no existe. Revísalo y vuelve a intentarlo.",
+            "Ese código de vinculación no existe. Revísalo y vuelve a intentarlo.",
           );
         if (leerIntervenciones().some((i) => i.estancia_id === estanciaId))
           throw new FalloApi(

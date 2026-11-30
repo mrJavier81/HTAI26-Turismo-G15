@@ -41,9 +41,9 @@ export const SECCIONES_PRIVACIDAD: readonly SeccionPrivacidad[] = [
   {
     titulo: "Cuánto tiempo",
     frases: [
-      "Tus datos se borran al hacer el check-out.",
-      "Si eliges guardarlos, siguen para tu próxima estancia.",
-      "Puedes borrarlos cuando quieras desde esta pantalla.",
+      "Al finalizar la estancia se borran tus datos.",
+      "En ese momento puedes elegir conservar las ubicaciones de tus objetos para otra visita.",
+      "Durante la estancia puedes volver a Privacidad para borrar tus datos.",
     ],
   },
 ];

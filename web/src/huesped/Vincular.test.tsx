@@ -9,13 +9,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../api/cliente";
 import { FalloApi } from "../api/errores";
 import { guardarCodigoEstancia, leerRol } from "../api/sesion";
-import {
-  desvincularConMensaje,
-  leerEstanciaVinculada,
-} from "../comun/estanciaVinculada";
+import { leerEstanciaVinculada } from "../comun/estanciaVinculada";
 import type { RespuestaVincular } from "../contrato/tipos";
 import { decir } from "../voz/decir";
 import { Vincular } from "./Vincular";
+import { ResultadoCheckout } from "./ResultadoCheckout";
 
 vi.mock("../api/cliente", () => ({ api: { vincular: vi.fn() } }));
 vi.mock("../voz/decir", () => ({ decir: vi.fn() }));
@@ -90,7 +88,7 @@ describe("pantalla de vincular", () => {
     const input = campo();
     const etiqueta = contenedor.querySelector(`label[for="${input.id}"]`);
 
-    expect(etiqueta?.textContent).toBe("Código de tu estancia");
+    expect(etiqueta?.textContent).toBe("Código de estancia");
     expect(input.getAttribute("inputmode")).toBe("numeric");
     expect(input.getAttribute("autocomplete")).toBe("one-time-code");
   });
@@ -144,20 +142,30 @@ describe("pantalla de vincular", () => {
     expect(leerEstanciaVinculada()?.id).toBe("est-demo");
   });
 
-  it("anuncia y repite el código de perfil con pausas a velocidad reducida", async () => {
-    const mensaje = "Has finalizado tu estancia.";
+  it("el resultado anuncia y repite el código de vinculación sin ofrecer otra estancia", async () => {
     const deletreado =
       "eme. ese. guion. i griega. dos. e. tres. tres. i griega.";
-    desvincularConMensaje(mensaje, "MS-Y2E33Y");
-
-    await pintar();
-
-    expect(decir).toHaveBeenCalledWith(`${mensaje} ${deletreado}`, {
-      velocidad: 0.65,
+    await act(async () => {
+      raiz.render(
+        <MemoryRouter>
+          <ResultadoCheckout codigo="MS-Y2E33Y" />
+        </MemoryRouter>,
+      );
     });
-    expect(
-      contenedor.querySelector(".codigo-perfil .solo-lector")?.textContent,
-    ).toBe(deletreado);
+
+    expect(decir).toHaveBeenCalledWith(
+      `Tu código de vinculación. ${deletreado}`,
+      {
+        velocidad: 0.65,
+      },
+    );
+    expect(contenedor.querySelector("p.solo-lector")?.textContent).toBe(
+      deletreado,
+    );
+    expect(contenedor.querySelector("form")).toBeNull();
+    expect(document.activeElement?.textContent).toBe(
+      "Tu código de vinculación",
+    );
     const repetir = Array.from(contenedor.querySelectorAll("button")).find(
       (boton) => boton.textContent === "Volver a escuchar el código",
     );

@@ -43,14 +43,14 @@ export function CargarPerfil({ estanciaId }: { estanciaId: string }) {
   }
 
   return (
-    <Pantalla titulo="¿Tienes un código de perfil?">
+    <Pantalla titulo="¿Tienes un código de vinculación?">
       <p>
-        Con el código que guardaste al salir puedes recuperar las ubicaciones de
-        tus objetos.
+        Con el código de vinculación que guardaste al salir puedes recuperar las
+        ubicaciones de tus objetos.
       </p>
       <form onSubmit={cargar}>
         <div className="campo">
-          <label htmlFor="codigo-perfil">Código de perfil</label>
+          <label htmlFor="codigo-perfil">Código de vinculación</label>
           <input
             ref={campo}
             id="codigo-perfil"

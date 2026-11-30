@@ -16,17 +16,14 @@ import {
   limpiarCodigo,
   olvidarMensajePendiente,
   useEstanciaVinculada,
-  verCodigoPerfilPendiente,
   verMensajePendiente,
 } from "../comun/estanciaVinculada";
 import { Pantalla } from "../comun/Pantalla";
 import { decir } from "../voz/decir";
 import { CargarPerfil } from "./CargarPerfil";
-import { deletrearCodigo } from "./deletrearCodigo";
 import "./huesped.css";
 
 const SIN_RESPUESTA = "No se ha podido vincular. Vuelve a intentarlo.";
-const VELOCIDAD_CODIGO = 0.65;
 
 /**
  * /huesped/vincular (SPEC-013): el huésped escribe el código de seis cifras
@@ -51,9 +48,6 @@ function VincularEstancia() {
   const [enviando, setEnviando] = useState(false);
   // Por qué se ha llegado aquí al desvincular: «Tus datos se han borrado».
   const [mensaje] = useState(verMensajePendiente);
-  const [codigoPerfil] = useState(verCodigoPerfilPendiente);
-  const nombresCodigo = codigoPerfil ? deletrearCodigo(codigoPerfil) : [];
-  const codigoDeletreado = codigoPerfil ? nombresCodigo.join(". ") + "." : null;
 
   const campo = useRef<HTMLInputElement>(null);
   const ocupado = useRef(false);
@@ -65,13 +59,9 @@ function VincularEstancia() {
 
   useEffect(() => {
     if (!mensaje) return;
-    if (codigoDeletreado) {
-      decir(`${mensaje} ${codigoDeletreado}`, { velocidad: VELOCIDAD_CODIGO });
-    } else {
-      decir(mensaje);
-    }
+    decir(mensaje);
     olvidarMensajePendiente();
-  }, [mensaje, codigoDeletreado]);
+  }, [mensaje]);
 
   // El error ya está pintado y unido al campo: el foco vuelve a él.
   useEffect(() => {
@@ -116,37 +106,13 @@ function VincularEstancia() {
   return (
     <Pantalla titulo="Vincula tu estancia">
       {mensaje && <p className="mensaje">{mensaje}</p>}
-      {codigoDeletreado && (
-        <section aria-label="Tu código de perfil">
-          <p className="codigo-perfil">
-            <span aria-hidden="true">{codigoPerfil}</span>
-            <span className="solo-lector">{codigoDeletreado}</span>
-          </p>
-          <button
-            type="button"
-            onClick={() =>
-              decir(codigoDeletreado, { velocidad: VELOCIDAD_CODIGO })
-            }
-          >
-            Volver a escuchar el código
-          </button>
-          <details className="deletreo-perfil">
-            <summary>Leer carácter por carácter</summary>
-            <ol>
-              {nombresCodigo.map((nombre, posicion) => (
-                <li key={posicion}>{nombre}</li>
-              ))}
-            </ol>
-          </details>
-        </section>
-      )}
       <p>
         Escribe el código de seis cifras que te llegó con tu reserva. No hace
         falta crear una cuenta.
       </p>
       <form onSubmit={alEnviar} noValidate>
         <div className="campo">
-          <label htmlFor={idCampo}>Código de tu estancia</label>
+          <label htmlFor={idCampo}>Código de estancia</label>
           <p id={idAyuda} className="ayuda">
             Son seis cifras. Puedes pegarlas.
           </p>

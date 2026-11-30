@@ -23,7 +23,12 @@ from app.contrato import (
 from app.dominio.checkout import objetos_para_volver
 from app.dominio.estancia import como_estancia, como_habitacion, objetos_iniciales
 from app.dominio.perfil import PERFIL_VACIO, con_niveles_del_perfil, error_del_perfil
-from app.dominio.textos import frases_objeto, frases_zona, resumen_voz
+from app.dominio.textos import (
+    CODIGO_VINCULACION_DESCONOCIDO,
+    frases_objeto,
+    frases_zona,
+    resumen_voz,
+)
 from app.rutas.dependencias import AlmacenDep, EstanciaDelHuesped, RolHuesped
 from app.rutas.habitaciones import buscar_habitacion
 
@@ -205,9 +210,7 @@ def cargar_perfil(
 ) -> Perfil:
     objetos = almacen.recuperar_para_volver(cuerpo.codigo_perfil.strip().upper())
     if objetos is None:
-        raise HTTPException(
-            404, "Ese código de perfil no existe. Revísalo y vuelve a intentarlo."
-        )
+        raise HTTPException(404, CODIGO_VINCULACION_DESCONOCIDO)
     if almacen.intervenciones(estancia.id):
         raise HTTPException(
             409,

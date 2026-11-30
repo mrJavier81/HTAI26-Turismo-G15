@@ -1,14 +1,16 @@
-import { useRef, useState } from "react";
-import { Link } from "react-router";
+import { useLayoutEffect, useRef, useState } from "react";
+import { Link, Navigate } from "react-router";
 
 import { api } from "../api/cliente";
 import { FalloApi } from "../api/errores";
 import {
-  desvincularConMensaje,
+  olvidarEstanciaVinculada,
+  RUTA_VINCULAR,
   useEstanciaVinculada,
 } from "../comun/estanciaVinculada";
 import { Pantalla } from "../comun/Pantalla";
 import type { CuerpoCheckout } from "../contrato/tipos";
+import { ResultadoCheckout } from "./ResultadoCheckout";
 import "./huesped.css";
 
 export function Checkout() {
@@ -16,10 +18,15 @@ export function Checkout() {
   const [opcion, elegir] = useState<CuerpoCheckout["perfil"]>("borrar");
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
+  const [resultado, setResultado] = useState<{ codigo: string | null }>();
   const ocupado = useRef(false);
   const dialogo = useRef<HTMLDialogElement>(null);
   const cancelar = useRef<HTMLButtonElement>(null);
   const revisar = useRef<HTMLButtonElement>(null);
+
+  useLayoutEffect(() => {
+    if (resultado) olvidarEstanciaVinculada();
+  }, [resultado]);
 
   async function confirmar() {
     if (!estancia || ocupado.current) return;
@@ -28,12 +35,7 @@ export function Checkout() {
     setError("");
     try {
       const resultado = await api.checkout(estancia.id, { perfil: opcion });
-      desvincularConMensaje(
-        resultado
-          ? "Has finalizado tu estancia. Guarda este código para recuperar tu perfil."
-          : "Has finalizado tu estancia y se han borrado tus datos.",
-        resultado?.codigo_perfil,
-      );
+      setResultado({ codigo: resultado?.codigo_perfil ?? null });
     } catch (e) {
       setError(
         e instanceof FalloApi
@@ -45,6 +47,9 @@ export function Checkout() {
       setEnviando(false);
     }
   }
+
+  if (resultado) return <ResultadoCheckout codigo={resultado.codigo} />;
+  if (!estancia) return <Navigate to={RUTA_VINCULAR} replace />;
 
   return (
     <Pantalla titulo="Finalizar mi estancia">
@@ -106,7 +111,7 @@ export function Checkout() {
         <h2 id="confirmar-checkout">¿Finalizar la estancia?</h2>
         <p id="efecto-checkout">
           {opcion === "guardar"
-            ? "Recibirás un código para recuperar tu perfil. El hotel borrará su copia."
+            ? "Recibirás un código de vinculación para recuperar tu perfil. El hotel borrará su copia."
             : "Se borrarán tu perfil y los datos de esta estancia."}{" "}
           El código de la estancia dejará de funcionar.
         </p>

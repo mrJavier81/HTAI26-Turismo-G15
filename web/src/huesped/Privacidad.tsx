@@ -25,19 +25,6 @@ const DATOS_BORRADOS = "Tus datos se han borrado.";
 const NO_ACEPTADO =
   "No has aceptado, así que este móvil ya no está vinculado a tu estancia. Si cambias de idea, vuelve a escribir el código.";
 
-const OPCIONES = {
-  solo: {
-    nombre: "Solo esta estancia",
-    detalle: "Tus datos se borran al hacer el check-out.",
-  },
-  guardar: {
-    nombre: "Guardar para próximas veces",
-    detalle:
-      "Siguen para tu próxima estancia. Puedes borrarlos cuando quieras.",
-  },
-} as const;
-type Opcion = keyof typeof OPCIONES;
-
 /** La frase de la API si respondió; si no hubo respuesta, `sinRespuesta`. */
 function textoDeFallo(e: unknown, sinRespuesta: string): string {
   return e instanceof FalloApi && e.estado !== 0 ? e.detail : sinRespuesta;
@@ -45,17 +32,13 @@ function textoDeFallo(e: unknown, sinRespuesta: string): string {
 
 /**
  * /huesped/privacidad (SPEC-013): qué se guarda, quién lo ve y cuánto tiempo;
- * el consentimiento con su elección, y el borrado de los datos.
+ * el consentimiento para la estancia, y el borrado de los datos.
  */
 export function Privacidad() {
   const estancia = useEstanciaVinculada();
   const navegar = useNavigate();
   const aceptado = haAceptado(estancia);
 
-  const [opcion, setOpcion] = useState<Opcion>(
-    estancia?.consentimiento?.guardar_perfil ? "guardar" : "solo",
-  );
-  const [guardado, setGuardado] = useState<string | null>(null);
   const [errorEleccion, setErrorEleccion] = useState<string | null>(null);
   const [errorBorrar, setErrorBorrar] = useState<string | null>(null);
   const ocupado = useRef(false);
@@ -68,7 +51,6 @@ export function Privacidad() {
   const idBorrar = useId();
   const idDialogoTitulo = useId();
   const idDialogoTexto = useId();
-  const idOpcion = useId();
 
   const preferencia = usePreferenciaVoz();
   const botonEscuchar = useRef<HTMLButtonElement>(null);
@@ -78,28 +60,24 @@ export function Privacidad() {
   if (!estancia) return null;
   const estanciaId = estancia.id;
 
-  async function guardarEleccion(evento: FormEvent<HTMLFormElement>) {
+  async function aceptar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
     if (ocupado.current) return;
     ocupado.current = true;
     setErrorEleccion(null);
-    setGuardado(null);
     try {
       const actualizada = await api.consentimiento(estanciaId, {
         aceptado: true,
-        guardar_perfil: opcion === "guardar",
+        guardar_perfil: false,
       });
       guardarEstanciaVinculada(actualizada);
-      const frase = `Elección guardada: ${OPCIONES[opcion].nombre}.`;
       lectura.olvidar();
-      decir(frase);
-      if (aceptado) setGuardado(frase);
-      else
-        navegar(
-          actualizada.estado === "reservada"
-            ? "/huesped/vincular"
-            : RUTA_INICIO_HUESPED,
-        );
+      decir("Consentimiento guardado.");
+      navegar(
+        actualizada.estado === "reservada"
+          ? "/huesped/vincular"
+          : RUTA_INICIO_HUESPED,
+      );
     } catch (e) {
       const texto = textoDeFallo(e, SIN_GUARDAR);
       setErrorEleccion(texto);
@@ -203,42 +181,13 @@ export function Privacidad() {
         </section>
       ))}
 
-      <section aria-labelledby={idEleccion}>
-        <h2 id={idEleccion}>Tu elección</h2>
-        {!aceptado && (
-          <p>
-            Para usar Mi Sitio tienes que aceptar. Si no aceptas, este móvil se
-            desvincula.
-          </p>
-        )}
-        <form onSubmit={guardarEleccion}>
-          <fieldset className="eleccion">
-            <legend>¿Qué hacemos con tus datos al terminar la estancia?</legend>
-            {(Object.keys(OPCIONES) as Opcion[]).map((clave) => (
-              <div key={clave} className="opcion">
-                <input
-                  type="radio"
-                  id={`${idOpcion}-${clave}`}
-                  name="guardar-perfil"
-                  value={clave}
-                  checked={opcion === clave}
-                  onChange={() => setOpcion(clave)}
-                  aria-describedby={`${idOpcion}-${clave}-detalle`}
-                />
-                <label htmlFor={`${idOpcion}-${clave}`}>
-                  {OPCIONES[clave].nombre}
-                </label>
-                <p id={`${idOpcion}-${clave}-detalle`}>
-                  {OPCIONES[clave].detalle}
-                </p>
-              </div>
-            ))}
-          </fieldset>
-          <div className="acciones">
-            <button type="submit">
-              {aceptado ? "Guardar mi elección" : "Aceptar y continuar"}
-            </button>
-            {!aceptado && (
+      {!aceptado && (
+        <section aria-labelledby={idEleccion}>
+          <h2 id={idEleccion}>Usar Mi Sitio durante la estancia</h2>
+          <p>Si no aceptas, este móvil se desvincula.</p>
+          <form onSubmit={aceptar}>
+            <div className="acciones">
+              <button type="submit">Aceptar y continuar</button>
               <button
                 type="button"
                 className="boton-secundario"
@@ -246,76 +195,73 @@ export function Privacidad() {
               >
                 No acepto
               </button>
-            )}
-          </div>
-        </form>
-        {guardado && <p className="mensaje">{guardado}</p>}
-        {errorEleccion && (
-          <p className="error-campo">
-            <span aria-hidden="true">⚠ </span>
-            {errorEleccion}
-          </p>
-        )}
-      </section>
-
-      <section aria-labelledby={idBorrar}>
-        <h2 id={idBorrar}>Borrar tus datos</h2>
-        <p>
-          Se borran tu perfil, tus objetos y tus avisos, y este móvil deja de
-          estar vinculado.
-        </p>
-        <button
-          ref={botonBorrar}
-          type="button"
-          className="boton-borrar"
-          onClick={abrirDialogo}
-        >
-          Borrar mis datos ahora
-        </button>
-      </section>
-
-      <dialog
-        ref={dialogo}
-        className="dialogo"
-        aria-labelledby={idDialogoTitulo}
-        aria-describedby={idDialogoTexto}
-        onClose={alCerrarDialogo}
-      >
-        <h2 id={idDialogoTitulo}>¿Borrar tus datos?</h2>
-        <p id={idDialogoTexto}>
-          Se borran tu perfil, tus objetos y tus avisos. No se puede deshacer.
-        </p>
-        {errorBorrar && (
-          <p className="error-campo" role="alert">
-            <span aria-hidden="true">⚠ </span>
-            {errorBorrar}
-          </p>
-        )}
-        <div className="acciones">
-          <button
-            type="button"
-            className="boton-borrar"
-            onClick={() => void confirmarBorrado()}
-          >
-            Sí, borrar mis datos
-          </button>
-          <button
-            ref={botonCancelar}
-            type="button"
-            className="boton-secundario"
-            onClick={cerrarDialogo}
-          >
-            Cancelar
-          </button>
-        </div>
-      </dialog>
+            </div>
+          </form>
+          {errorEleccion && <p className="error-campo">{errorEleccion}</p>}
+        </section>
+      )}
 
       {aceptado && (
-        <p>
-          <Link className="enlace-suelto" to={RUTA_INICIO_HUESPED}>
-            Volver a tu habitación
-          </Link>
-        </p>
+        <>
+          <section aria-labelledby={idBorrar}>
+            <h2 id={idBorrar}>Borrar tus datos</h2>
+            <p>
+              Se borran tu perfil, tus objetos y tus avisos, y este móvil deja
+              de estar vinculado.
+            </p>
+            <button
+              ref={botonBorrar}
+              type="button"
+              className="boton-borrar"
+              onClick={abrirDialogo}
+            >
+              Borrar mis datos ahora
+            </button>
+          </section>
+
+          <dialog
+            ref={dialogo}
+            className="dialogo"
+            aria-labelledby={idDialogoTitulo}
+            aria-describedby={idDialogoTexto}
+            onClose={alCerrarDialogo}
+          >
+            <h2 id={idDialogoTitulo}>¿Borrar tus datos?</h2>
+            <p id={idDialogoTexto}>
+              Se borran tu perfil, tus objetos y tus avisos. No se puede
+              deshacer.
+            </p>
+            {errorBorrar && (
+              <p className="error-campo" role="alert">
+                <span aria-hidden="true">⚠ </span>
+                {errorBorrar}
+              </p>
+            )}
+            <div className="acciones">
+              <button
+                type="button"
+                className="boton-borrar"
+                onClick={() => void confirmarBorrado()}
+              >
+                Sí, borrar mis datos
+              </button>
+              <button
+                ref={botonCancelar}
+                type="button"
+                className="boton-secundario"
+                onClick={cerrarDialogo}
+              >
+                Cancelar
+              </button>
+            </div>
+          </dialog>
+
+          <p>
+            <Link className="enlace-suelto" to={RUTA_INICIO_HUESPED}>
+              Volver a tu habitación
+            </Link>
+          </p>
+        </>
       )}
     </Pantalla>
   );

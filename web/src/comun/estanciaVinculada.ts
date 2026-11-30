@@ -20,6 +20,7 @@ export { guardarEstanciaVinculada, leerEstanciaVinculada };
 export const RUTA_VINCULAR = "/huesped/vincular";
 export const RUTA_PRIVACIDAD = "/huesped/privacidad";
 export const RUTA_INICIO_HUESPED = "/huesped";
+export const RUTA_CHECKOUT = "/huesped/checkout";
 
 /** La estancia vinculada. La pantalla se repinta cuando cambia. */
 export function useEstanciaVinculada(): Estancia | null {
@@ -35,7 +36,8 @@ export function haAceptado(estancia: Estancia | null): boolean {
  * Adónde hay que mandar al huésped que intenta entrar en `ruta`, o null si
  * puede quedarse.
  *
- * - Sin estancia vinculada, solo puede estar en vincular.
+ * - Sin estancia vinculada, puede estar en vincular o en el resultado de
+ *   check-out. Checkout comprueba por sí mismo que haya un resultado.
  * - Vinculado sin haber aceptado, solo puede estar en privacidad.
  * - Vinculado y con el consentimiento dado, vincular ya no se le pide.
  */
@@ -44,7 +46,11 @@ export function destinoHuesped(
   estancia: Estancia | null,
 ): string | null {
   const actual = ruta.replace(/\/+$/, "") || "/";
-  if (!estancia) return actual === RUTA_VINCULAR ? null : RUTA_VINCULAR;
+  if (!estancia) {
+    return actual === RUTA_VINCULAR || actual === RUTA_CHECKOUT
+      ? null
+      : RUTA_VINCULAR;
+  }
   if (!haAceptado(estancia)) {
     return actual === RUTA_PRIVACIDAD ? null : RUTA_PRIVACIDAD;
   }
@@ -64,7 +70,11 @@ export function limpiarCodigo(texto: string): string {
 // anuncia por qué se ha llegado ahí («Tus datos se han borrado»).
 
 let mensajePendiente: string | null = null;
-let codigoPerfilPendiente: string | null = null;
+
+export function olvidarEstanciaVinculada(): void {
+  olvidarHuesped();
+  desvincular();
+}
 
 /**
  * Desvincula el móvil y deja `mensaje` para que lo diga la pantalla de vincular.
@@ -72,14 +82,9 @@ let codigoPerfilPendiente: string | null = null;
  * Antes olvida lo que el inicio guarda del huésped en el móvil (SPEC-014): la
  * marca del último aviso oído y el último estado conocido.
  */
-export function desvincularConMensaje(
-  mensaje: string,
-  codigoPerfil: string | null = null,
-): void {
+export function desvincularConMensaje(mensaje: string): void {
   mensajePendiente = mensaje;
-  codigoPerfilPendiente = codigoPerfil;
-  olvidarHuesped();
-  desvincular();
+  olvidarEstanciaVinculada();
 }
 
 /** El mensaje que dejó el último desvincular, sin borrarlo. */
@@ -87,12 +92,7 @@ export function verMensajePendiente(): string | null {
   return mensajePendiente;
 }
 
-export function verCodigoPerfilPendiente(): string | null {
-  return codigoPerfilPendiente;
-}
-
 /** Borra el mensaje una vez dicho. */
 export function olvidarMensajePendiente(): void {
   mensajePendiente = null;
-  codigoPerfilPendiente = null;
 }

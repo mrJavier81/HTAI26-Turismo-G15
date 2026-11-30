@@ -24,9 +24,9 @@ describe("texto de privacidad", () => {
   });
 
   it("dice que sus datos se borran en el check-out, salvo que elija guardarlos", () => {
-    expect(todo).toContain("Tus datos se borran al hacer el check-out.");
+    expect(todo).toContain("Al finalizar la estancia se borran tus datos.");
     expect(todo).toContain(
-      "Si eliges guardarlos, siguen para tu próxima estancia.",
+      "En ese momento puedes elegir conservar las ubicaciones de tus objetos para otra visita.",
     );
   });
 

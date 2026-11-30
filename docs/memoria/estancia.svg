@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 250" width="900" height="250" role="img" aria-labelledby="t d" font-family="Segoe UI, Arial, sans-serif">
+  <title id="t">La estancia completa con Mi Sitio</title>
+  <desc id="d">1. El hotel pega las etiquetas. 2. Antes de llegar, el huésped puede preparar su perfil desde casa (opcional). 3. Al llegar, vincula el móvil y hace el recorrido guiado. 4. Durante la estancia deja sus cosas como quiere. 5. En cada limpieza o reparación, el personal hace la captura de entrada y la de salida, y la app no deja cerrar hasta que todo está en su sitio. 6. Al volver, el huésped escanea la puerta y oye qué ha pasado. Los pasos 4 a 6 se repiten cada día. 7. En el check-out elige borrar todo o guardar su perfil. 8. En la próxima estancia, con su código, la habitación se prepara igual.</desc>
+  <defs>
+    <marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/>
+    </marker>
+  </defs>
+  <rect width="900" height="250" fill="#ffffff"/>
+
+  <!-- Leyenda de quién -->
+  <rect x="10" y="8" width="14" height="14" rx="3" fill="#e8f0fb" stroke="#0b4fa3" stroke-width="1.5"/>
+  <text x="30" y="20" font-size="12.5" fill="#1f2937">Huésped</text>
+  <rect x="100" y="8" width="14" height="14" rx="3" fill="#e7f6ec" stroke="#166534" stroke-width="1.5"/>
+  <text x="120" y="20" font-size="12.5" fill="#1f2937">Hotel y personal</text>
+
+  <g font-size="11.5" fill="#1f2937" text-anchor="middle">
+    <!-- 1 hotel -->
+    <rect x="10" y="60" width="95" height="96" rx="10" fill="#e7f6ec" stroke="#166534" stroke-width="2"/>
+    <text x="57" y="84" font-weight="700" font-size="12.5" fill="#14532d">1 · Preparar</text>
+    <text x="57" y="104">Etiquetas QR</text>
+    <text x="57" y="120">con relieve</text>
+    <text x="57" y="136">en los muebles</text>
+
+    <!-- 2 casa -->
+    <rect x="117" y="60" width="95" height="96" rx="10" fill="#e8f0fb" stroke="#0b4fa3" stroke-width="2" stroke-dasharray="6 4"/>
+    <text x="164" y="84" font-weight="700" font-size="12.5" fill="#0b2e5c">2 · Desde casa</text>
+    <text x="164" y="104">Prepara su</text>
+    <text x="164" y="120">perfil</text>
+    <text x="164" y="140" font-style="italic">(opcional)</text>
+
+    <!-- 3 llegada -->
+    <rect x="224" y="60" width="95" height="96" rx="10" fill="#e8f0fb" stroke="#0b4fa3" stroke-width="2"/>
+    <text x="271" y="84" font-weight="700" font-size="12.5" fill="#0b2e5c">3 · Llegada</text>
+    <text x="271" y="104">Vincula el móvil</text>
+    <text x="271" y="120">y hace el</text>
+    <text x="271" y="136">recorrido guiado</text>
+
+    <!-- 4 estancia -->
+    <rect x="331" y="60" width="95" height="96" rx="10" fill="#e8f0fb" stroke="#0b4fa3" stroke-width="2"/>
+    <text x="378" y="84" font-weight="700" font-size="12.5" fill="#0b2e5c">4 · Estancia</text>
+    <text x="378" y="104">Deja sus cosas</text>
+    <text x="378" y="120">como quiere.</text>
+    <text x="378" y="136">y nada más</text>
+
+    <!-- 5 limpieza -->
+    <rect x="438" y="60" width="110" height="96" rx="10" fill="#e7f6ec" stroke="#166534" stroke-width="2"/>
+    <text x="493" y="84" font-weight="700" font-size="12.5" fill="#14532d">5 · Limpieza</text>
+    <text x="493" y="104">Foto al entrar</text>
+    <text x="493" y="120">y al salir. No se</text>
+    <text x="493" y="136">cierra sin todo</text>
+
+    <!-- 6 vuelta -->
+    <rect x="560" y="60" width="100" height="96" rx="10" fill="#e8f0fb" stroke="#0b4fa3" stroke-width="2"/>
+    <text x="610" y="84" font-weight="700" font-size="12.5" fill="#0b2e5c">6 · Vuelve</text>
+    <text x="610" y="104">Escanea la</text>
+    <text x="610" y="120">puerta y oye</text>
+    <text x="610" y="136">qué ha pasado</text>
+
+    <!-- 7 checkout -->
+    <rect x="672" y="60" width="100" height="96" rx="10" fill="#e8f0fb" stroke="#0b4fa3" stroke-width="2"/>
+    <text x="722" y="84" font-weight="700" font-size="12.5" fill="#0b2e5c">7 · Check-out</text>
+    <text x="722" y="104">Borrar todo</text>
+    <text x="722" y="120">(por defecto) o</text>
+    <text x="722" y="136">guardar perfil</text>
+
+    <!-- 8 vuelta -->
+    <rect x="784" y="60" width="106" height="96" rx="10" fill="#e8f0fb" stroke="#0b4fa3" stroke-width="2"/>
+    <text x="837" y="84" font-weight="700" font-size="12.5" fill="#0b2e5c">8 · Próxima vez</text>
+    <text x="837" y="104">Con su código,</text>
+    <text x="837" y="120">la habitación se</text>
+    <text x="837" y="136">prepara igual</text>
+  </g>
+
+  <g stroke="#1f2937" stroke-width="2" marker-end="url(#f)">
+    <line x1="105" y1="108" x2="115" y2="108"/>
+    <line x1="212" y1="108" x2="222" y2="108"/>
+    <line x1="319" y1="108" x2="329" y2="108"/>
+    <line x1="426" y1="108" x2="436" y2="108"/>
+    <line x1="548" y1="108" x2="558" y2="108"/>
+    <line x1="660" y1="108" x2="670" y2="108"/>
+    <line x1="772" y1="108" x2="782" y2="108"/>
+  </g>
+
+  <!-- Bucle diario 4-6 -->
+  <path d="M610,158 L610,196 L378,196 L378,160" fill="none" stroke="#0b4fa3" stroke-width="2" marker-end="url(#f)"/>
+  <rect x="404" y="184" width="180" height="26" rx="13" fill="#ffffff" stroke="#0b4fa3" stroke-width="1.5"/>
+  <text x="494" y="202" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0b2e5c">Se repite cada día</text>
+
+  <!-- Mantenimiento -->
+  <text x="493" y="236" text-anchor="middle" font-size="12" fill="#14532d">Con una reparación, igual: mantenimiento solo en las zonas en las que trabaja</text>
+</svg>

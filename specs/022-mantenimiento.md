@@ -1,8 +1,8 @@
 ---
 id: SPEC-022
 titulo: "Mantenimiento: sustituir un objeto y avisar"
-estado: libre
-owner: —
+estado: en curso
+owner: fabian
 prioridad: P1
 area: web-personal
 estimacion: 3h

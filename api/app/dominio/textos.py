@@ -21,6 +21,7 @@ from app.contrato import (
     Nivel,
     ObjetoEstancia,
     Posicion,
+    Rol,
     UltimaIntervencion,
     Zona,
 )
@@ -292,6 +293,30 @@ def nota_motivo(motivo: Motivo) -> str:
     return MOTIVOS[motivo]
 
 
+def nota_no_disponible(nota: str | None) -> str:
+    """La `nota` de un objeto que mantenimiento retira (SPEC-022).
+
+    «no está disponible: vuelve mañana», o «no está disponible» si no hay
+    nota. Es el único texto del personal que oye el huésped: va sin espacios
+    de sobra y sin punto final, que lo pone la frase.
+    """
+    limpia = (nota or "").strip().rstrip(".").strip()
+    return f"no está disponible: {limpia}" if limpia else "no está disponible"
+
+
+def donde_ha_quedado(item: ItemChecklist, zonas: list[Zona]) -> str:
+    """Dónde está un objeto sustituido: «la mesilla derecha, delante a la izquierda».
+
+    Donde lo vio la captura de salida; si no lo vio, su sitio de referencia.
+    """
+    por_id = {zona.id: zona for zona in zonas}
+    lugar = item.visto if item.visto and item.visto.zona_id in por_id else item.esperado
+    zona = por_id.get(lugar.zona_id)
+    if zona is None:
+        return lugar.texto
+    return f"{zona.articulo} {texto_ubicacion(zona, lugar.posicion)}"
+
+
 def dice_no_encontrado(motivo: str) -> bool:
     """Si el motivo del personal es una de `ETIQUETAS_NO_ENCONTRADO`.
 
@@ -351,6 +376,14 @@ def _balance(
             return "Todo en su sitio."
         return f"Todo en su sitio salvo: {lista_cambios}."
     frases = [f"{_mayuscula(lista_cambios)}."] if cambios else []
+    return " ".join(frases + _sin_resolver(no_encontrados, no_confirmados))
+
+
+def _sin_resolver(
+    no_encontrados: list[ClaseObjeto], no_confirmados: list[ClaseObjeto]
+) -> list[str]:
+    """«No se ha encontrado el teléfono.» y «No se ha podido confirmar el vaso.»"""
+    frases = []
     if no_encontrados:
         verbo = "ha" if len(no_encontrados) == 1 else "han"
         objetos = lista_natural(con_articulo(clase) for clase in no_encontrados)
@@ -359,12 +392,60 @@ def _balance(
         verbo = "ha" if len(no_confirmados) == 1 else "han"
         objetos = lista_natural(con_articulo(clase) for clase in no_confirmados)
         frases.append(f"No se {verbo} podido confirmar {objetos}.")
-    return " ".join(frases)
+    return frases
+
+
+DE_MANTENIMIENTO = frozenset({"sustituido", "en_reparacion"})
+"""Los motivos que el aviso de mantenimiento cuenta con su propia frase."""
+
+
+def _balance_mantenimiento(
+    items: list[ItemChecklist], zonas: list[Zona], no_encontrados: Collection[str]
+) -> str:
+    """Cómo deja la habitación mantenimiento (SPEC-022).
+
+    «Se ha sustituido el mando; está en la mesilla derecha, delante a la
+    izquierda. El teléfono no está disponible: vuelve mañana.» Primero lo
+    sustituido, con dónde está, y después lo que no está disponible, con su
+    nota. Sin «nuevo» ni «nueva»: vale para cualquier clase. Lo demás se
+    cuenta como en limpieza; si no hay nada de lo suyo, igual que limpieza.
+    """
+    justificados = [
+        item for item in items if item.estado == "justificado" and item.motivo
+    ]
+    frases = [
+        f"Se ha sustituido {con_articulo(item.clase)}; "
+        f"está en {donde_ha_quedado(item, zonas)}."
+        for item in justificados
+        if item.motivo == "sustituido"
+    ]
+    frases += [
+        f"{_mayuscula(con_articulo(item.clase))} {nota_no_disponible(item.nota)}."
+        for item in justificados
+        if item.motivo == "en_reparacion"
+    ]
+    otros = [
+        cambio
+        for cambio in cambios_justificados(items, zonas)
+        if cambio.motivo not in DE_MANTENIMIENTO
+    ]
+    faltan = sin_encontrar(items, no_encontrados)
+    dudosos = sin_confirmar(items, no_encontrados)
+    if not frases:
+        return _balance(otros, faltan, dudosos)
+    if otros:
+        frases.append(f"{_mayuscula('; '.join(texto_cambio(c) for c in otros))}.")
+    return " ".join(frases + _sin_resolver(faltan, dudosos))
 
 
 def _como_ha_quedado(
-    items: list[ItemChecklist], zonas: list[Zona], no_encontrados: Collection[str]
+    items: list[ItemChecklist],
+    zonas: list[Zona],
+    no_encontrados: Collection[str],
+    rol: Rol = "limpieza",
 ) -> str:
+    if rol == "mantenimiento":
+        return _balance_mantenimiento(items, zonas, no_encontrados)
     return _balance(
         cambios_justificados(items, zonas),
         sin_encontrar(items, no_encontrados),
@@ -393,7 +474,8 @@ def aviso_cierre(
         encabezado = f"Mantenimiento ha terminado {hora}."
     else:
         encabezado = f"Limpieza terminada {hora}."
-    return f"{encabezado} {_como_ha_quedado(items, zonas, no_encontrados)}"
+    balance = _como_ha_quedado(items, zonas, no_encontrados, intervencion.rol)
+    return f"{encabezado} {balance}"
 
 
 def resumen_voz(
@@ -417,7 +499,9 @@ def resumen_voz(
     cuando = _dia(cerrada, ahora or datetime.now(UTC))
     revisada = f"{habitacion.nombre}. Revisada {cuando} {a_las(cerrada)}."
     if items is not None:
-        balance = _como_ha_quedado(items, habitacion.zonas, no_encontrados)
+        balance = _como_ha_quedado(
+            items, habitacion.zonas, no_encontrados, ultima_intervencion.rol
+        )
         return f"{revisada} {balance}"
     if ultima_intervencion.todo_en_su_sitio:
         return f"{revisada} Todo en su sitio."

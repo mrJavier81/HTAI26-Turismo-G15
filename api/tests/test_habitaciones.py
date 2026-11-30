@@ -123,8 +123,9 @@ def test_mantenimiento_ve_lo_personal_solo_con_id_origen_zona_y_situacion(
     ficha = cliente.get("/habitaciones/214/ficha", headers=MANTENIMIENTO).json()
 
     *del_hotel, botella = ficha["objetos"]
+    # Ni siquiera el `id` dice qué es: «obj-botella» sería la clase (SPEC-022).
     assert botella == {
-        "id": "obj-botella",
+        "id": "personal-1",
         "origen": "personal",
         "zona_id": "mesilla-derecha",
         "situacion": "en_su_sitio",

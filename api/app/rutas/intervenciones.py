@@ -229,6 +229,8 @@ def fijar(
         trabajo.entrada,
         zonas,
         estancia.perfil if estancia else None,
+        # Mantenimiento no toca los objetos personales (SPEC-022).
+        solo_hotel=intervencion.rol == "mantenimiento",
     )
     almacen.guardar_objetos(intervencion.estancia_id, objetos)
     intervencion.fase = "salida"

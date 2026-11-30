@@ -56,6 +56,7 @@ Cada una añade una escena a la demo. Se cogen cuando el bucle P0 funcione de pu
 | [022 · Mantenimiento: sustituir un objeto y avisar](022-mantenimiento.md) | web-personal | 3 | 005, 012 |
 | [023 · Check-out: guardar o borrar el perfil, y volver con él](023-checkout-perfil.md) | web-huesped | 3,5 | 005, 013 |
 | [028 · Al huésped le llega por qué no se ha confirmado un objeto](028-motivos-al-huesped.md) | api | 2 | 005, 006 |
+| [029 · Cambio de nombre y de logo: de Mi Sitio a MiSiX](029-nombre-misix.md) | web | 3 | — |
 
 Las bases del reto piden enseñar tres cosas: cómo se registran las ubicaciones, cómo las recupera el personal tras limpiar y cómo se conservan para una futura estancia. P0 cubre las dos primeras. La tercera es la **023**: si solo da tiempo a una P1, que sea esa.
 

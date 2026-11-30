@@ -13,17 +13,21 @@ import type {
   Checklist,
   ClaseObjeto,
   CuerpoConfirmacion,
+  CuerpoCrearEstancia,
   CuerpoPaso,
   Deteccion,
   Estancia,
   Habitacion,
   Intervencion,
   ItemChecklist,
+  Nivel,
   ObjetoEstancia,
   ObjetoPerfil,
   PasoChecklist,
   Perfil,
   RespuestaCerrar,
+  RespuestaCrearEstancia,
+  ResumenEstancia,
 } from "../contrato/tipos";
 import type { ClienteApi } from "./cliente";
 import { FalloApi } from "./errores";
@@ -154,8 +158,108 @@ function buscarHabitacion(habitacionId: string): HabitacionSemilla {
   return habitacion;
 }
 
+// --- Estancias que crea recepción (SPEC-025) ---
+//
+// Viven en memoria mientras la página está abierta, como en la API.
+
+let estanciasCreadas: EstanciaSemilla[] = [];
+
+/** Las de la semilla y las que ha creado recepción. */
+function todasLasEstancias(): EstanciaSemilla[] {
+  return [...semilla.estancias, ...estanciasCreadas];
+}
+
+/** Vacía las estancias creadas. Para las pruebas. */
+export function olvidarEstanciasCreadas(): void {
+  estanciasCreadas = [];
+}
+
+function exigirRecepcion(): void {
+  if (leerRol() !== "recepcion") {
+    throw new FalloApi(403, "Con este rol no se puede ver ni hacer esto.");
+  }
+}
+
+function leerFecha(texto: string, campo: string): string {
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(texto) ||
+    Number.isNaN(Date.parse(`${texto}T00:00:00Z`))
+  ) {
+    throw new FalloApi(
+      422,
+      `La fecha ${campo} no es válida. Escríbela como año-mes-día, por ejemplo 2026-12-03.`,
+    );
+  }
+  return texto;
+}
+
+function codigoLibre(habitacionId: string): string {
+  const usados = new Set(todasLasEstancias().map((e) => e.codigo));
+  for (let n = 1; n < 1000; n++) {
+    const codigo = `${habitacionId}${String(n).padStart(3, "0")}`;
+    if (!usados.has(codigo)) return codigo;
+  }
+  throw new FalloApi(409, "No quedan códigos libres para esta habitación.");
+}
+
+function crearEstanciaMock(
+  cuerpo: CuerpoCrearEstancia,
+): RespuestaCrearEstancia {
+  exigirRecepcion();
+  const habitacion = semilla.habitaciones.find(
+    (h) => h.id === cuerpo.habitacion_id.trim(),
+  );
+  if (!habitacion) {
+    throw new FalloApi(
+      404,
+      `La habitación «${cuerpo.habitacion_id}» no tiene Mi Sitio. Elige una de la lista.`,
+    );
+  }
+  const desde = leerFecha(cuerpo.desde, "de llegada");
+  const hasta = leerFecha(cuerpo.hasta, "de salida");
+  if (hasta < desde) {
+    throw new FalloApi(
+      422,
+      "La fecha de salida va antes que la de llegada. Cambia una de las dos.",
+    );
+  }
+  const codigo = codigoLibre(habitacion.id);
+  const estancia: EstanciaSemilla = {
+    id: `est-${codigo}`,
+    habitacion_id: habitacion.id,
+    desde,
+    hasta,
+    estado: "reservada",
+    consentimiento: null,
+    codigo,
+    perfil: null,
+  };
+  estanciasCreadas.push(estancia);
+  return { estancia: comoEstancia(estancia), codigo };
+}
+
+function resumenMock(estancia: EstanciaSemilla): ResumenEstancia {
+  const objetos = objetosIniciales(
+    buscarHabitacion(estancia.habitacion_id),
+    perfilDe(estancia),
+  );
+  const cuantos = (nivel: Nivel) =>
+    objetos.filter((o) => o.nivel === nivel).length;
+  return {
+    estancia: comoEstancia(estancia),
+    codigo: estancia.codigo,
+    ultima_intervencion: null,
+    objetos: {
+      imprescindible: cuantos("imprescindible"),
+      importante: cuantos("importante"),
+      secundario: cuantos("secundario"),
+    },
+    avisos: avisosMock().filter((a) => a.estancia_id === estancia.id).length,
+  };
+}
+
 function buscarEstancia(estanciaId: string): EstanciaSemilla {
-  const estancia = semilla.estancias.find((e) => e.id === estanciaId);
+  const estancia = todasLasEstancias().find((e) => e.id === estanciaId);
   if (!estancia)
     throw new FalloApi(404, `No existe la estancia ${estanciaId}.`);
   if (leerSalidasDeEstancia().finalizadas.includes(estanciaId))
@@ -823,7 +927,7 @@ export function crearClienteMock(): ClienteApi {
 
     vincular: (codigo) =>
       responder(() => {
-        const estancia = semilla.estancias.find((e) => e.codigo === codigo);
+        const estancia = todasLasEstancias().find((e) => e.codigo === codigo);
         if (!estancia) {
           throw new FalloApi(
             404,
@@ -1201,6 +1305,14 @@ export function crearClienteMock(): ClienteApi {
         return avisosMock().filter(
           (a) => a.id === avisoId || a.id === `${avisoId}-deshecho`,
         );
+      }),
+    crearEstancia: (cuerpo) => responder(() => crearEstanciaMock(cuerpo)),
+    estancias: () =>
+      responder(() => {
+        exigirRecepcion();
+        return todasLasEstancias()
+          .sort((a, b) => b.desde.localeCompare(a.desde))
+          .map(resumenMock);
       }),
   };
 }

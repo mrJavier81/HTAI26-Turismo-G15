@@ -8,7 +8,15 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.almacen import AlmacenMemoria
-from app.rutas import avisos, dev, estancias, habitaciones, intervenciones, salud
+from app.rutas import (
+    avisos,
+    dev,
+    estancias,
+    habitaciones,
+    intervenciones,
+    recepcion,
+    salud,
+)
 from app.semilla import cargar_semilla
 
 
@@ -33,6 +41,7 @@ app.add_middleware(
 
 app.include_router(salud.router)
 app.include_router(habitaciones.router)
+app.include_router(recepcion.router)
 app.include_router(estancias.router)
 app.include_router(intervenciones.router)
 app.include_router(avisos.router)

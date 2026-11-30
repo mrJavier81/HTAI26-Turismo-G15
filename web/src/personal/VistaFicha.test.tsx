@@ -126,7 +126,7 @@ describe("ficha de la habitación", () => {
     expect(html).toContain(`<p id="${describe}" role="alert"`);
   });
 
-  it("sin estancia activa solo dice que no tiene Mi Sitio (criterio 9)", () => {
+  it("sin estancia activa solo dice que no tiene MiSiX (criterio 9)", () => {
     const html = pintar({
       ...inicial,
       estancia_id: null,
@@ -134,6 +134,6 @@ describe("ficha de la habitación", () => {
       pasos: [],
     });
 
-    expect(html).toBe("<p>Esta habitación no tiene Mi Sitio.</p>");
+    expect(html).toBe("<p>Esta habitación no tiene MiSiX.</p>");
   });
 });

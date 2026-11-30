@@ -169,7 +169,7 @@ describe("PerfilHuesped", () => {
     await pintar();
 
     expect(contenedor.querySelector("h1")?.textContent).toBe("Tu perfil");
-    expect(document.title).toBe("Tu perfil · Mi Sitio");
+    expect(document.title).toBe("Tu perfil · MiSiX");
     expect(titulosObjetos()).toEqual([
       "Botella",
       "Cepillo de dientes",

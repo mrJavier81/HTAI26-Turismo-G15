@@ -1,4 +1,4 @@
-# Mi Sitio
+# MiSiX
 
 Las instrucciones del proyecto valen para cualquier agente y están en AGENTS.md:
 

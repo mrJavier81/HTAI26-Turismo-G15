@@ -17,7 +17,7 @@ export function Pantalla({ titulo, children }: Props) {
   const { pathname } = useLocation();
 
   useEffect(() => {
-    document.title = `${titulo} · Mi Sitio`;
+    document.title = `${titulo} · MiSiX`;
   }, [titulo]);
 
   useEffect(() => {

@@ -29,7 +29,7 @@ def construir_ficha(
 ) -> Ficha:
     """La ficha completa, antes de filtrar por rol.
 
-    Sin estancia activa, la habitación no tiene Mi Sitio: todo vacío.
+    Sin estancia activa, la habitación no tiene MiSiX: todo vacío.
     """
     if estancia is None:
         return Ficha(

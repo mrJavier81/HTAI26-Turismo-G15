@@ -183,7 +183,7 @@ export function Privacidad() {
 
       {!aceptado && (
         <section aria-labelledby={idEleccion}>
-          <h2 id={idEleccion}>Usar Mi Sitio durante la estancia</h2>
+          <h2 id={idEleccion}>Usar MiSiX durante la estancia</h2>
           <p>Si no aceptas, este móvil se desvincula.</p>
           <form onSubmit={aceptar}>
             <div className="acciones">

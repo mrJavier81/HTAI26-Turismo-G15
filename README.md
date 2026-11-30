@@ -18,13 +18,13 @@ El MVP se construye por specs: cada trozo de trabajo está descrito en [`specs/`
 | Coger una spec, ramas y PR | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | Alcance del MVP, stack y reglas comunes | [specs/FUNDAMENTOS.md](specs/FUNDAMENTOS.md) |
 | Tipos, etiquetas QR, rutas y API | [specs/CONTRATO.md](specs/CONTRATO.md) |
-| La propuesta completa | [docs/Mi Sitio - Propuesta.md](docs/Mi%20Sitio%20-%20Propuesta.md) |
+| La propuesta completa | [docs/MiSiX - Propuesta.md](docs/MiSiX%20-%20Propuesta.md) |
 | Argumentos para el pitch | [docs/argumentos-pitch.md](docs/argumentos-pitch.md) |
 
 ## Demo por HTTPS
 
-- [Web de Mi Sitio](https://misitio-web.onrender.com/)
-- [API de Mi Sitio](https://misitio-api.onrender.com/) · [Comprobación de salud](https://misitio-api.onrender.com/salud)
+- [Web de MiSiX](https://misitio-web.onrender.com/)
+- [API de MiSiX](https://misitio-api.onrender.com/) · [Comprobación de salud](https://misitio-api.onrender.com/salud)
 
 Consulta [la guía de despliegue](docs/despliegue.md) para volver a publicar la web y la API.
 

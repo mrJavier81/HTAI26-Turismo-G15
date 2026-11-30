@@ -52,7 +52,7 @@ export function VistaFicha({
   const estanciaId = ficha.estancia_id;
 
   if (estanciaId === null) {
-    return <p>Esta habitación no tiene Mi Sitio.</p>;
+    return <p>Esta habitación no tiene MiSiX.</p>;
   }
 
   const { insignias } = ficha;

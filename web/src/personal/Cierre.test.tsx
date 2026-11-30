@@ -198,7 +198,7 @@ describe("confirmaciones", () => {
   it("«Hecho» deja el ítem como «Confirmado a mano» con un toque (criterios 1 y 10)", async () => {
     const confirmar = vi.spyOn(mock, "confirmar");
     await abrir();
-    expect(document.title).toBe("Confirmaciones y cierre · Mi Sitio");
+    expect(document.title).toBe("Confirmaciones y cierre · MiSiX");
     expect(estado("Botella")).toBe("⏳ Pendiente");
     expect(texto()).toContain("Habitación 214 · 0 de 5 en su sitio.");
 

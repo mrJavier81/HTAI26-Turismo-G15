@@ -4,7 +4,7 @@
 
 ## En una frase
 
-**El pitch pesa más que el código y la memoria.** Vamos bien encaminados. Lo que queda es terminar dos o tres funciones que se vean, medir el tiempo del personal, hacer una memoria corta y visual, y ensayar un pitch que venda Mi Sitio a un hotel.
+**El pitch pesa más que el código y la memoria.** Vamos bien encaminados. Lo que queda es terminar dos o tres funciones que se vean, medir el tiempo del personal, hacer una memoria corta y visual, y ensayar un pitch que venda MiSiX a un hotel.
 
 ## Lo que dijo la mentora
 

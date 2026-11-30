@@ -83,6 +83,29 @@ def test_guarda_y_borra_avisos():
     assert almacen.avisos("est-demo") == []
 
 
+def test_actualizar_un_aviso_no_cambia_el_orden_y_se_encuentra_por_id():
+    almacen = AlmacenMemoria()
+    primero, segundo = (
+        Aviso(
+            id=f"av-{n}",
+            estancia_id="est-demo",
+            fecha=f"2026-12-03T11:4{n}:00+01:00",
+            tipo="perfil_actualizado",
+            texto="He anotado el cepillo de dientes a la izquierda del lavabo.",
+            se_puede_deshacer=True,
+        )
+        for n in (1, 2)
+    )
+    almacen.guardar_aviso(primero)
+    almacen.guardar_aviso(segundo)
+
+    almacen.guardar_aviso(primero.model_copy(update={"se_puede_deshacer": False}))
+
+    assert [a.id for a in almacen.avisos("est-demo")] == ["av-1", "av-2"]
+    assert almacen.aviso("av-1").se_puede_deshacer is False
+    assert almacen.aviso("av-9") is None
+
+
 def test_reiniciar_lo_deja_como_recien_arrancado():
     almacen = AlmacenMemoria()
     estancia = almacen.estancia("est-demo")

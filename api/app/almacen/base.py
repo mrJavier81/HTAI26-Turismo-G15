@@ -8,6 +8,7 @@ from typing import Protocol
 
 from app.contrato import Aviso, Intervencion, ObjetoEstancia, ObjetoPerfil
 from app.dominio.intervencion import TrabajoIntervencion
+from app.dominio.perfil import CambioPerfil
 from app.semilla import EstanciaSemilla, HabitacionSemilla
 
 EstanciaGuardada = EstanciaSemilla
@@ -72,6 +73,15 @@ class Almacen(Protocol):
     def avisos(self, estancia_id: str) -> list[Aviso]:
         """Los de la estancia, en el orden en que se guardaron."""
 
+    def aviso(self, aviso_id: str) -> Aviso | None: ...
+
     def guardar_aviso(self, aviso: Aviso) -> None: ...
 
-    def borrar_avisos(self, estancia_id: str) -> None: ...
+    def borrar_avisos(self, estancia_id: str) -> None:
+        """Borra los avisos de la estancia y lo guardado para deshacerlos."""
+
+    # --- Lo que deshace un aviso `perfil_actualizado` (SPEC-020) ---
+
+    def cambio_de_aviso(self, aviso_id: str) -> CambioPerfil | None: ...
+
+    def guardar_cambio_de_aviso(self, aviso_id: str, cambio: CambioPerfil) -> None: ...

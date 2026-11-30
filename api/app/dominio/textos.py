@@ -116,6 +116,26 @@ def texto_ubicacion(zona: Zona, posicion: Posicion) -> str:
     return f"{zona.nombre}, {texto_posicion(posicion)}"
 
 
+def en_el_sitio(zona: Zona, posicion: Posicion) -> str:
+    """Posición delante y zona con preposición: «a la izquierda del lavabo»."""
+    de_zona = f"del {zona.nombre}" if zona.articulo == "el" else f"de la {zona.nombre}"
+    return f"{texto_posicion(posicion)} {de_zona}"
+
+
+# --- El perfil se actualiza solo (SPEC-020) ---
+
+
+def aviso_perfil_actualizado(clase: ClaseObjeto, zona: Zona, posicion: Posicion) -> str:
+    """«He anotado el cepillo de dientes a la izquierda del lavabo.»"""
+    return f"He anotado {con_articulo(clase)} {en_el_sitio(zona, posicion)}."
+
+
+def aviso_deshecho(clase: ClaseObjeto, zona: Zona, posicion: Posicion) -> str:
+    """«Deshecho. El cepillo de dientes vuelve a la derecha del lavabo.»"""
+    cual = _mayuscula(con_articulo(clase))
+    return f"Deshecho. {cual} vuelve {en_el_sitio(zona, posicion)}."
+
+
 def lista_natural(partes: Iterable[str]) -> str:
     """Une con comas y una «y» final: «mando, teléfono y botella»."""
     partes = list(partes)

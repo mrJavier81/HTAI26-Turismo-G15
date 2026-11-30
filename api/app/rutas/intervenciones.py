@@ -28,7 +28,6 @@ from app.contrato import (
     Rol,
 )
 from app.dominio.avisos import registrar_aviso
-from app.dominio.checkout import referencias_de_entrada
 from app.dominio.intervencion import (
     TrabajoIntervencion,
     aplicar_cierre,
@@ -235,7 +234,7 @@ def fijar(
     intervencion.fase = "salida"
     intervencion.zonas_capturadas = []
     almacen.guardar_intervencion(intervencion)
-    trabajo.referencias_perfil = referencias_de_entrada(
+    trabajo.fijar_referencias_perfil(
         objetos, estancia.perfil if estancia else None, intervencion.zonas
     )
     almacen.guardar_trabajo(intervencion.id, trabajo)

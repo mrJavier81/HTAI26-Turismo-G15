@@ -25,7 +25,7 @@ from app.contrato import (
     Rol,
     Zona,
 )
-from app.dominio.checkout import ReferenciaPerfil
+from app.dominio.checkout import ReferenciaPerfil, referencias_de_entrada
 from app.dominio.comparacion import Confirmacion, comparar, evaluar_cierre
 from app.dominio.estancia import NIVEL_FUERA_DEL_PERFIL
 from app.dominio.textos import (
@@ -72,6 +72,11 @@ class TrabajoIntervencion(Modelo):
     no_encontrados: list[str] = Field(default_factory=list)
     """Se rellena al cerrar: los `objeto_id` que se cerraron sin encontrar
     (SPEC-028). Es lo único que queda de los motivos: su texto no se guarda."""
+
+    def fijar_referencias_perfil(
+        self, objetos: list[ObjetoEstancia], perfil: Perfil | None, zonas: list[str]
+    ) -> None:
+        self.referencias_perfil = referencias_de_entrada(objetos, perfil, zonas)
 
 
 # --- Fijar la referencia ---

@@ -702,6 +702,64 @@ export function crearClienteMock(): ClienteApi {
         };
       }),
 
+    checkout: (estanciaId, cuerpo) =>
+      responder(() => {
+        const estancia = buscarEstancia(estanciaId);
+        exigirHuesped(estancia);
+        const salidas = leerSalidasDeEstancia();
+        let codigo: string | null = null;
+        if (cuerpo.perfil === "guardar") {
+          const letras = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+          do {
+            codigo =
+              "MS-" +
+              Array.from(
+                crypto.getRandomValues(new Uint8Array(6)),
+                (n) => letras[n % letras.length],
+              ).join("");
+          } while (Object.hasOwn(salidas.perfiles, codigo));
+          salidas.perfiles[codigo] = objetosParaVolver(estancia);
+        }
+        salidas.finalizadas.push(estanciaId);
+        guardarEnDispositivo(CLAVE_CHECKOUT, JSON.stringify(salidas));
+        guardarPerfilMock(estanciaId, PERFIL_VACIO);
+        const intervenciones = leerIntervenciones();
+        const trabajos = leerTrabajos();
+        const capturas = leerSalidas();
+        for (const i of intervenciones.filter(
+          (i) => i.estancia_id === estanciaId,
+        )) {
+          delete trabajos[i.id];
+          delete capturas[i.id];
+        }
+        guardarTrabajos(trabajos);
+        guardarSalidas(capturas);
+        guardarIntervenciones(
+          intervenciones.filter((i) => i.estancia_id !== estanciaId),
+        );
+        return codigo ? { codigo_perfil: codigo } : null;
+      }),
+    cargarPerfil: (estanciaId, cuerpo) =>
+      responder(() => {
+        exigirHuesped(buscarEstancia(estanciaId));
+        const salidas = leerSalidasDeEstancia();
+        const codigo = cuerpo.codigo_perfil.trim().toUpperCase();
+        if (!Object.hasOwn(salidas.perfiles, codigo))
+          throw new FalloApi(
+            404,
+            "Ese código de perfil no existe. Revísalo y vuelve a intentarlo.",
+          );
+        if (leerIntervenciones().some((i) => i.estancia_id === estanciaId))
+          throw new FalloApi(
+            409,
+            "La habitación ya tiene una intervención. Consulta tu perfil desde el inicio.",
+          );
+        const perfil = structuredClone(PERFIL_VACIO);
+        perfil.objetos = salidas.perfiles[codigo];
+        guardarPerfilMock(estanciaId, perfil);
+        return perfil;
+      }),
+
     estado: (estanciaId) =>
       responder(() => {
         const estancia = buscarEstancia(estanciaId);
@@ -959,62 +1017,5 @@ export function crearClienteMock(): ClienteApi {
         return structuredClone(perfil);
       }),
     deshacerAviso: noEstaEnElMock("deshacerAviso"),
-    checkout: (estanciaId, cuerpo) =>
-      responder(() => {
-        const estancia = buscarEstancia(estanciaId);
-        exigirHuesped(estancia);
-        const salidas = leerSalidasDeEstancia();
-        let codigo: string | null = null;
-        if (cuerpo.perfil === "guardar") {
-          const letras = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
-          do {
-            codigo =
-              "MS-" +
-              Array.from(
-                crypto.getRandomValues(new Uint8Array(6)),
-                (n) => letras[n % letras.length],
-              ).join("");
-          } while (Object.hasOwn(salidas.perfiles, codigo));
-          salidas.perfiles[codigo] = objetosParaVolver(estancia);
-        }
-        salidas.finalizadas.push(estanciaId);
-        guardarEnDispositivo(CLAVE_CHECKOUT, JSON.stringify(salidas));
-        guardarPerfilMock(estanciaId, PERFIL_VACIO);
-        const intervenciones = leerIntervenciones();
-        const trabajos = leerTrabajos();
-        const capturas = leerSalidas();
-        for (const i of intervenciones.filter(
-          (i) => i.estancia_id === estanciaId,
-        )) {
-          delete trabajos[i.id];
-          delete capturas[i.id];
-        }
-        guardarTrabajos(trabajos);
-        guardarSalidas(capturas);
-        guardarIntervenciones(
-          intervenciones.filter((i) => i.estancia_id !== estanciaId),
-        );
-        return codigo ? { codigo_perfil: codigo } : null;
-      }),
-    cargarPerfil: (estanciaId, cuerpo) =>
-      responder(() => {
-        exigirHuesped(buscarEstancia(estanciaId));
-        const salidas = leerSalidasDeEstancia();
-        const codigo = cuerpo.codigo_perfil.trim().toUpperCase();
-        if (!Object.hasOwn(salidas.perfiles, codigo))
-          throw new FalloApi(
-            404,
-            "Ese código de perfil no existe. Revísalo y vuelve a intentarlo.",
-          );
-        if (leerIntervenciones().some((i) => i.estancia_id === estanciaId))
-          throw new FalloApi(
-            409,
-            "La habitación ya tiene una intervención. Consulta tu perfil desde el inicio.",
-          );
-        const perfil = structuredClone(PERFIL_VACIO);
-        perfil.objetos = salidas.perfiles[codigo];
-        guardarPerfilMock(estanciaId, perfil);
-        return perfil;
-      }),
   };
 }

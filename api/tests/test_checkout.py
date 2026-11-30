@@ -39,6 +39,18 @@ def test_el_borrado_cubre_tambien_el_checklist_del_cierre(cliente, almacen):
 
 
 def test_ida_y_vuelta_solo_con_las_preferencias_de_la_entrada(cliente, almacen):
+    perfil_de_casa = cliente.get("/estancias/est-demo/perfil", headers=HUESPED).json()
+    botella_de_casa = next(
+        o for o in perfil_de_casa["objetos"] if o["clase"] == "botella"
+    )
+    botella_de_casa["zona_id"] = "escritorio"
+    botella_de_casa["posicion"] = {"lateral": "izquierda", "fondo": "centro"}
+    assert (
+        cliente.put(
+            "/estancias/est-demo/perfil", json=perfil_de_casa, headers=HUESPED
+        ).status_code
+        == 200
+    )
     en_salida(cliente)
     respuesta = cliente.post(SALIR, json={"perfil": "guardar"}, headers=HUESPED)
     codigo = respuesta.json()["codigo_perfil"]

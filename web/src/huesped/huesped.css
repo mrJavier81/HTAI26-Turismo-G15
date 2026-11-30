@@ -135,3 +135,14 @@
   font-weight: bold;
   overflow-wrap: anywhere;
 }
+
+.deletreo-perfil {
+  margin-block-start: 0.5rem;
+}
+
+.deletreo-perfil summary {
+  min-block-size: 44px;
+  padding-block: 0.625rem;
+  cursor: pointer;
+  text-decoration: underline;
+}

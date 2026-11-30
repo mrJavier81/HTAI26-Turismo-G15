@@ -21,7 +21,7 @@ const NOMBRES: Readonly<Record<string, string>> = {
   V: "uve",
   W: "uve doble",
   X: "equis",
-  Y: "ye",
+  Y: "i griega",
   Z: "zeta",
   "2": "dos",
   "3": "tres",
@@ -34,9 +34,6 @@ const NOMBRES: Readonly<Record<string, string>> = {
   "-": "guion",
 };
 
-export function deletrearCodigo(codigo: string): string {
-  return (
-    Array.from(codigo, (caracter) => NOMBRES[caracter] ?? caracter).join(". ") +
-    "."
-  );
+export function deletrearCodigo(codigo: string): string[] {
+  return Array.from(codigo, (caracter) => NOMBRES[caracter] ?? caracter);
 }

@@ -1264,6 +1264,20 @@ async function salidaYVuelta(origen) {
     "Se repite el código deletreado",
     (await anuncios()).educado === deletreado,
   );
+  await pulsar(
+    page.locator(".deletreo-perfil summary"),
+    "Leer carácter por carácter",
+  );
+  const nombres = await page.locator(".deletreo-perfil li").allTextContents();
+  comprobar(
+    "14",
+    "Cada carácter se puede recorrer en un elemento separado",
+    nombres.length === codigo.length && nombres.join(". ") + "." === deletreado,
+  );
+  await parada("Código de perfil con deletreo abierto", {
+    pantalla: "/huesped/vincular",
+    grupo: "huesped",
+  });
   await enfocar(
     page.getByLabel("Código de tu estancia"),
     "Código de la estancia terminada",

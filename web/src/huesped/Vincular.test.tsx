@@ -9,7 +9,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../api/cliente";
 import { FalloApi } from "../api/errores";
 import { guardarCodigoEstancia, leerRol } from "../api/sesion";
-import { leerEstanciaVinculada } from "../comun/estanciaVinculada";
+import {
+  desvincularConMensaje,
+  leerEstanciaVinculada,
+} from "../comun/estanciaVinculada";
 import type { RespuestaVincular } from "../contrato/tipos";
 import { decir } from "../voz/decir";
 import { Vincular } from "./Vincular";
@@ -139,5 +142,27 @@ describe("pantalla de vincular", () => {
     expect(api.vincular).toHaveBeenCalledTimes(1);
     expect(api.vincular).toHaveBeenCalledWith("214001");
     expect(leerEstanciaVinculada()?.id).toBe("est-demo");
+  });
+
+  it("anuncia y repite el código de perfil con pausas a velocidad reducida", async () => {
+    const mensaje = "Has finalizado tu estancia.";
+    const deletreado =
+      "eme. ese. guion. i griega. dos. e. tres. tres. i griega.";
+    desvincularConMensaje(mensaje, "MS-Y2E33Y");
+
+    await pintar();
+
+    expect(decir).toHaveBeenCalledWith(`${mensaje} ${deletreado}`, {
+      velocidad: 0.65,
+    });
+    expect(
+      contenedor.querySelector(".codigo-perfil .solo-lector")?.textContent,
+    ).toBe(deletreado);
+    const repetir = Array.from(contenedor.querySelectorAll("button")).find(
+      (boton) => boton.textContent === "Volver a escuchar el código",
+    );
+    expect(repetir).toBeDefined();
+    await act(async () => repetir?.click());
+    expect(decir).toHaveBeenLastCalledWith(deletreado, { velocidad: 0.65 });
   });
 });

@@ -26,7 +26,7 @@ import { deletrearCodigo } from "./deletrearCodigo";
 import "./huesped.css";
 
 const SIN_RESPUESTA = "No se ha podido vincular. Vuelve a intentarlo.";
-const VELOCIDAD_CODIGO = 0.75;
+const VELOCIDAD_CODIGO = 0.65;
 
 /**
  * /huesped/vincular (SPEC-013): el huésped escribe el código de seis cifras
@@ -52,7 +52,8 @@ function VincularEstancia() {
   // Por qué se ha llegado aquí al desvincular: «Tus datos se han borrado».
   const [mensaje] = useState(verMensajePendiente);
   const [codigoPerfil] = useState(verCodigoPerfilPendiente);
-  const codigoDeletreado = codigoPerfil ? deletrearCodigo(codigoPerfil) : null;
+  const nombresCodigo = codigoPerfil ? deletrearCodigo(codigoPerfil) : [];
+  const codigoDeletreado = codigoPerfil ? nombresCodigo.join(". ") + "." : null;
 
   const campo = useRef<HTMLInputElement>(null);
   const ocupado = useRef(false);
@@ -129,6 +130,14 @@ function VincularEstancia() {
           >
             Volver a escuchar el código
           </button>
+          <details className="deletreo-perfil">
+            <summary>Leer carácter por carácter</summary>
+            <ol>
+              {nombresCodigo.map((nombre, posicion) => (
+                <li key={posicion}>{nombre}</li>
+              ))}
+            </ol>
+          </details>
         </section>
       )}
       <p>

@@ -291,6 +291,27 @@ La `nota` de una confirmación `justificado` es opcional y tiene 80 caracteres c
 | `POST /estancias/{id}/checkout` con `{ "perfil": "guardar" }` o `"borrar"` | `{ "codigo_perfil": "MS-7K2P9D" }` o `null` | 023 |
 | `POST /estancias/{id}/perfil/cargar` con `{ "codigo_perfil": "MS-7K2P9D" }` | `Perfil` | 023 |
 
+### Recepción · SPEC-025
+
+Solo `X-Rol: recepcion`. Con otro rol, 403.
+
+| Método y ruta | Devuelve |
+| --- | --- |
+| `POST /estancias` con `{ "habitacion_id": "214", "desde": "2026-12-03", "hasta": "2026-12-06" }` | 201 `RespuestaCrearEstancia`, con la estancia `reservada` y un código de seis cifras que no usa otra estancia. 404 si la habitación no existe; 422 si las fechas no son `AAAA-MM-DD` o `hasta` va antes que `desde` |
+| `GET /estancias` | `ResumenEstancia[]`, de la más reciente a la más antigua por `desde` |
+
+```ts
+interface RespuestaCrearEstancia { estancia: Estancia; codigo: string; }
+interface ObjetosPorNivel { imprescindible: number; importante: number; secundario: number; }
+interface ResumenEstancia {
+  estancia: Estancia;
+  codigo: string;
+  ultima_intervencion: UltimaIntervencion | null;
+  objetos: ObjetosPorNivel;   // cuántos, sin alias ni posición
+  avisos: number;             // cuántos ha recibido el huésped, sin su texto
+}
+```
+
 ## 7. Qué ve cada rol
 
 La API filtra antes de responder; no vale con esconderlo en la pantalla.
@@ -298,7 +319,7 @@ La API filtra antes de responder; no vale con esconderlo en la pantalla.
 | Rol | Ve | No ve |
 | --- | --- | --- |
 | Huésped | Su estancia, su perfil, sus objetos, sus avisos | Nada de otras estancias |
-| Recepción | Habitación, estado, número de objetos y avisos | El alias que el huésped da a sus objetos (no sale de su móvil) |
+| Recepción | Habitación, fechas, estado y código de cada estancia; la última intervención; cuántos objetos por nivel y cuántos avisos | El alias que el huésped da a sus objetos (no sale de su móvil), el perfil, la posición de los objetos y el texto de los avisos |
 | Limpieza | Zonas, objetos con clase, nivel y posición, zonas de paso, «no tocar» | Nombre y código del huésped, motivo, perfil completo |
 | Mantenimiento | Objetos del hotel y zonas de paso. Los personales llegan solo con `origen`, `zona_id` y `situacion`, para pintarlos como «no tocar» | Lo mismo que limpieza, y la clase, el nivel y la posición de los objetos personales |
 

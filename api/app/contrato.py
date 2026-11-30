@@ -276,6 +276,28 @@ class RespuestaCheckout(Modelo):
     codigo_perfil: str
 
 
+# --- Recepción · SPEC-025 ---
+
+
+class RespuestaCrearEstancia(Modelo):
+    estancia: Estancia
+    codigo: str  # seis cifras, el que el huésped escribe al vincular
+
+
+class ObjetosPorNivel(Modelo):
+    imprescindible: int
+    importante: int
+    secundario: int
+
+
+class ResumenEstancia(Modelo):
+    estancia: Estancia
+    codigo: str
+    ultima_intervencion: UltimaIntervencion | None
+    objetos: ObjetosPorNivel  # cuántos, sin alias ni posición
+    avisos: int  # cuántos ha recibido el huésped, sin su texto
+
+
 # --- §6: cuerpos de las peticiones ---
 
 
@@ -330,3 +352,9 @@ class CuerpoCheckout(Modelo):
 
 class CuerpoCargarPerfil(Modelo):
     codigo_perfil: str
+
+
+class CuerpoCrearEstancia(Modelo):
+    habitacion_id: str
+    desde: str  # "2026-12-03"
+    hasta: str

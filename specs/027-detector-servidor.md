@@ -1,8 +1,8 @@
 ---
 id: SPEC-027
 titulo: "Objetos no reconocidos: detector en el servidor"
-estado: borrador
-owner: —
+estado: en curso
+owner: javi
 prioridad: P2
 area: ia
 estimacion: 4h

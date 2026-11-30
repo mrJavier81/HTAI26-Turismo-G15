@@ -10,6 +10,8 @@ dist/
 dev-dist/
 *.tsbuildinfo
 .vite/
+# El modelo YOLO (AGPL-3.0) no va en el repo: se genera en local, ver README
+web/public/modelos/*.onnx
 
 # API
 .venv/

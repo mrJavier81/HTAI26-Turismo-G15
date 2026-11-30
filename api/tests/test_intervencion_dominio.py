@@ -322,6 +322,7 @@ def item(
         instruccion=None,
         motivo=motivo,
         nueva_zona_id=nueva_zona_id,
+        nota=None,
     )
 
 

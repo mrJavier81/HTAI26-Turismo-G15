@@ -309,6 +309,7 @@ def item(objeto_id: str, clase: str, nivel: str, estado: str) -> ItemChecklist:
         instruccion=None,
         motivo="retirado_para_lavar" if estado == "justificado" else None,
         nueva_zona_id=None,
+        nota=None,
     )
 
 

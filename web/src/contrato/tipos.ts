@@ -167,6 +167,7 @@ export interface ItemChecklist {
   instruccion: string | null;
   motivo: Motivo | null;
   nueva_zona_id: string | null;
+  nota: string | null; // "vuelve mañana": la que se mandó con la confirmación (SPEC-022)
 }
 
 export interface PasoChecklist {
@@ -292,6 +293,7 @@ export interface ConfirmacionJustificado {
   tipo: "justificado";
   motivo: Motivo;
   nueva_zona_id: string | null;
+  nota?: string | null; // opcional, 80 caracteres como mucho; la oye el huésped (SPEC-022)
 }
 
 export type CuerpoConfirmacion = ConfirmacionHecho | ConfirmacionJustificado;

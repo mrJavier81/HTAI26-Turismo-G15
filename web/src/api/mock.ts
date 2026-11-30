@@ -367,6 +367,7 @@ const ITEMS_MOCK: ItemChecklist[] = [
     instruccion: null,
     motivo: null,
     nueva_zona_id: null,
+    nota: null,
   },
   {
     objeto_id: "obj-botella",
@@ -383,6 +384,7 @@ const ITEMS_MOCK: ItemChecklist[] = [
     instruccion: null,
     motivo: null,
     nueva_zona_id: null,
+    nota: null,
   },
   {
     objeto_id: "obj-telefono",
@@ -399,6 +401,7 @@ const ITEMS_MOCK: ItemChecklist[] = [
     instruccion: null,
     motivo: null,
     nueva_zona_id: null,
+    nota: null,
   },
   {
     objeto_id: "obj-vaso",
@@ -415,6 +418,7 @@ const ITEMS_MOCK: ItemChecklist[] = [
     instruccion: null,
     motivo: null,
     nueva_zona_id: null,
+    nota: null,
   },
   {
     objeto_id: "obj-cepillo",
@@ -431,6 +435,7 @@ const ITEMS_MOCK: ItemChecklist[] = [
     instruccion: null,
     motivo: null,
     nueva_zona_id: null,
+    nota: null,
   },
 ];
 

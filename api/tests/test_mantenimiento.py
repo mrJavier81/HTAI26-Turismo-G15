@@ -36,6 +36,18 @@ from tests.test_intervenciones import (
     estados,
     fijar,
 )
+from tests.test_perfil import obj
+from tests.test_perfil_actualizado import (
+    CENTRO,
+    CEPILLO_A_LA_DERECHA,
+    DERECHA,
+    IZQUIERDA,
+    deshacer,
+    guardar_perfil,
+    leer_perfil,
+    perfil,
+)
+from tests.test_perfil_actualizado import avisos as avisos_del_perfil
 
 HABITACION = cargar_semilla().habitaciones[0]
 ZONAS = HABITACION.zonas
@@ -627,3 +639,54 @@ def test_10_la_captura_de_mantenimiento_no_crea_objetos_personales(cliente):
 
     assert set(objetos_del_huesped(cliente)) == set(antes)
     assert "obj-botella" not in antes
+
+
+# --- Criterio 10, con la SPEC-020: el perfil se actualiza solo ---
+#
+# La SPEC-020 anota en el perfil dónde ha visto la captura de entrada cada
+# objeto, y se lo dice al huésped: «He anotado…». Mantenimiento no mira lo
+# personal, así que su captura no anota nada de lo personal.
+
+
+def test_10_una_foto_de_mantenimiento_no_anota_lo_personal_en_el_perfil(cliente):
+    guardar_perfil(cliente, perfil(CEPILLO_A_LA_DERECHA))
+
+    # En ENTRADA, el cepillo está a la izquierda del lavabo.
+    mantenimiento_en_salida(cliente, ["lavabo"])
+
+    assert avisos_del_perfil(cliente) == []
+    assert leer_perfil(cliente)["cepillo"]["posicion"] == DERECHA
+
+
+def test_10_mantenimiento_no_vuelve_a_anotar_lo_que_el_huesped_ha_deshecho(cliente):
+    guardar_perfil(cliente, perfil(CEPILLO_A_LA_DERECHA))
+    # Limpieza ve el cepillo a la izquierda y lo anota; el huésped lo deshace.
+    limpieza_cierra(cliente)
+    (anotado,) = avisos_del_perfil(cliente)
+    assert deshacer(cliente, anotado["id"]).status_code == 200
+    antes = avisos_del_perfil(cliente)
+
+    # El cepillo sigue anotado a la izquierda, pero mantenimiento no lo ha visto.
+    mantenimiento_en_salida(cliente, ["lavabo"])
+
+    assert avisos_del_perfil(cliente) == antes
+    assert leer_perfil(cliente)["cepillo"]["posicion"] == DERECHA
+
+
+def test_10_mantenimiento_si_anota_los_objetos_del_hotel_de_su_zona(cliente):
+    guardar_perfil(
+        cliente,
+        perfil(
+            obj("vaso", "hotel", zona_id="lavabo", posicion=IZQUIERDA),
+            obj("mando", "hotel", zona_id="mesilla-izquierda", posicion=CENTRO),
+        ),
+    )
+
+    # En ENTRADA, el vaso está detrás a la derecha del lavabo. El mando está
+    # en otra zona, que mantenimiento no ha elegido.
+    mantenimiento_en_salida(cliente, ["lavabo"])
+
+    assert [a["texto"] for a in avisos_del_perfil(cliente)] == [
+        "He anotado el vaso detrás a la derecha del lavabo."
+    ]
+    assert leer_perfil(cliente)["mando"]["zona_id"] == "mesilla-izquierda"

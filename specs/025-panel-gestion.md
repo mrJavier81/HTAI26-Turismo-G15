@@ -1,8 +1,8 @@
 ---
 id: SPEC-025
 titulo: Panel de gestión mínimo
-estado: borrador
-owner: —
+estado: en curso
+owner: javi
 prioridad: P2
 area: web
 estimacion: 3h

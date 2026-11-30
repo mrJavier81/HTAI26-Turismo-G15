@@ -32,6 +32,9 @@ class Almacen(Protocol):
 
     def estancia(self, estancia_id: str) -> EstanciaGuardada | None: ...
 
+    def estancias(self) -> list[EstanciaGuardada]:
+        """Todas, para el panel de recepción (SPEC-025)."""
+
     def estancia_por_codigo(self, codigo: str) -> EstanciaGuardada | None: ...
 
     def estancia_activa(self, habitacion_id: str) -> EstanciaGuardada | None:

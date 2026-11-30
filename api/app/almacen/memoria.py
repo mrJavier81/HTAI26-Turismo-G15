@@ -43,6 +43,9 @@ class AlmacenMemoria:
         estancia = self._estancias.get(estancia_id)
         return estancia.model_copy(deep=True) if estancia else None
 
+    def estancias(self) -> list[EstanciaGuardada]:
+        return [e.model_copy(deep=True) for e in self._estancias.values()]
+
     def estancia_por_codigo(self, codigo: str) -> EstanciaGuardada | None:
         for estancia in self._estancias.values():
             if estancia.codigo == codigo:

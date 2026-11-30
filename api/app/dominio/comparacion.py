@@ -213,4 +213,6 @@ def _item(
         instruccion=None,
         motivo=motivo,
         nueva_zona_id=nueva_zona_id,
+        # La rellena SPEC-022 con la nota de la confirmación.
+        nota=None,
     )

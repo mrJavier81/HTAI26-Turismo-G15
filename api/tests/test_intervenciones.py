@@ -628,6 +628,40 @@ def test_confirmar_justificado(cliente):
     assert vaso["motivo"] == "retirado_para_lavar"
 
 
+def test_justificado_acepta_una_nota(cliente):
+    id = en_salida(cliente)
+
+    respuesta = confirmar(
+        cliente,
+        id,
+        "obj-telefono",
+        "justificado",
+        motivo="en_reparacion",
+        nueva_zona_id=None,
+        nota="vuelve mañana",
+    )
+
+    assert respuesta.status_code == 200, respuesta.text
+    assert estados(respuesta.json())["obj-telefono"] == "justificado"
+    assert all("nota" in item for item in respuesta.json()["items"])
+
+
+def test_justificado_con_una_nota_de_mas_de_80_caracteres_da_422(cliente):
+    id = en_salida(cliente)
+
+    respuesta = confirmar(
+        cliente,
+        id,
+        "obj-telefono",
+        "justificado",
+        motivo="en_reparacion",
+        nueva_zona_id=None,
+        nota="x" * 81,
+    )
+
+    assert respuesta.status_code == 422
+
+
 def test_justificado_sin_motivo_da_422(cliente):
     id = en_salida(cliente)
 

@@ -130,3 +130,8 @@
 .dialogo h2 {
   margin-top: 0;
 }
+.codigo-perfil {
+  font-size: 2rem;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}

@@ -48,7 +48,9 @@ export function destinoHuesped(
   if (!haAceptado(estancia)) {
     return actual === RUTA_PRIVACIDAD ? null : RUTA_PRIVACIDAD;
   }
-  return actual === RUTA_VINCULAR ? RUTA_INICIO_HUESPED : null;
+  return actual === RUTA_VINCULAR && estancia.estado !== "reservada"
+    ? RUTA_INICIO_HUESPED
+    : null;
 }
 
 /** El código tal como se manda a la API: sin espacios, que llegan al pegarlo. */
@@ -62,6 +64,7 @@ export function limpiarCodigo(texto: string): string {
 // anuncia por qué se ha llegado ahí («Tus datos se han borrado»).
 
 let mensajePendiente: string | null = null;
+let codigoPerfilPendiente: string | null = null;
 
 /**
  * Desvincula el móvil y deja `mensaje` para que lo diga la pantalla de vincular.
@@ -69,8 +72,12 @@ let mensajePendiente: string | null = null;
  * Antes olvida lo que el inicio guarda del huésped en el móvil (SPEC-014): la
  * marca del último aviso oído y el último estado conocido.
  */
-export function desvincularConMensaje(mensaje: string): void {
+export function desvincularConMensaje(
+  mensaje: string,
+  codigoPerfil: string | null = null,
+): void {
   mensajePendiente = mensaje;
+  codigoPerfilPendiente = codigoPerfil;
   olvidarHuesped();
   desvincular();
 }
@@ -80,7 +87,12 @@ export function verMensajePendiente(): string | null {
   return mensajePendiente;
 }
 
+export function verCodigoPerfilPendiente(): string | null {
+  return codigoPerfilPendiente;
+}
+
 /** Borra el mensaje una vez dicho. */
 export function olvidarMensajePendiente(): void {
   mensajePendiente = null;
+  codigoPerfilPendiente = null;
 }

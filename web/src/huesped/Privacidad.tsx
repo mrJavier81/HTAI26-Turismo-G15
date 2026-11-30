@@ -94,7 +94,12 @@ export function Privacidad() {
       lectura.olvidar();
       decir(frase);
       if (aceptado) setGuardado(frase);
-      else navegar(RUTA_INICIO_HUESPED);
+      else
+        navegar(
+          actualizada.estado === "reservada"
+            ? "/huesped/vincular"
+            : RUTA_INICIO_HUESPED,
+        );
     } catch (e) {
       const texto = textoDeFallo(e, SIN_GUARDAR);
       setErrorEleccion(texto);

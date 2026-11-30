@@ -1199,6 +1199,89 @@ async function otrasPantallas(origen) {
 
 // --- Arranque y resumen -----------------------------------------------------
 
+async function salidaYVuelta(origen) {
+  await page.goto(`${origen}huesped/checkout`);
+  // Los recorridos anteriores pueden haber dejado el móvil desvinculado.
+  if (await titulo("Vincula tu estancia", 1).isVisible()) {
+    await page.goto(`${origen}huesped/vincular?codigo=214001`);
+    await esperarPantalla("Privacidad y tus datos");
+    await pulsar(
+      boton("Aceptar y continuar"),
+      "Aceptar en la estancia de origen",
+    );
+    await esperarPantalla("Tu habitación");
+    await pulsar(enlace("Finalizar mi estancia"), "Check-out desde el inicio");
+  }
+  await esperarPantalla("Finalizar mi estancia");
+  const grupo = { pantalla: "/huesped/checkout", grupo: "huesped" };
+  await parada("Check-out", { ...grupo, porRuta: true });
+  const borrar = page.getByRole("radio", { name: "Borrar todo" });
+  comprobar(
+    "11",
+    "Borrar todo está marcado al abrir",
+    await borrar.isChecked(),
+  );
+  await enfocar(borrar, "Borrar todo");
+  await page.keyboard.press("ArrowDown");
+  await pulsar(boton("Revisar y finalizar"), "Revisar la elección");
+  await parada("Confirmar el check-out", grupo);
+  await pulsar(boton("Guardar perfil y finalizar"), "Guardar y salir");
+  await esperarPantalla("Vincula tu estancia");
+  const codigo = await page.locator(".codigo-perfil").innerText();
+  comprobar(
+    "14",
+    "El código se anuncia carácter a carácter",
+    (await anuncios()).educado.includes([...codigo].join(" ")),
+  );
+  await enfocar(
+    page.getByLabel("Código de tu estancia"),
+    "Código de la estancia terminada",
+  );
+  await page.keyboard.type("214001");
+  await page.keyboard.press("Enter");
+  await page.locator(".error-campo").waitFor();
+  comprobar(
+    "11",
+    "El código caducado muestra el error",
+    (await page.locator(".error-campo").innerText()).includes("terminado"),
+  );
+  await page.keyboard.press("Control+A");
+  await page.keyboard.type("214002");
+  await page.keyboard.press("Enter");
+  await esperarPantalla("Privacidad y tus datos");
+  await pulsar(boton("Aceptar y continuar"), "Aceptar en la nueva estancia");
+  await esperarPantalla("¿Tienes un código de perfil?");
+  await parada("Cargar perfil en la nueva estancia", {
+    pantalla: "/huesped/vincular",
+    grupo: "huesped",
+  });
+  const campo = page.getByLabel("Código de perfil", { exact: true });
+  await enfocar(campo, "Código de perfil");
+  await page.keyboard.type("MS-ERRADO");
+  await page.keyboard.press("Enter");
+  await page.locator("#error-perfil").waitFor();
+  comprobar(
+    "11",
+    "El código incorrecto se conserva y el campo recibe el foco",
+    (await campo.inputValue()) === "MS-ERRADO" && (await esFoco(campo)),
+  );
+  await page.keyboard.press("Control+A");
+  await page.keyboard.type(codigo);
+  await page.keyboard.press("Enter");
+  await page.waitForURL("**/huesped/objetos");
+  await page.goto(`${origen}huesped/checkout`);
+  await esperarPantalla("Finalizar mi estancia");
+  await pulsar(boton("Revisar y finalizar"), "Revisar el borrado");
+  await pulsar(boton("Borrar todo y finalizar"), "Confirmar el borrado");
+  await esperarPantalla("Vincula tu estancia");
+  comprobar(
+    "11",
+    "Al borrar se anuncia el cierre sin mostrar un código",
+    (await anuncios()).educado.includes("borrado") &&
+      (await page.locator(".codigo-perfil").count()) === 0,
+  );
+}
+
 async function abrirNavegador() {
   const canales = process.env.A11Y_NAVEGADOR
     ? [process.env.A11Y_NAVEGADOR]
@@ -1346,6 +1429,7 @@ async function main() {
     await flujoHuesped(origen);
     await flujoPersonal();
     await otrasPantallas(origen);
+    await salidaYVuelta(origen);
     fallos = resumir();
   } finally {
     await writeFile(

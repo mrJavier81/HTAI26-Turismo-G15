@@ -7,6 +7,8 @@ from fastapi import APIRouter, HTTPException, Response, status
 from app.almacen import Almacen
 from app.contrato import (
     Consentimiento,
+    CuerpoCargarPerfil,
+    CuerpoCheckout,
     CuerpoConsentimiento,
     CuerpoVincular,
     ErrorApi,
@@ -14,9 +16,11 @@ from app.contrato import (
     Estancia,
     ItemChecklist,
     Perfil,
+    RespuestaCheckout,
     RespuestaVincular,
     UltimaIntervencion,
 )
+from app.dominio.checkout import objetos_para_volver
 from app.dominio.estancia import como_estancia, como_habitacion, objetos_iniciales
 from app.dominio.perfil import PERFIL_VACIO, con_niveles_del_perfil, error_del_perfil
 from app.dominio.textos import frases_objeto, frases_zona, resumen_voz
@@ -169,3 +173,50 @@ def guardar_perfil(
         objetos = objetos_iniciales(habitacion, cuerpo)
     almacen.guardar_objetos(estancia.id, objetos)
     return cuerpo
+
+
+@router.post("/estancias/{estancia_id}/checkout", responses=DEL_HUESPED)
+def checkout(
+    cuerpo: CuerpoCheckout, estancia: EstanciaDelHuesped, almacen: AlmacenDep
+) -> RespuestaCheckout | None:
+    codigo = None
+    if cuerpo.perfil == "guardar":
+        referencias = [
+            referencia
+            for intervencion in almacen.intervenciones(estancia.id)
+            for referencia in almacen.trabajo(intervencion.id).referencias_perfil
+        ]
+        codigo = almacen.guardar_para_volver(
+            objetos_para_volver(estancia.perfil, referencias)
+        )
+    estancia.estado = "finalizada"
+    estancia.perfil = None
+    estancia.consentimiento = None
+    almacen.guardar_estancia(estancia)
+    almacen.guardar_objetos(estancia.id, [])
+    almacen.borrar_intervenciones(estancia.id)
+    almacen.borrar_avisos(estancia.id)
+    return RespuestaCheckout(codigo_perfil=codigo) if codigo else None
+
+
+@router.post("/estancias/{estancia_id}/perfil/cargar", responses=DEL_HUESPED)
+def cargar_perfil(
+    cuerpo: CuerpoCargarPerfil, estancia: EstanciaDelHuesped, almacen: AlmacenDep
+) -> Perfil:
+    objetos = almacen.recuperar_para_volver(cuerpo.codigo_perfil.strip().upper())
+    if objetos is None:
+        raise HTTPException(
+            404, "Ese código de perfil no existe. Revísalo y vuelve a intentarlo."
+        )
+    if almacen.intervenciones(estancia.id):
+        raise HTTPException(
+            409,
+            "La habitación ya tiene una intervención. Consulta tu perfil desde el inicio.",
+        )
+    perfil = PERFIL_VACIO.model_copy(deep=True)
+    perfil.objetos = objetos
+    habitacion = buscar_habitacion(almacen, estancia.habitacion_id)
+    estancia.perfil = perfil
+    almacen.guardar_estancia(estancia)
+    almacen.guardar_objetos(estancia.id, objetos_iniciales(habitacion, perfil))
+    return perfil

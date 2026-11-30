@@ -25,6 +25,7 @@ from app.contrato import (
     Rol,
     Zona,
 )
+from app.dominio.checkout import ReferenciaPerfil
 from app.dominio.comparacion import Confirmacion, comparar, evaluar_cierre
 from app.dominio.estancia import NIVEL_FUERA_DEL_PERFIL
 from app.dominio.textos import (
@@ -59,6 +60,7 @@ class TrabajoIntervencion(Modelo):
     """
 
     entrada: dict[str, list[Deteccion]] = Field(default_factory=dict)
+    referencias_perfil: list[ReferenciaPerfil] = Field(default_factory=list)
     salida: dict[str, list[Deteccion]] = Field(default_factory=dict)
     pasos: dict[str, CuerpoPaso] = Field(default_factory=dict)
     confirmaciones: list[Confirmacion] = Field(default_factory=list)

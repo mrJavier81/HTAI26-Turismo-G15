@@ -15,10 +15,13 @@ import {
   guardarEstanciaVinculada,
   limpiarCodigo,
   olvidarMensajePendiente,
+  useEstanciaVinculada,
+  verCodigoPerfilPendiente,
   verMensajePendiente,
 } from "../comun/estanciaVinculada";
 import { Pantalla } from "../comun/Pantalla";
 import { decir } from "../voz/decir";
+import { CargarPerfil } from "./CargarPerfil";
 import "./huesped.css";
 
 const SIN_RESPUESTA = "No se ha podido vincular. Vuelve a intentarlo.";
@@ -29,6 +32,14 @@ const SIN_RESPUESTA = "No se ha podido vincular. Vuelve a intentarlo.";
  * de rutas lo lleva a privacidad la primera vez y al inicio después.
  */
 export function Vincular() {
+  const vinculada = useEstanciaVinculada();
+  if (vinculada?.estado === "reservada" && vinculada.consentimiento?.aceptado) {
+    return <CargarPerfil estanciaId={vinculada.id} />;
+  }
+  return <VincularEstancia />;
+}
+
+function VincularEstancia() {
   const [parametros] = useSearchParams();
   const codigoEnlace = parametros.get("codigo");
 
@@ -38,6 +49,7 @@ export function Vincular() {
   const [enviando, setEnviando] = useState(false);
   // Por qué se ha llegado aquí al desvincular: «Tus datos se han borrado».
   const [mensaje] = useState(verMensajePendiente);
+  const [codigoPerfil] = useState(verCodigoPerfilPendiente);
 
   const campo = useRef<HTMLInputElement>(null);
   const ocupado = useRef(false);
@@ -49,9 +61,9 @@ export function Vincular() {
 
   useEffect(() => {
     if (!mensaje) return;
-    decir(mensaje);
+    decir(codigoPerfil ? [mensaje, ...codigoPerfil].join(" ") : mensaje);
     olvidarMensajePendiente();
-  }, [mensaje]);
+  }, [mensaje, codigoPerfil]);
 
   // El error ya está pintado y unido al campo: el foco vuelve a él.
   useEffect(() => {
@@ -96,6 +108,17 @@ export function Vincular() {
   return (
     <Pantalla titulo="Vincula tu estancia">
       {mensaje && <p className="mensaje">{mensaje}</p>}
+      {codigoPerfil && (
+        <section aria-label="Tu código de perfil">
+          <p className="codigo-perfil">{codigoPerfil}</p>
+          <button
+            type="button"
+            onClick={() => decir([...codigoPerfil].join(" "))}
+          >
+            Volver a escuchar el código
+          </button>
+        </section>
+      )}
       <p>
         Escribe el código de seis cifras que te llegó con tu reserva. No hace
         falta crear una cuenta.

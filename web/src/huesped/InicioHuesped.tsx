@@ -101,6 +101,9 @@ function Inicio({ codigo }: { codigo: string }) {
         <Link className="boton boton-secundario" to="/huesped/perfil">
           Tu perfil
         </Link>
+        <Link className="boton boton-secundario" to="/huesped/checkout">
+          Finalizar mi estancia
+        </Link>
         <Link className="boton boton-secundario" to="/huesped/privacidad">
           Privacidad
         </Link>

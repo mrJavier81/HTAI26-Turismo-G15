@@ -95,6 +95,7 @@ function Panel() {
     desde: `${id}-desde`,
     hasta: `${id}-hasta`,
     error: `${id}-error`,
+    ayudaFecha: `${id}-ayuda-fecha`,
     lista: `${id}-lista`,
   };
 
@@ -156,7 +157,9 @@ function Panel() {
   }
 
   function describe(campo: Campo): string | undefined {
-    return error?.campo === campo ? ids.error : undefined;
+    const ayuda = campo === "desde" || campo === "hasta" ? ids.ayudaFecha : "";
+    const conError = error?.campo === campo ? ids.error : "";
+    return [ayuda, conError].filter(Boolean).join(" ") || undefined;
   }
 
   function errorDe(campo: Campo) {
@@ -195,11 +198,19 @@ function Panel() {
             </select>
             {errorDe("habitacion")}
           </div>
+          {/* Texto y no type="date": el selector de fecha del navegador parte
+              el campo en día, mes y año, y el Tab no sigue el orden. */}
+          <p id={ids.ayudaFecha} className="ayuda">
+            Las fechas, como año-mes-día: por ejemplo 2026-12-03.
+          </p>
           <div className="gestion-campo">
             <label htmlFor={ids.desde}>Llegada</label>
             <input
               id={ids.desde}
-              type="date"
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              spellCheck={false}
               value={desde}
               onChange={(e) => setDesde(e.target.value)}
               aria-invalid={error?.campo === "desde" || undefined}
@@ -211,7 +222,10 @@ function Panel() {
             <label htmlFor={ids.hasta}>Salida</label>
             <input
               id={ids.hasta}
-              type="date"
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              spellCheck={false}
               value={hasta}
               onChange={(e) => setHasta(e.target.value)}
               aria-invalid={error?.campo === "hasta" || undefined}

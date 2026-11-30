@@ -1214,6 +1214,37 @@ async function otrasPantallas(origen) {
   });
 }
 
+// --- Recepción (SPEC-025) ---------------------------------------------------
+
+async function flujoRecepcion(origen) {
+  await page.goto(origen);
+  await esperarPantalla("¿Con qué rol entras?");
+  await pulsar(boton("Recepción"), "Recepción");
+  await esperarPantalla("Panel de recepción");
+  await page.locator(".gestion-lista").waitFor();
+  await parada("Panel de recepción", {
+    pantalla: "/gestion",
+    grupo: "personal",
+    porRuta: true,
+  });
+
+  await page.getByLabel("Llegada").fill("2026-12-10");
+  await page.getByLabel("Salida").fill("2026-12-12");
+  await pulsar(boton("Crear estancia"), "Crear estancia");
+  await page.locator(".codigo-grande").waitFor();
+  await asentar();
+  pantallaActual = "Panel de recepción, estancia creada";
+  comprobar(
+    "15",
+    "Al crear la estancia, el código se anuncia por la región aria-live",
+    /Código/.test((await anuncios()).educado),
+  );
+  await parada("Panel de recepción, estancia creada", {
+    pantalla: "/gestion",
+    grupo: "personal",
+  });
+}
+
 // --- Arranque y resumen -----------------------------------------------------
 
 async function abrirNavegador() {
@@ -1363,6 +1394,7 @@ async function main() {
     await flujoHuesped(origen);
     await flujoPersonal();
     await otrasPantallas(origen);
+    await flujoRecepcion(origen);
     fallos = resumir();
   } finally {
     await writeFile(

@@ -2,11 +2,13 @@
 //
 // - La marca del último aviso oído, para no repetirlos al volver a abrir.
 // - El último estado conocido, para enseñarlo con su hora si la API no responde.
+// - El alias de cada objeto (SPEC-019), que está en ./alias.ts.
 //
 // Al borrar los datos o desvincular (SPEC-013), llama a `olvidarHuesped`.
 
 import { guardarEnDispositivo, leerDelDispositivo } from "../comun/dispositivo";
 import type { Aviso } from "../contrato/tipos";
+import { olvidarAlias } from "./alias";
 
 const CLAVE_MARCA = "mi-sitio:aviso-oido";
 const CLAVE_ULTIMO = "mi-sitio:ultimo-estado";
@@ -75,8 +77,9 @@ export function guardarUltimoConocido(ultimo: UltimoConocido): void {
   guardarEnDispositivo(CLAVE_ULTIMO, JSON.stringify(ultimo));
 }
 
-/** Borra del dispositivo la marca y el último estado conocido. */
+/** Borra del dispositivo la marca, el último estado conocido y los alias. */
 export function olvidarHuesped(): void {
   guardarEnDispositivo(CLAVE_MARCA, null);
   guardarEnDispositivo(CLAVE_ULTIMO, null);
+  olvidarAlias();
 }

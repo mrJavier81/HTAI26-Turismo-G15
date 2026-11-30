@@ -21,9 +21,11 @@ export function InicioHuesped() {
 
 function Inicio({ codigo }: { codigo: string }) {
   const id = useId();
-  const { vista, escanear } = useInicioHuesped(codigo);
+  const { vista, escanear, deshacer } = useInicioHuesped(codigo);
   const preferencia = usePreferenciaVoz();
   const tituloEstado = useRef<HTMLHeadingElement>(null);
+  const tituloAvisos = useRef<HTMLHeadingElement>(null);
+  const [deshaciendo, setDeshaciendo] = useState<string | null>(null);
   const [lectura, setLectura] = useState<string | null>(null);
   const { datos, conexion, fallo } = vista;
 
@@ -31,6 +33,17 @@ function Inicio({ codigo }: { codigo: string }) {
     if (repetir()) return;
     const ultimo = datos?.avisos.at(-1);
     decir(ultimo ? ultimo.texto : "Todavía no hay avisos.");
+  }
+
+  async function deshacerAviso(avisoId: string) {
+    if (deshaciendo) return;
+    setDeshaciendo(avisoId);
+    try {
+      // Si el botón desaparece, el foco no se pierde: pasa al título «Avisos».
+      if (await deshacer(avisoId)) tituloAvisos.current?.focus();
+    } finally {
+      setDeshaciendo(null);
+    }
   }
 
   return (
@@ -92,13 +105,24 @@ function Inicio({ codigo }: { codigo: string }) {
         <button type="button" onClick={repetirUltimo}>
           Repetir el último aviso
         </button>
+        <Link className="boton boton-secundario" to="/huesped/objetos">
+          Tus objetos
+        </Link>
+        <Link className="boton boton-secundario" to="/huesped/recorrido">
+          Recorrido guiado
+        </Link>
+        <Link className="boton boton-secundario" to="/huesped/perfil">
+          Tu perfil
+        </Link>
         <Link className="boton boton-secundario" to="/huesped/privacidad">
           Privacidad
         </Link>
       </div>
 
       <section aria-labelledby={`${id}-avisos`}>
-        <h2 id={`${id}-avisos`}>Avisos</h2>
+        <h2 id={`${id}-avisos`} ref={tituloAvisos} tabIndex={-1}>
+          Avisos
+        </h2>
         {datos && datos.avisos.length === 0 && <p>Todavía no hay avisos.</p>}
         {datos && datos.avisos.length > 0 && (
           <ol className="avisos">
@@ -106,6 +130,18 @@ function Inicio({ codigo }: { codigo: string }) {
               <li key={aviso.id}>
                 <time dateTime={aviso.fecha}>{horaCorta(aviso.fecha)}</time>{" "}
                 {aviso.texto}
+                {aviso.se_puede_deshacer && (
+                  // El nombre lleva el aviso entero: con varios, se sabe cuál.
+                  <button
+                    type="button"
+                    className="boton-secundario deshacer"
+                    aria-label={`Deshacer: ${aviso.texto}`}
+                    aria-disabled={deshaciendo === aviso.id || undefined}
+                    onClick={() => void deshacerAviso(aviso.id)}
+                  >
+                    Deshacer
+                  </button>
+                )}
               </li>
             ))}
           </ol>

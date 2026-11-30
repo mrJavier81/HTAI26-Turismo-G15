@@ -32,6 +32,7 @@ from app.dominio.textos import (
     NOTA_SIN_CONFIRMAR,
     dice_no_encontrado,
     instruccion,
+    instruccion_paso,
     nota_motivo,
     texto_ubicacion,
 )
@@ -264,7 +265,13 @@ def _paso(paso: Paso, marcado: CuerpoPaso | None) -> PasoChecklist:
     else:
         estado, obstaculos = "obstaculo", list(marcado.obstaculos)
     return PasoChecklist(
-        paso_id=paso.id, nombre=paso.nombre, estado=estado, obstaculos=obstaculos
+        paso_id=paso.id,
+        nombre=paso.nombre,
+        estado=estado,
+        obstaculos=obstaculos,
+        instruccion=(
+            instruccion_paso(paso.nombre, obstaculos) if estado == "obstaculo" else None
+        ),
     )
 
 

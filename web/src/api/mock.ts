@@ -2,12 +2,13 @@
 // sin que la API esté en marcha.
 //
 // Cubre habitación, vincular, consentimiento, borrar datos, ficha, estado,
-// avisos, la captura de entrada, el checklist de la captura de salida y las
-// confirmaciones y el cierre. Cada spec de web le añade las respuestas fijas
+// avisos, la captura de entrada, el checklist de la captura de salida, las
+// confirmaciones y el cierre, y el perfil. Cada spec de web le añade las respuestas fijas
 // que necesite, con la lógica justa: el comportamiento de verdad está en la
 // API. Lo que no está aquí falla con un FalloApi que dice qué falta.
 
 import type {
+  ClaseObstaculo,
   Aviso,
   Checklist,
   ClaseObjeto,
@@ -19,6 +20,7 @@ import type {
   ItemChecklist,
   ObjetoEstancia,
   PasoChecklist,
+  Perfil,
   RespuestaCerrar,
 } from "../contrato/tipos";
 import type { ClienteApi } from "./cliente";
@@ -33,8 +35,40 @@ import { guardarCodigoEstancia, leerRol } from "./sesion";
 /** Frase fija del mock. En la API la genera el servidor (SPEC-006). */
 const RESUMEN_VOZ_MOCK = "Habitación 214. Todavía no hay ninguna revisión.";
 
-/** Avisos fijos del mock (SPEC-014). En la API los crea el cierre (SPEC-005). */
+/**
+ * Frases fijas del mock para «¿Dónde está…?» y «¿Qué hay aquí?» (SPEC-017),
+ * las mismas que da la API antes de la primera intervención. En la API las
+ * genera el servidor.
+ */
+const FRASES_OBJETO_MOCK: Record<string, string> = {
+  "obj-mando":
+    "El mando está en la mesilla derecha, delante a la izquierda. Todavía no se ha comprobado.",
+  "obj-telefono":
+    "El teléfono está en el escritorio, a la izquierda. Todavía no se ha comprobado.",
+  "obj-vaso":
+    "El vaso está en el lavabo, detrás a la derecha. Todavía no se ha comprobado.",
+};
+const FRASES_ZONA_MOCK: Record<string, string> = {
+  "mesilla-derecha": "Mesilla derecha: mando.",
+  "mesilla-izquierda": "Mesilla izquierda: no hay nada anotado.",
+  escritorio: "Escritorio: teléfono.",
+  lavabo: "Lavabo: vaso.",
+};
+
+/**
+ * Avisos fijos del mock (SPEC-014). En la API los crea el cierre (SPEC-005) y,
+ * los que se pueden deshacer, la captura de entrada cuando ve un objeto en otro
+ * sitio del que pedía el perfil (SPEC-020).
+ */
 const AVISOS_MOCK: Aviso[] = [
+  {
+    id: "av-mock-perfil",
+    estancia_id: "est-demo",
+    fecha: "2026-12-03T10:15:00+00:00",
+    tipo: "perfil_actualizado",
+    texto: "He anotado el cepillo de dientes a la izquierda del lavabo.",
+    se_puede_deshacer: true,
+  },
   {
     id: "av-mock-1",
     estancia_id: "est-demo",
@@ -44,6 +78,67 @@ const AVISOS_MOCK: Aviso[] = [
     se_puede_deshacer: false,
   },
 ];
+
+/** El aviso fijo de cierre: el modelo del que devuelve `cerrar`. */
+const AVISO_CIERRE_MOCK = AVISOS_MOCK.find(
+  (aviso) => aviso.tipo === "intervencion_cerrada",
+)!;
+
+/** Lo que dice la API al deshacer cada aviso fijo que se puede deshacer. */
+const DESHECHO_MOCK: Record<string, string> = {
+  "av-mock-perfil":
+    "Deshecho. El cepillo de dientes vuelve a la derecha del lavabo.",
+};
+
+// --- Deshacer avisos (SPEC-020) ---
+//
+// El mock recuerda en el dispositivo qué avisos se han deshecho y cuándo.
+
+const CLAVE_DESHECHOS = "mi-sitio:mock-deshechos";
+let deshechosEnMemoria: Record<string, string> = {};
+
+function leerDeshechos(): Record<string, string> {
+  try {
+    const texto = localStorage.getItem(CLAVE_DESHECHOS);
+    return texto ? (JSON.parse(texto) as Record<string, string>) : {};
+  } catch {
+    return deshechosEnMemoria;
+  }
+}
+
+function guardarDeshechos(deshechos: Record<string, string>): void {
+  deshechosEnMemoria = deshechos;
+  try {
+    localStorage.setItem(CLAVE_DESHECHOS, JSON.stringify(deshechos));
+  } catch {
+    // Queda en memoria mientras la página está abierta.
+  }
+}
+
+/** Los avisos fijos con lo deshecho aplicado, y un aviso por cada deshecho. */
+function avisosMock(): Aviso[] {
+  const deshechos = leerDeshechos();
+  const fijos = AVISOS_MOCK.map((aviso) => ({
+    ...structuredClone(aviso),
+    se_puede_deshacer: aviso.se_puede_deshacer && !(aviso.id in deshechos),
+  }));
+  const nuevos = Object.entries(deshechos).flatMap(([id, fecha]) => {
+    const original = AVISOS_MOCK.find((aviso) => aviso.id === id);
+    return original
+      ? [
+          {
+            id: `${id}-deshecho`,
+            estancia_id: original.estancia_id,
+            fecha,
+            tipo: "perfil_actualizado" as const,
+            texto: DESHECHO_MOCK[id],
+            se_puede_deshacer: false,
+          },
+        ]
+      : [];
+  });
+  return [...fijos, ...nuevos];
+}
 
 function buscarHabitacion(habitacionId: string): HabitacionSemilla {
   const habitacion = semilla.habitaciones.find((h) => h.id === habitacionId);
@@ -74,25 +169,101 @@ function comoEstancia(estancia: EstanciaSemilla): Estancia {
   return structuredClone(resto);
 }
 
-/** Antes de la primera intervención: los objetos del hotel en su sitio por defecto. */
-function objetosIniciales(habitacion: HabitacionSemilla): ObjetoEstancia[] {
-  return habitacion.objetos_hotel.map((objeto) => ({
-    id: `obj-${objeto.clase}`,
-    clase: objeto.clase,
-    origen: "hotel",
-    nivel: objeto.nivel,
-    noche: objeto.noche,
-    zona_id: objeto.zona_id,
-    posicion: { ...objeto.posicion },
-    cx: null,
-    cy: null,
-    texto: null,
-    situacion: "sin_confirmar",
-    nota: null,
-    confirmado_en: null,
-    confirmado_por: null,
-  }));
+/**
+ * Antes de la primera intervención: los objetos del hotel en su sitio por
+ * defecto, o donde pida el perfil, y los personales del perfil que tienen
+ * zona (SPEC-019). El mock no recuerda lo que fija la captura de entrada.
+ */
+function objetosIniciales(
+  habitacion: HabitacionSemilla,
+  perfil: Perfil | null,
+): ObjetoEstancia[] {
+  const preferencias = perfil?.objetos ?? [];
+  const delHotel = habitacion.objetos_hotel.map((objeto): ObjetoEstancia => {
+    const preferencia = preferencias.find(
+      (o) => o.origen === "hotel" && o.clase === objeto.clase,
+    );
+    const conSitio = preferencia?.zona_id && preferencia.posicion;
+    return {
+      id: `obj-${objeto.clase}`,
+      clase: objeto.clase,
+      origen: "hotel",
+      nivel: preferencia?.nivel ?? objeto.nivel,
+      noche: preferencia?.noche ?? objeto.noche,
+      zona_id: conSitio ? preferencia.zona_id : objeto.zona_id,
+      posicion: { ...(conSitio ? preferencia.posicion! : objeto.posicion) },
+      cx: null,
+      cy: null,
+      texto: null,
+      situacion: "sin_confirmar",
+      nota: null,
+      confirmado_en: null,
+      confirmado_por: null,
+    };
+  });
+  const ids = new Set(delHotel.map((o) => o.id));
+  const personales = preferencias
+    .filter((o) => o.origen === "personal" && o.zona_id && o.posicion)
+    .map((o): ObjetoEstancia => {
+      let id = `obj-${o.clase}`;
+      for (let n = 2; ids.has(id); n++) id = `obj-${o.clase}-${n}`;
+      ids.add(id);
+      return {
+        id,
+        clase: o.clase,
+        origen: "personal",
+        nivel: o.nivel,
+        noche: o.noche,
+        zona_id: o.zona_id,
+        posicion: { ...o.posicion! },
+        cx: null,
+        cy: null,
+        texto: null,
+        situacion: "sin_confirmar",
+        nota: null,
+        confirmado_en: null,
+        confirmado_por: null,
+      };
+    });
+  return [...delHotel, ...personales];
 }
+
+// --- Perfil (SPEC-019) ---
+//
+// El mock recuerda en el dispositivo el perfil que se guarda, por estancia.
+// Sin comprobarlo: eso lo hace la API.
+
+const CLAVE_PERFILES = "mi-sitio:mock-perfiles";
+let perfilesEnMemoria: Record<string, Perfil> = {};
+
+function leerPerfiles(): Record<string, Perfil> {
+  try {
+    const texto = localStorage.getItem(CLAVE_PERFILES);
+    return texto ? (JSON.parse(texto) as Record<string, Perfil>) : {};
+  } catch {
+    return perfilesEnMemoria;
+  }
+}
+
+function perfilDe(estancia: EstanciaSemilla): Perfil | null {
+  return leerPerfiles()[estancia.id] ?? estancia.perfil;
+}
+
+function guardarPerfilMock(estanciaId: string, perfil: Perfil): void {
+  const perfiles = { ...leerPerfiles(), [estanciaId]: structuredClone(perfil) };
+  perfilesEnMemoria = perfiles;
+  try {
+    localStorage.setItem(CLAVE_PERFILES, JSON.stringify(perfiles));
+  } catch {
+    // Queda en memoria mientras la página está abierta.
+  }
+}
+
+const PERFIL_VACIO: Perfil = {
+  objetos: [],
+  pasos_despejados: [],
+  preferencias: { avisar_antes: false, no_tocar: [] },
+};
 
 // --- Intervenciones (SPEC-010) ---
 //
@@ -196,6 +367,7 @@ const ITEMS_MOCK: ItemChecklist[] = [
     instruccion: null,
     motivo: null,
     nueva_zona_id: null,
+    nota: null,
   },
   {
     objeto_id: "obj-botella",
@@ -212,6 +384,7 @@ const ITEMS_MOCK: ItemChecklist[] = [
     instruccion: null,
     motivo: null,
     nueva_zona_id: null,
+    nota: null,
   },
   {
     objeto_id: "obj-telefono",
@@ -228,6 +401,7 @@ const ITEMS_MOCK: ItemChecklist[] = [
     instruccion: null,
     motivo: null,
     nueva_zona_id: null,
+    nota: null,
   },
   {
     objeto_id: "obj-vaso",
@@ -244,6 +418,7 @@ const ITEMS_MOCK: ItemChecklist[] = [
     instruccion: null,
     motivo: null,
     nueva_zona_id: null,
+    nota: null,
   },
   {
     objeto_id: "obj-cepillo",
@@ -260,6 +435,7 @@ const ITEMS_MOCK: ItemChecklist[] = [
     instruccion: null,
     motivo: null,
     nueva_zona_id: null,
+    nota: null,
   },
 ];
 
@@ -352,6 +528,43 @@ const CON_ARTICULO: Record<ClaseObjeto, string> = {
   libro: "el libro",
 };
 
+// SPEC-021: lo que el servidor dice de los obstáculos de una zona de paso
+// (`textos.instruccion_paso` y `textos.bloqueo_paso`), para que la demo sin
+// API diga lo mismo.
+const UN_OBSTACULO: Record<ClaseObstaculo, string> = {
+  silla: "una silla",
+  maleta: "una maleta",
+  mochila: "una mochila",
+  bolso: "un bolso",
+};
+
+function hayEnElPaso(nombre: string, obstaculos: ClaseObstaculo[]): string {
+  const partes = obstaculos.map((o) => UN_OBSTACULO[o]);
+  const lista =
+    partes.length > 1
+      ? `${partes.slice(0, -1).join(", ")} y ${partes.at(-1)}`
+      : partes.join("");
+  return `Hay ${lista} en el paso ${nombre}`;
+}
+
+function instruccionPaso(nombre: string, obstaculos: ClaseObstaculo[]): string {
+  const unicos = [...new Set(obstaculos)];
+  if (unicos.length === 0) {
+    return `El paso ${nombre} no está despejado. Despéjalo y repite la foto.`;
+  }
+  const femenino = unicos.every((o) => o !== "bolso");
+  const pronombre =
+    unicos.length === 1 ? (femenino ? "la" : "lo") : femenino ? "las" : "los";
+  return `${hayEnElPaso(nombre, unicos)}. Apárta${pronombre} y repite la foto.`;
+}
+
+function bloqueoPaso(paso: PasoChecklist): string {
+  const unicos = [...new Set(paso.obstaculos)];
+  return unicos.length
+    ? `${hayEnElPaso(paso.nombre, unicos)}.`
+    : `Falta confirmar la zona de paso ${paso.nombre}.`;
+}
+
 const NO_SE_PUEDE_CERRAR = "Todavía no se puede cerrar la habitación.";
 
 function habitacionDe(intervencion: Intervencion): HabitacionSemilla {
@@ -403,6 +616,8 @@ function checklistMock(
     );
   const pasos = habitacionDe(intervencion).pasos.map((paso): PasoChecklist => {
     const marcado = trabajo?.pasos[paso.id];
+    const obstaculos =
+      marcado && !marcado.despejado ? [...marcado.obstaculos] : [];
     return {
       paso_id: paso.id,
       nombre: paso.nombre,
@@ -411,7 +626,11 @@ function checklistMock(
         : marcado.despejado
           ? "despejado"
           : "obstaculo",
-      obstaculos: marcado && !marcado.despejado ? [...marcado.obstaculos] : [],
+      obstaculos,
+      instruccion:
+        marcado && !marcado.despejado
+          ? instruccionPaso(paso.nombre, obstaculos)
+          : null,
     };
   });
 
@@ -431,7 +650,7 @@ function checklistMock(
   }
   for (const paso of pasos) {
     if (paso.estado !== "despejado") {
-      bloqueos.push(`Falta confirmar la zona de paso ${paso.nombre}.`);
+      bloqueos.push(bloqueoPaso(paso));
     }
   }
   return {
@@ -493,7 +712,12 @@ export function crearClienteMock(): ClienteApi {
           habitacion_id: estancia.habitacion_id,
           resumen_voz: RESUMEN_VOZ_MOCK,
           ultima_intervencion: null,
-          objetos: objetosIniciales(buscarHabitacion(estancia.habitacion_id)),
+          objetos: objetosIniciales(
+            buscarHabitacion(estancia.habitacion_id),
+            perfilDe(estancia),
+          ),
+          frases_objeto: { ...FRASES_OBJETO_MOCK },
+          frases_zona: { ...FRASES_ZONA_MOCK },
         };
       }),
 
@@ -503,7 +727,7 @@ export function crearClienteMock(): ClienteApi {
         const estancia = semilla.estancias.find(
           (e) => e.habitacion_id === habitacionId && e.estado === "activa",
         );
-        const perfil = estancia?.perfil;
+        const perfil = estancia ? perfilDe(estancia) : null;
         return {
           habitacion_id: habitacion.id,
           estancia_id: estancia?.id ?? null,
@@ -514,7 +738,7 @@ export function crearClienteMock(): ClienteApi {
             pasos_despejados: perfil?.pasos_despejados.length ?? 0,
             avisar_antes: perfil?.preferencias.avisar_antes ?? false,
           },
-          objetos: estancia ? objetosIniciales(habitacion) : [],
+          objetos: estancia ? objetosIniciales(habitacion, perfil) : [],
           pasos: structuredClone(habitacion.pasos),
           no_tocar: [...(perfil?.preferencias.no_tocar ?? [])],
           intervencion_abierta: estancia ? abiertaDe(estancia.id) : null,
@@ -697,7 +921,7 @@ export function crearClienteMock(): ClienteApi {
         return {
           intervencion,
           aviso: {
-            ...structuredClone(AVISOS_MOCK[0]),
+            ...structuredClone(AVISO_CIERRE_MOCK),
             id: `av-${intervencion.id}`,
             estancia_id: intervencion.estancia_id,
             fecha: intervencion.cerrada_en ?? new Date().toISOString(),
@@ -705,20 +929,53 @@ export function crearClienteMock(): ClienteApi {
         };
       }),
 
-    // Sin `desde`, todos; con `desde`, ninguno nuevo: los fijos ya se han dado.
+    // Sin `desde`, todos; con `desde`, solo los posteriores.
     avisos: (estanciaId, desde) =>
       responder(() => {
         buscarEstancia(estanciaId);
-        return desde
-          ? []
-          : structuredClone(
-              AVISOS_MOCK.filter((aviso) => aviso.estancia_id === estanciaId),
-            );
+        const limite = desde ? Date.parse(desde) : -Infinity;
+        return avisosMock()
+          .filter((aviso) => aviso.estancia_id === estanciaId)
+          .filter((aviso) => Date.parse(aviso.fecha) > limite)
+          .sort((a, b) => Date.parse(a.fecha) - Date.parse(b.fecha));
       }),
 
-    perfil: noEstaEnElMock("perfil"),
-    guardarPerfil: noEstaEnElMock("guardarPerfil"),
-    deshacerAviso: noEstaEnElMock("deshacerAviso"),
+    perfil: (estanciaId) =>
+      responder(() =>
+        structuredClone(perfilDe(buscarEstancia(estanciaId)) ?? PERFIL_VACIO),
+      ),
+    guardarPerfil: (estanciaId, perfil) =>
+      responder(() => {
+        buscarEstancia(estanciaId);
+        guardarPerfilMock(estanciaId, perfil);
+        return structuredClone(perfil);
+      }),
+    deshacerAviso: (avisoId) =>
+      responder(() => {
+        const aviso = avisosMock().find((a) => a.id === avisoId);
+        if (!aviso) {
+          throw new FalloApi(
+            404,
+            "No encuentro ese aviso. Vuelve al inicio para ver los avisos al día.",
+          );
+        }
+        if (!aviso.se_puede_deshacer) {
+          throw new FalloApi(
+            409,
+            "Este aviso ya está deshecho o no se puede deshacer.",
+          );
+        }
+        // Después de los fijos, aunque el reloj del móvil vaya por detrás.
+        const ultimo = Math.max(...AVISOS_MOCK.map((a) => Date.parse(a.fecha)));
+        const fecha = new Date(Math.max(Date.now(), ultimo + 60_000));
+        guardarDeshechos({
+          ...leerDeshechos(),
+          [avisoId]: fecha.toISOString(),
+        });
+        return avisosMock().filter(
+          (a) => a.id === avisoId || a.id === `${avisoId}-deshecho`,
+        );
+      }),
     checkout: noEstaEnElMock("checkout"),
     cargarPerfil: noEstaEnElMock("cargarPerfil"),
   };

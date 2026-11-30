@@ -144,7 +144,7 @@ def evaluar_cierre(
             requiere_motivo.append(item.objeto_id)
     for paso in pasos:
         if paso.estado != "despejado":
-            bloqueos.append(bloqueo_paso(paso.nombre))
+            bloqueos.append(bloqueo_paso(paso.nombre, paso.obstaculos))
     return Cierre(
         puede_cerrar=not bloqueos and not requiere_motivo,
         bloqueos=bloqueos,
@@ -213,4 +213,6 @@ def _item(
         instruccion=None,
         motivo=motivo,
         nueva_zona_id=nueva_zona_id,
+        # La rellena SPEC-022 con la nota de la confirmación.
+        nota=None,
     )

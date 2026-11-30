@@ -34,6 +34,7 @@ from app.dominio.textos import (
     con_articulo,
     dice_no_encontrado,
     instruccion,
+    instruccion_paso,
     lista_natural,
     nota_motivo,
     resumen_voz,
@@ -81,6 +82,7 @@ def item(
         instruccion=None,
         motivo=motivo,
         nueva_zona_id=nueva_zona_id,
+        nota=None,
     )
 
 
@@ -190,6 +192,49 @@ def test_6_bloqueos() -> None:
     )
     assert bloqueo_paso("de la cama al baño") == (
         "Falta confirmar la zona de paso de la cama al baño."
+    )
+
+
+# --- SPEC-021. Obstáculos en las zonas de paso ---
+
+
+def test_spec021_1_instruccion_con_una_silla() -> None:
+    assert instruccion_paso("de la cama al baño", ["silla"]) == (
+        "Hay una silla en el paso de la cama al baño. Apártala y repite la foto."
+    )
+
+
+@pytest.mark.parametrize(
+    ("obstaculos", "frase"),
+    [
+        (["bolso"], "Hay un bolso en el paso de la cama al baño. Apártalo y repite"),
+        (
+            ["silla", "maleta"],
+            "Hay una silla y una maleta en el paso de la cama al baño. Apártalas",
+        ),
+        (
+            ["maleta", "bolso", "mochila"],
+            "Hay una maleta, un bolso y una mochila en el paso de la cama al baño. Apártalos",
+        ),
+        (["silla", "silla"], "Hay una silla en el paso de la cama al baño. Apártala"),
+    ],
+    ids=["masculino", "dos-femeninos", "mezcla", "repetido"],
+)
+def test_spec021_instruccion_con_varios(
+    obstaculos: list[ClaseObstaculo], frase: str
+) -> None:
+    assert instruccion_paso("de la cama al baño", obstaculos).startswith(frase)
+
+
+def test_spec021_instruccion_sin_obstaculos_nombrados() -> None:
+    assert instruccion_paso("de la cama al baño", []) == (
+        "El paso de la cama al baño no está despejado. Despéjalo y repite la foto."
+    )
+
+
+def test_spec021_2_el_bloqueo_nombra_el_obstaculo_y_el_paso() -> None:
+    assert bloqueo_paso("de la cama al baño", ["silla"]) == (
+        "Hay una silla en el paso de la cama al baño."
     )
 
 
@@ -423,6 +468,7 @@ def test_6_el_motor_de_spec_004_usa_estos_bloqueos() -> None:
                 nombre="de la cama al baño",
                 estado="pendiente",
                 obstaculos=[],
+                instruccion=None,
             )
         ],
         {},

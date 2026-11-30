@@ -14,7 +14,9 @@ vi.mock("onnxruntime-web/ort-wasm-simd-threaded.wasm?url", () => ({
 const { anunciar } = vi.hoisted(() => ({ anunciar: vi.fn() }));
 vi.mock("../voz/anunciar", () => ({ anunciar }));
 
-describe("cargarDetector", () => {
+// Cada prueba importa el detector en frío (`vi.resetModules`): con toda la
+// suite en paralelo, esa importación puede pasar de los 5 s por defecto.
+describe("cargarDetector", { timeout: 20_000 }, () => {
   beforeEach(() => {
     vi.resetModules(); // cada prueba empieza sin modelo cargado
     crear.mockReset();

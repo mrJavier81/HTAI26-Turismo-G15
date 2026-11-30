@@ -78,15 +78,20 @@ def estancia_del_huesped(
         raise HTTPException(
             status.HTTP_404_NOT_FOUND, f"No existe la estancia {estancia_id}."
         )
-    if not x_codigo_estancia or not secrets.compare_digest(
-        x_codigo_estancia.encode(), estancia.codigo.encode()
+    comprobar_codigo(estancia, x_codigo_estancia)
+    return estancia
+
+
+def comprobar_codigo(estancia: EstanciaGuardada, codigo: str | None) -> None:
+    """403 si el código que manda el móvil no es el de la estancia."""
+    if not codigo or not secrets.compare_digest(
+        codigo.encode(), estancia.codigo.encode()
     ):
         raise HTTPException(
             status.HTTP_403_FORBIDDEN,
             "Este móvil no está vinculado a esta estancia. "
             "Vuelve a escribir el código de tu estancia.",
         )
-    return estancia
 
 
 EstanciaDelHuesped = Annotated[EstanciaGuardada, Depends(estancia_del_huesped)]

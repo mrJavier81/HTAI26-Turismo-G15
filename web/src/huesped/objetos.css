@@ -1,0 +1,18 @@
+/* «¿Qué hay aquí?» y «¿Dónde está…?» (SPEC-017). Colores y foco en tokens.css. */
+
+.objetos {
+  display: grid;
+  gap: var(--espacio-s);
+  padding: 0;
+  list-style: none;
+}
+
+.objetos li {
+  padding: var(--espacio-s) var(--espacio);
+  background: var(--color-superficie);
+  border-radius: var(--radio);
+}
+
+.objetos p {
+  margin: var(--espacio-s) 0 0;
+}

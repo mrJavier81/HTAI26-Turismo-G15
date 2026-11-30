@@ -535,6 +535,57 @@ def test_un_paso_con_obstaculos(cliente):
     assert paso["obstaculos"] == ["maleta"]
 
 
+def test_spec021_1_una_silla_en_el_paso_da_la_instruccion(cliente):
+    id = en_salida(cliente)
+
+    respuesta = cliente.put(
+        f"/intervenciones/{id}/pasos/cama-bano",
+        json={"despejado": False, "obstaculos": ["silla"]},
+        headers=LIMPIEZA,
+    )
+
+    pasos = {p["paso_id"]: p for p in respuesta.json()["pasos"]}
+    assert pasos["cama-bano"]["estado"] == "obstaculo"
+    assert pasos["cama-bano"]["instruccion"] == (
+        "Hay una silla en el paso de la cama al baño. Apártala y repite la foto."
+    )
+    assert pasos["entrada-cama"]["instruccion"] is None
+
+
+def test_spec021_2_y_4_la_silla_bloquea_hasta_repetir_la_foto(cliente):
+    id = en_salida(cliente)
+    capturar(cliente, id, "salida", ENTRADA)
+    despejar_pasos(cliente, id)
+    cliente.put(
+        f"/intervenciones/{id}/pasos/cama-bano",
+        json={"despejado": False, "obstaculos": ["silla"]},
+        headers=LIMPIEZA,
+    )
+
+    bloqueada = cliente.post(
+        f"/intervenciones/{id}/cerrar", json={"motivos": {}}, headers=LIMPIEZA
+    )
+    assert bloqueada.status_code == 409
+    assert bloqueada.json()["bloqueos"] == [
+        "Hay una silla en el paso de la cama al baño."
+    ]
+
+    # Se aparta la silla y se repite la foto.
+    repetida = cliente.put(
+        f"/intervenciones/{id}/pasos/cama-bano",
+        json={"despejado": True, "obstaculos": []},
+        headers=LIMPIEZA,
+    )
+    paso = {p["paso_id"]: p for p in repetida.json()["pasos"]}["cama-bano"]
+    assert (paso["estado"], paso["instruccion"]) == ("despejado", None)
+    assert repetida.json()["puede_cerrar"] is True
+
+    cerrada = cliente.post(
+        f"/intervenciones/{id}/cerrar", json={"motivos": {}}, headers=LIMPIEZA
+    )
+    assert cerrada.status_code == 200, cerrada.text
+
+
 def test_un_paso_que_no_existe_da_404(cliente):
     id = en_salida(cliente)
 
@@ -575,6 +626,40 @@ def test_confirmar_justificado(cliente):
     vaso = next(i for i in respuesta.json()["items"] if i["objeto_id"] == "obj-vaso")
     assert vaso["estado"] == "justificado"
     assert vaso["motivo"] == "retirado_para_lavar"
+
+
+def test_justificado_acepta_una_nota(cliente):
+    id = en_salida(cliente)
+
+    respuesta = confirmar(
+        cliente,
+        id,
+        "obj-telefono",
+        "justificado",
+        motivo="en_reparacion",
+        nueva_zona_id=None,
+        nota="vuelve mañana",
+    )
+
+    assert respuesta.status_code == 200, respuesta.text
+    assert estados(respuesta.json())["obj-telefono"] == "justificado"
+    assert all("nota" in item for item in respuesta.json()["items"])
+
+
+def test_justificado_con_una_nota_de_mas_de_80_caracteres_da_422(cliente):
+    id = en_salida(cliente)
+
+    respuesta = confirmar(
+        cliente,
+        id,
+        "obj-telefono",
+        "justificado",
+        motivo="en_reparacion",
+        nueva_zona_id=None,
+        nota="x" * 81,
+    )
+
+    assert respuesta.status_code == 422
 
 
 def test_justificado_sin_motivo_da_422(cliente):

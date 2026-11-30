@@ -694,6 +694,23 @@ async function flujoHuesped(origen) {
     (await anuncios()).educado.length > 0,
   );
 
+  // Deshacer lo anotado en el perfil (SPEC-020): con teclado, se oye lo
+  // deshecho y, al desaparecer el botón, el foco pasa al título «Avisos».
+  await pulsar(
+    boton(
+      "Deshacer: He anotado el cepillo de dientes a la izquierda del lavabo.",
+    ),
+    "Deshacer",
+  );
+  comprobar(
+    "15",
+    "«Deshacer» anuncia lo deshecho por la región aria-live",
+    (await anuncios()).educado ===
+      "Deshecho. El cepillo de dientes vuelve a la derecha del lavabo.",
+    (await anuncios()).educado,
+  );
+  await focoEnTitulo(2, "Al deshacer un aviso");
+
   // Sin cámara, el lector QR lo dice y no deja el foco en el aire. Aquí no hay
   // entrada manual, así que no la ofrece.
   await pulsar(boton("Abrir lector QR"), "Abrir lector QR");
@@ -709,6 +726,102 @@ async function flujoHuesped(origen) {
     !/entrada manual/i.test(sinCamara.texto),
     sinCamara.texto,
   );
+
+  // El recorrido guiado (SPEC-018), de punta a punta y solo con teclado.
+  await pulsar(enlace("Recorrido guiado"), "Recorrido guiado");
+  await esperarPantalla("Recorrido guiado");
+  await parada("Recorrido guiado: la descripción", {
+    pantalla: "/huesped/recorrido",
+    grupo: "huesped",
+    porRuta: true,
+  });
+  const descripcion = await page.locator(".texto-paso").innerText();
+  comprobar(
+    "15",
+    "Al abrir el recorrido, dice la descripción de la habitación",
+    (await anuncios()).educado === descripcion.trim(),
+    descripcion,
+  );
+  let alFinal = false;
+  for (let i = 0; i < 10 && !alFinal; i++) {
+    const foco = await pulsar(boton("Siguiente"), "Siguiente");
+    const punto = await page.locator(".punto-recorrido h2").innerText();
+    alFinal = punto === "Fin del recorrido";
+    comprobar(
+      "7",
+      `En «${punto}», el foco sigue en el botón pulsado`,
+      foco?.etiqueta === "button" &&
+        (foco.nombre === "Siguiente" || foco.nombre === "Empezar de nuevo"),
+      foco?.nombre,
+    );
+    const { educado, urgente } = await anuncios();
+    comprobar(
+      "15",
+      `«${punto}» se anuncia, sin mover el foco`,
+      (educado || urgente).length > 0,
+    );
+    if ((await page.locator(".atencion").count()) > 0) {
+      comprobar(
+        "15",
+        `«${punto}», con riesgo, va por la región urgente`,
+        urgente.length > 0,
+      );
+    }
+    if ((await boton("Abrir lector QR").count()) > 0) {
+      await parada(`Recorrido guiado: ${punto}, con zona`, {
+        pantalla: "/huesped/recorrido",
+        grupo: "huesped",
+      });
+    }
+  }
+  comprobar("15", "El recorrido llega a «Fin del recorrido»", alFinal);
+  await parada("Recorrido guiado: el final", {
+    pantalla: "/huesped/recorrido",
+    grupo: "huesped",
+  });
+  await pulsar(enlace("Volver al inicio"), "Volver al inicio");
+  await esperarPantalla("Tu habitación");
+  pantallaActual = "Inicio del huésped";
+
+  // El perfil desde casa (SPEC-019), con teclado.
+  await pulsar(enlace("Tu perfil"), "Tu perfil");
+  await esperarPantalla("Tu perfil");
+  await parada("Perfil del huésped", {
+    pantalla: "/huesped/perfil",
+    grupo: "huesped",
+    porRuta: true,
+  });
+  const anadido = await pulsar(boton("Añadir mando"), "Añadir mando");
+  comprobar(
+    "7",
+    "Al añadir un objeto, el foco va a su título",
+    anadido?.etiqueta === "h3" && anadido.nombre === "Mando",
+    anadido?.nombre,
+  );
+  comprobar(
+    "15",
+    "Al añadir un objeto, anuncia que se ha guardado",
+    (await anuncios()).educado === "Has añadido el mando. Guardado.",
+    (await anuncios()).educado,
+  );
+  const zonaMando = page
+    .getByRole("article", { name: "Mando" })
+    .getByLabel("Dónde lo quieres");
+  await enfocar(zonaMando, "Dónde lo quieres");
+  await zonaMando.selectOption("mesilla-izquierda");
+  await asentar();
+  comprobar(
+    "15",
+    "Al elegir la zona, anuncia «Guardado.» sin mover el foco",
+    (await anuncios()).educado === "Guardado." && (await esFoco(zonaMando)),
+  );
+  await parada("Perfil del huésped, con zona y posición", {
+    pantalla: "/huesped/perfil",
+    grupo: "huesped",
+  });
+  await pulsar(enlace("Volver al inicio"), "Volver al inicio");
+  await esperarPantalla("Tu habitación");
+  pantallaActual = "Inicio del huésped";
 
   // La casilla de la voz de la app.
   const casilla = page.getByRole("checkbox");
@@ -734,6 +847,27 @@ async function flujoHuesped(origen) {
     "15",
     "Al guardar la elección, lo anuncia",
     /Elección guardada/.test((await anuncios()).educado),
+  );
+  await pulsar(enlace("Volver a tu habitación"), "Volver a tu habitación");
+  await esperarPantalla("Tu habitación");
+
+  // «¿Qué hay aquí?» y «¿Dónde está…?» (SPEC-017).
+  await pulsar(enlace("Tus objetos"), "Tus objetos");
+  await esperarPantalla("Tus objetos");
+  pantallaActual = "Tus objetos";
+  await sinAnunciosViejos("Al pasar del inicio a «Tus objetos»");
+  await page.locator(".objetos button").first().waitFor();
+  await parada("Tus objetos", {
+    pantalla: "/huesped/objetos",
+    grupo: "huesped",
+    porRuta: true,
+  });
+  await pulsar(boton("Mando"), "Mando");
+  comprobar(
+    "15",
+    "Pulsar un objeto dice dónde está por la región aria-live",
+    /^El mando está en /.test((await anuncios()).educado),
+    (await anuncios()).educado,
   );
   await pulsar(enlace("Volver a tu habitación"), "Volver a tu habitación");
   await esperarPantalla("Tu habitación");
@@ -946,6 +1080,27 @@ async function flujoPersonal() {
   await pulsar(enlace("Ir al cierre"), "Ir al cierre");
   await esperarPantalla("Confirmaciones y cierre");
   await parada("Cierre: por resolver", { ...cierre, porRuta: true });
+
+  // SPEC-021: revisar una zona de paso con foto. La foto y el detector piden
+  // un móvil; aquí se recorren la etiqueta y el paso de la foto, y se cancela.
+  let fotoPaso = await pulsar(
+    boton(/^Revisar con foto/).first(),
+    "Revisar con foto",
+  );
+  comprobar(
+    "7",
+    "Al revisar un paso con foto, el foco pasa a lo que hay que hacer",
+    fotoPaso?.etiqueta === "p",
+  );
+  await parada("Cierre: etiqueta del paso", cierre);
+  fotoPaso = await pulsar(boton("Seguir sin escanear"), "Seguir sin escanear");
+  comprobar(
+    "7",
+    "Al seguir sin escanear, el foco pasa a lo que hay que hacer",
+    fotoPaso?.etiqueta === "p",
+  );
+  await parada("Cierre: foto del paso", cierre);
+  await pulsar(boton("Cancelar"), "Cancelar");
 
   await pulsar(boton(/Habitación revisada/), "Habitación revisada");
   pantallaActual = "Cierre: no se puede cerrar";

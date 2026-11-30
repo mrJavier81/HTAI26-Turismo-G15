@@ -69,6 +69,7 @@ function item(
     instruccion: null,
     motivo: null,
     nueva_zona_id: null,
+    nota: null,
     ...cambio,
   };
 }

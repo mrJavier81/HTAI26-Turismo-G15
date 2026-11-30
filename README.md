@@ -57,6 +57,20 @@ Queda en <http://localhost:5173>.
 
 **Sin la API.** Pon `VITE_API_MOCK=1` en `web/.env` y vuelve a lanzar `npm run dev`. El cliente responde en memoria con [`datos/semilla.json`](datos/semilla.json).
 
+### Modelo de detección
+
+El detector de objetos usa YOLO26n de Ultralytics, que tiene licencia AGPL-3.0. Por eso no va en el repo ni lo cubre la licencia de MiSiX. Sin él, la app funciona, pero el detector avisa de que no se ha podido cargar.
+
+Para generarlo hace falta Python. `ultralytics` instala PyTorch, así que la primera vez tarda. Desde la raíz del repo:
+
+```bash
+pip install ultralytics==8.4.220 onnx onnxslim
+python -c "from ultralytics import YOLO; YOLO('yolo26n.pt').export(format='onnx', imgsz=640, simplify=True, nms=False, end2end=False)"
+mkdir -p web/public/modelos      # en Windows (PowerShell): New-Item -ItemType Directory -Force web/public/modelos
+mv yolo26n.onnx web/public/modelos/
+rm yolo26n.pt
+```
+
 ### Pruebas y lint
 
 | Dónde | Pruebas | Lint | Build |

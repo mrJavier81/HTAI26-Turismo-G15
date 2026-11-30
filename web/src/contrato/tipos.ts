@@ -259,6 +259,27 @@ export interface RespuestaCheckout {
   codigo_perfil: string;
 }
 
+// --- Recepción · SPEC-025 ---
+
+export interface RespuestaCrearEstancia {
+  estancia: Estancia;
+  codigo: string; // seis cifras, el que el huésped escribe al vincular
+}
+
+export interface ObjetosPorNivel {
+  imprescindible: number;
+  importante: number;
+  secundario: number;
+}
+
+export interface ResumenEstancia {
+  estancia: Estancia;
+  codigo: string;
+  ultima_intervencion: UltimaIntervencion | null;
+  objetos: ObjetosPorNivel; // cuántos, sin alias ni posición
+  avisos: number; // cuántos ha recibido el huésped, sin su texto
+}
+
 // --- §6: cuerpos de las peticiones ---
 
 export interface CuerpoVincular {
@@ -308,4 +329,10 @@ export interface CuerpoCheckout {
 
 export interface CuerpoCargarPerfil {
   codigo_perfil: string;
+}
+
+export interface CuerpoCrearEstancia {
+  habitacion_id: string;
+  desde: string; // "2026-12-03"
+  hasta: string;
 }

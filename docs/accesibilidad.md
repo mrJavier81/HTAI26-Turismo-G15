@@ -182,8 +182,8 @@ Una vez con VoiceOver en Safari (iPhone) y otra con TalkBack en Chrome (Android)
 2. **Se oye** «Vincula tu estancia». Escribe `000000` y pulsa «Vincular». **Se oye** el error entero y el foco vuelve al campo, con lo escrito.
 3. Pega `214001` y pulsa «Vincular». **Se oye** «Privacidad y tus datos».
 4. Responde «Sí, uso lector de pantalla». El foco pasa a «Escuchar». Púlsalo: **se oye** el texto de privacidad una sola vez.
-5. Abre «Borrar mis datos ahora». **Se oye** el diálogo y el foco está en «Cancelar». Cancela: el foco vuelve al botón.
-6. Pulsa «Aceptar y continuar». **Se oye** «Tu habitación».
+5. Pulsa «Aceptar y continuar». **Se oye** «Tu habitación». En la pantalla inicial de Privacidad solo se pide consentimiento para la estancia.
+6. Abre «Privacidad» desde el inicio y pulsa «Borrar mis datos ahora». **Se oye** el diálogo y el foco está en «Cancelar». Cancela y comprueba que el foco vuelve al botón. Pulsa «Volver a tu habitación».
 7. Pulsa «Escuchar» y «Repetir el último aviso». **Se oye** una sola voz cada vez.
 8. Pulsa «Abrir lector QR» y acerca el móvil a la puerta de la 214. **Se oye** el tono y después el estado de la habitación. Con la de la 216, **se oye** «Esta es la 216. Tu habitación es la 214».
 9. Con `/huesped` abierto y sin tocar nada, otra persona cierra una limpieza desde `/personal`. **Se oye** el aviso en 15 segundos o menos, una vez.
@@ -191,6 +191,8 @@ Una vez con VoiceOver en Safari (iPhone) y otra con TalkBack en Chrome (Android)
 11. Pulsa «Cambiar de rol» y recorre la portada hasta el final. **No se oye** nada de lo que se dijo en el inicio del huésped.
 
 Sin lector de pantalla, en cualquiera de los dos móviles: responde «No, que me hable la app» en el paso 4. **Se oye** «Voz de la app activada» por el altavoz, en español, y después los pasos 7 a 9.
+
+Para la salida y la vuelta, sigue el recorrido de la [SPEC-023](../specs/023-checkout-perfil.md#avance-y-verificación). Incluye escuchar y copiar el código de vinculación en su pantalla propia y volver al menú principal con las dos opciones de salida.
 
 ### B. Personal, con TalkBack
 

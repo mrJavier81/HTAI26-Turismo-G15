@@ -14,11 +14,13 @@ import type {
   ClaseObjeto,
   CuerpoConfirmacion,
   CuerpoPaso,
+  Deteccion,
   Estancia,
   Habitacion,
   Intervencion,
   ItemChecklist,
   ObjetoEstancia,
+  ObjetoPerfil,
   PasoChecklist,
   Perfil,
   RespuestaCerrar,
@@ -30,7 +32,8 @@ import {
   type EstanciaSemilla,
   type HabitacionSemilla,
 } from "./semilla";
-import { guardarCodigoEstancia, leerRol } from "./sesion";
+import { guardarEnDispositivo, leerDelDispositivo } from "../comun/dispositivo";
+import { guardarCodigoEstancia, leerCodigoEstancia, leerRol } from "./sesion";
 
 /** Frase fija del mock. En la API la genera el servidor (SPEC-006). */
 const RESUMEN_VOZ_MOCK = "Habitación 214. Todavía no hay ninguna revisión.";
@@ -137,7 +140,10 @@ function avisosMock(): Aviso[] {
         ]
       : [];
   });
-  return [...fijos, ...nuevos];
+  const { finalizadas } = leerSalidasDeEstancia();
+  return [...fijos, ...nuevos].filter(
+    (aviso) => !finalizadas.includes(aviso.estancia_id),
+  );
 }
 
 function buscarHabitacion(habitacionId: string): HabitacionSemilla {
@@ -152,6 +158,11 @@ function buscarEstancia(estanciaId: string): EstanciaSemilla {
   const estancia = semilla.estancias.find((e) => e.id === estanciaId);
   if (!estancia)
     throw new FalloApi(404, `No existe la estancia ${estanciaId}.`);
+  if (leerSalidasDeEstancia().finalizadas.includes(estanciaId))
+    throw new FalloApi(
+      410,
+      "Esta estancia ha terminado. Vincula tu nueva estancia.",
+    );
   return estancia;
 }
 
@@ -172,7 +183,7 @@ function comoEstancia(estancia: EstanciaSemilla): Estancia {
 /**
  * Antes de la primera intervención: los objetos del hotel en su sitio por
  * defecto, o donde pida el perfil, y los personales del perfil que tienen
- * zona (SPEC-019). El mock no recuerda lo que fija la captura de entrada.
+ * zona (SPEC-019).
  */
 function objetosIniciales(
   habitacion: HabitacionSemilla,
@@ -264,6 +275,62 @@ const PERFIL_VACIO: Perfil = {
   pasos_despejados: [],
   preferencias: { avisar_antes: false, no_tocar: [] },
 };
+
+interface SalidasDeEstancia {
+  finalizadas: string[];
+  perfiles: Record<string, ObjetoPerfil[]>;
+}
+const CLAVE_CHECKOUT = "mi-sitio:mock-checkout";
+function leerSalidasDeEstancia(): SalidasDeEstancia {
+  const texto = leerDelDispositivo(CLAVE_CHECKOUT);
+  return texto ? JSON.parse(texto) : { finalizadas: [], perfiles: {} };
+}
+
+function exigirHuesped(estancia: EstanciaSemilla) {
+  if (leerRol() !== "huesped" || leerCodigoEstancia() !== estancia.codigo)
+    throw new FalloApi(403, "Vuelve a vincular tu estancia para continuar.");
+}
+
+function objetosParaVolver(estancia: EstanciaSemilla): ObjetoPerfil[] {
+  const perfil = perfilDe(estancia);
+  const objetos = new Map(
+    (perfil?.objetos ?? []).map((o) => [o.clase, structuredClone(o)]),
+  );
+  const hotel = buscarHabitacion(estancia.habitacion_id).objetos_hotel;
+  const trabajos = leerTrabajos();
+  for (const intervencion of leerIntervenciones()) {
+    if (
+      intervencion.estancia_id !== estancia.id ||
+      intervencion.fase === "entrada"
+    )
+      continue;
+    const entrada = trabajos[intervencion.id]?.entrada;
+    if (!entrada) continue;
+    for (const objeto of objetos.values()) {
+      if (objeto.zona_id && Object.hasOwn(entrada, objeto.zona_id)) {
+        objeto.zona_id = null;
+        objeto.posicion = null;
+      }
+    }
+    for (const [zona_id, detecciones] of Object.entries(entrada)) {
+      for (const deteccion of detecciones) {
+        if (!Object.hasOwn(CON_ARTICULO, deteccion.clase)) continue;
+        const clase = deteccion.clase as ClaseObjeto;
+        const original = hotel.find((o) => o.clase === clase);
+        const anterior = objetos.get(clase);
+        objetos.set(clase, {
+          clase,
+          origen: anterior?.origen ?? (original ? "hotel" : "personal"),
+          nivel: anterior?.nivel ?? original?.nivel ?? "importante",
+          noche: anterior?.noche ?? original?.noche ?? false,
+          zona_id,
+          posicion: deteccion.posicion,
+        });
+      }
+    }
+  }
+  return [...objetos.values()];
+}
 
 // --- Intervenciones (SPEC-010) ---
 //
@@ -470,6 +537,10 @@ function anotarSalida(intervencionId: string, zonaId: string): void {
   const salidas = leerSalidas();
   const veces = (salidas[intervencionId] ??= {});
   veces[zonaId] = (veces[zonaId] ?? 0) + 1;
+  guardarSalidas(salidas);
+}
+
+function guardarSalidas(salidas: Salidas) {
   salidasEnMemoria = salidas;
   try {
     localStorage.setItem(CLAVE_SALIDAS, JSON.stringify(salidas));
@@ -486,6 +557,7 @@ function anotarSalida(intervencionId: string, zonaId: string): void {
 // daría la API (SPEC-006) y el aviso del cierre es fijo.
 
 interface TrabajoMock {
+  entrada?: Record<string, Deteccion[]>;
   /** Por `objeto_id`: la última confirmación sustituye a la anterior. */
   confirmaciones: Record<string, CuerpoConfirmacion>;
   /** Por `paso_id`. */
@@ -511,6 +583,10 @@ function cambiarTrabajo(
 ): void {
   const trabajos = leerTrabajos();
   cambio((trabajos[intervencionId] ??= { confirmaciones: {}, pasos: {} }));
+  guardarTrabajos(trabajos);
+}
+
+function guardarTrabajos(trabajos: Trabajos) {
   trabajosEnMemoria = trabajos;
   try {
     localStorage.setItem(CLAVE_TRABAJOS, JSON.stringify(trabajos));
@@ -754,7 +830,10 @@ export function crearClienteMock(): ClienteApi {
             "Ese código no existe. Revisa las seis cifras del mensaje de tu reserva.",
           );
         }
-        if (estancia.estado === "finalizada") {
+        if (
+          estancia.estado === "finalizada" ||
+          leerSalidasDeEstancia().finalizadas.includes(estancia.id)
+        ) {
           throw new FalloApi(410, "Esa estancia ya ha terminado.");
         }
         guardarCodigoEstancia(codigo);
@@ -762,6 +841,64 @@ export function crearClienteMock(): ClienteApi {
           estancia: comoEstancia(estancia),
           habitacion: comoHabitacion(buscarHabitacion(estancia.habitacion_id)),
         };
+      }),
+
+    checkout: (estanciaId, cuerpo) =>
+      responder(() => {
+        const estancia = buscarEstancia(estanciaId);
+        exigirHuesped(estancia);
+        const salidas = leerSalidasDeEstancia();
+        let codigo: string | null = null;
+        if (cuerpo.perfil === "guardar") {
+          const letras = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+          do {
+            codigo =
+              "MS-" +
+              Array.from(
+                crypto.getRandomValues(new Uint8Array(6)),
+                (n) => letras[n % letras.length],
+              ).join("");
+          } while (Object.hasOwn(salidas.perfiles, codigo));
+          salidas.perfiles[codigo] = objetosParaVolver(estancia);
+        }
+        salidas.finalizadas.push(estanciaId);
+        guardarEnDispositivo(CLAVE_CHECKOUT, JSON.stringify(salidas));
+        guardarPerfilMock(estanciaId, PERFIL_VACIO);
+        const intervenciones = leerIntervenciones();
+        const trabajos = leerTrabajos();
+        const capturas = leerSalidas();
+        for (const i of intervenciones.filter(
+          (i) => i.estancia_id === estanciaId,
+        )) {
+          delete trabajos[i.id];
+          delete capturas[i.id];
+        }
+        guardarTrabajos(trabajos);
+        guardarSalidas(capturas);
+        guardarIntervenciones(
+          intervenciones.filter((i) => i.estancia_id !== estanciaId),
+        );
+        return codigo ? { codigo_perfil: codigo } : null;
+      }),
+    cargarPerfil: (estanciaId, cuerpo) =>
+      responder(() => {
+        exigirHuesped(buscarEstancia(estanciaId));
+        const salidas = leerSalidasDeEstancia();
+        const codigo = cuerpo.codigo_perfil.trim().toUpperCase();
+        if (!Object.hasOwn(salidas.perfiles, codigo))
+          throw new FalloApi(
+            404,
+            "Ese código de vinculación no existe. Revísalo y vuelve a intentarlo.",
+          );
+        if (leerIntervenciones().some((i) => i.estancia_id === estanciaId))
+          throw new FalloApi(
+            409,
+            "La habitación ya tiene una intervención. Consulta tu perfil desde el inicio.",
+          );
+        const perfil = structuredClone(PERFIL_VACIO);
+        perfil.objetos = salidas.perfiles[codigo];
+        guardarPerfilMock(estanciaId, perfil);
+        return perfil;
       }),
 
     estado: (estanciaId) =>
@@ -785,7 +922,10 @@ export function crearClienteMock(): ClienteApi {
       responder(() => {
         const habitacion = buscarHabitacion(habitacionId);
         const estancia = semilla.estancias.find(
-          (e) => e.habitacion_id === habitacionId && e.estado === "activa",
+          (e) =>
+            e.habitacion_id === habitacionId &&
+            e.estado === "activa" &&
+            !leerSalidasDeEstancia().finalizadas.includes(e.id),
         );
         const perfil = estancia ? perfilDe(estancia) : null;
         return {
@@ -845,7 +985,7 @@ export function crearClienteMock(): ClienteApi {
         }
         const lista = leerIntervenciones();
         const nueva: Intervencion = {
-          id: `int-mock-${lista.length + 1}`,
+          id: `int-mock-${crypto.randomUUID()}`,
           estancia_id: estancia.id,
           rol: leerRol() === "mantenimiento" ? "mantenimiento" : "limpieza",
           fase: "entrada",
@@ -858,12 +998,19 @@ export function crearClienteMock(): ClienteApi {
         return structuredClone(nueva);
       }),
 
-    capturarEntrada: (intervencionId, zonaId) =>
-      responder(() =>
-        cambiarIntervencion(intervencionId, (intervencion) =>
-          capturarZona(intervencion, zonaId),
-        ),
-      ),
+    capturarEntrada: (intervencionId, zonaId, cuerpo) =>
+      responder(() => {
+        const actualizada = cambiarIntervencion(
+          intervencionId,
+          (intervencion) => capturarZona(intervencion, zonaId),
+        );
+        cambiarTrabajo(intervencionId, (trabajo) => {
+          (trabajo.entrada ??= {})[zonaId] = structuredClone(
+            cuerpo.detecciones,
+          );
+        });
+        return actualizada;
+      }),
 
     // Fija la fase y devuelve el checklist fijo con todo pendiente.
     fijarEntrada: (intervencionId) =>
@@ -1055,7 +1202,5 @@ export function crearClienteMock(): ClienteApi {
           (a) => a.id === avisoId || a.id === `${avisoId}-deshecho`,
         );
       }),
-    checkout: noEstaEnElMock("checkout"),
-    cargarPerfil: noEstaEnElMock("cargarPerfil"),
   };
 }

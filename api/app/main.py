@@ -1,5 +1,6 @@
 """Punto de entrada de la API: `uvicorn app.main:app --reload` desde api/."""
 
+from asyncio import Lock
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -16,6 +17,7 @@ async def ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
     # Si la semilla no encaja con el contrato, la API no arranca.
     app.state.semilla = cargar_semilla()
     app.state.almacen = AlmacenMemoria()
+    app.state.turno_almacen = Lock()
     yield
 
 

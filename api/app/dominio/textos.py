@@ -290,6 +290,9 @@ SIN_RESOLVER = frozenset({"pendiente", "falta", "movido"})
 imprescindibles sin resolver no dejan cerrar)."""
 
 NOTA_SIN_CONFIRMAR = "no se ha podido confirmar"
+CODIGO_VINCULACION_DESCONOCIDO = (
+    "Ese código de vinculación no existe. Revísalo y vuelve a intentarlo."
+)
 """La `nota` de un objeto que se cierra sin confirmar. El texto que escribe el
 personal no llega al huésped por ningún sitio."""
 

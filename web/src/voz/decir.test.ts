@@ -12,6 +12,7 @@ import {
 
 class FraseFalsa {
   text: string;
+  rate = 1;
   lang = "";
   voice: { lang: string } | null = null;
   constructor(texto: string) {
@@ -102,6 +103,17 @@ describe("decir", () => {
 
     expect(urgente.textContent).toBe("No hay conexión con el servidor.");
     expect(educada.textContent).toBe("");
+  });
+
+  it("la velocidad de una lectura se conserva al repetirla", () => {
+    guardarPreferenciaVoz("activada");
+    decir("Eme. Ese. Guion.", { velocidad: 0.75 });
+    repetir();
+    decir("Otra lectura.");
+
+    expect(sintesis.speak.mock.calls.map(([frase]) => frase.rate)).toEqual([
+      0.75, 0.75, 1,
+    ]);
   });
 
   it("repetir vuelve a decir lo último, también en voz alta", () => {

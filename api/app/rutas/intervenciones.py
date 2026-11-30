@@ -251,6 +251,10 @@ def fijar(
     intervencion.fase = "salida"
     intervencion.zonas_capturadas = []
     almacen.guardar_intervencion(intervencion)
+    trabajo.fijar_referencias_perfil(
+        objetos, estancia.perfil if estancia else None, intervencion.zonas
+    )
+    almacen.guardar_trabajo(intervencion.id, trabajo)
     return _checklist(almacen, intervencion, trabajo)
 
 

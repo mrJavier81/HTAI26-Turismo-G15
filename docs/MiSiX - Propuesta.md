@@ -125,7 +125,7 @@ Resultado: cada habitación tiene plano, zonas etiquetadas, riesgos y descripci�
 
 Lucía activa el servicio al reservar y, si quiere, prepara su perfil desde casa en unos 10 minutos. Si no lo hace, el servicio funciona igual: la referencia será lo que ella deje en la habitación.
 
-1. **Activa el servicio.** Marca "Quiero MiSiX" y recibe su código de estancia. Si ya tiene perfil, lo carga con su código de perfil.
+1. **Activa el servicio.** Marca "Quiero MiSiX" y recibe su código de estancia. Si ya tiene perfil, puede cargarlo con su código de vinculación después de vincular la reserva y aceptar Privacidad.
 2. **Elige cómo usar la app.** La app detecta el lector de pantalla y ofrece tres modos:
     - **Lista** (recomendado con lector): estancias → zonas → qué hay en cada una.
     - **Plano táctil**: cada casilla es un elemento con su etiqueta; el móvil vibra al cruzar una pared o un mueble.
@@ -136,7 +136,7 @@ Lucía activa el servicio al reservar y, si quiere, prepara su perfil desde casa
 5. **Coloca cada objeto** con una frase relativa ("al alcance desde la cama, por el lado del que me levanto") o en la cuadrícula. Es solo el punto de partida.
 6. **Marca las zonas despejadas:** "el camino de la cama al baño, siempre libre".
 7. **Indica sus preferencias de servicio:** avisarle antes de limpiar, franja horaria, "no tocar la mesilla".
-8. **Da su consentimiento.** La app explica en voz alta qué se guarda, quién lo ve y cuánto tiempo. Elige "solo esta estancia" o "guardar para próximas veces".
+8. **Da su consentimiento.** La app explica en voz alta qué se guarda, quién lo ve y cuánto tiempo. Acepta o rechaza el uso durante la estancia. En el MVP, decide si conserva el perfil al finalizar.
 
 **Qué recibe el hotel:** "Estancia del 3 al 7 · MiSiX · 6 objetos · 1 imprescindible · 2 zonas despejadas · avisar antes de limpiar". Ningún dato de salud ni de discapacidad. Si hay perfil, Rosa prepara la habitación según él, la escanea y queda marcada como "lista".
 
@@ -200,8 +200,10 @@ Al irse, Lucía decide qué pasa con su perfil, y por defecto se borra. Si lo gu
 
 **Check-out**
 
+En el MVP, al finalizar se ofrece borrar o guardar las ubicaciones. Si guarda, recibe un código de vinculación en una pantalla propia con opciones para copiarlo y escucharlo. Los dos resultados ofrecen volver al menú principal. Las demás opciones de esta propuesta quedan fuera de la [SPEC-023](../specs/023-checkout-perfil.md).
+
 1. **¿Te dejas algo?** Un último barrido por zonas detecta objetos que siguen en la habitación: "Tu cargador sigue en la mesilla derecha".
-2. **¿Qué hacemos con tu perfil?** Guardarlo en su código de perfil (vale en cualquier hotel), guardarlo solo en este hotel o borrarlo. Si no responde, se borra.
+2. **¿Qué hacemos con tu perfil?** Guardarlo en su código de vinculación (vale en cualquier hotel), guardarlo solo en este hotel o borrarlo. Si no responde, se borra.
 3. **El hotel borra su copia** al hacer el check-out. Solo conserva un registro sin datos personales (habitación, fecha, número de avisos).
 
 **Nueva estancia, otra habitación**
@@ -545,7 +547,7 @@ flowchart LR
     class H actor
 ```
 
-- En CU-51 hay tres opciones: guardar en el código de perfil (vale en cualquier hotel), guardar solo en este hotel o borrar. Si el huésped no responde, se borra.
+- En CU-51 hay tres opciones: guardar en el código de vinculación (vale en cualquier hotel), guardar solo en este hotel o borrar. Si el huésped no responde, se borra.
 - Lo que se guarda es la última distribución que dejó en la habitación, no la que preparó desde casa.
 - CU-53 está disponible en cualquier momento, no solo en el check-out.
 - CU-54 traduce cada ubicación relativa a la nueva habitación, también si es simétrica. CU-55 solo aparece cuando no puede resolverlo: "Este lavabo solo tiene repisa a la izquierda. ¿Dejo ahí el neceser?".

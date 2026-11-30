@@ -140,5 +140,8 @@ export function crearClienteReal(
       pedir("POST", ruta`/estancias/${estanciaId}/checkout`, cuerpo),
     cargarPerfil: (estanciaId, cuerpo) =>
       pedir("POST", ruta`/estancias/${estanciaId}/perfil/cargar`, cuerpo),
+
+    crearEstancia: (cuerpo) => pedir("POST", "/estancias", cuerpo),
+    estancias: () => pedir("GET", "/estancias"),
   };
 }

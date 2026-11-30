@@ -11,6 +11,7 @@ import type {
   CuerpoCheckout,
   CuerpoConfirmacion,
   CuerpoConsentimiento,
+  CuerpoCrearEstancia,
   CuerpoIntervencion,
   CuerpoPaso,
   Estado,
@@ -21,7 +22,9 @@ import type {
   Perfil,
   RespuestaCerrar,
   RespuestaCheckout,
+  RespuestaCrearEstancia,
   RespuestaVincular,
+  ResumenEstancia,
   Salud,
 } from "../contrato/tipos";
 import { crearClienteMock } from "./mock";
@@ -86,6 +89,10 @@ export interface ClienteApi {
     cuerpo: CuerpoCheckout,
   ): Promise<RespuestaCheckout | null>;
   cargarPerfil(estanciaId: string, cuerpo: CuerpoCargarPerfil): Promise<Perfil>;
+
+  // --- Recepción · SPEC-025 ---
+  crearEstancia(cuerpo: CuerpoCrearEstancia): Promise<RespuestaCrearEstancia>;
+  estancias(): Promise<ResumenEstancia[]>;
 }
 
 export const URL_API_POR_DEFECTO = "http://localhost:8000";

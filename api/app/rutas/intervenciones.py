@@ -34,6 +34,7 @@ from app.dominio.intervencion import (
     con_confirmacion,
     construir_checklist,
     fijar_referencia,
+    objetos_que_ve,
     objetos_sin_encontrar,
     todo_en_su_sitio,
 )
@@ -163,7 +164,7 @@ def abrir(
         return abierta
     if estancia.estado != "activa":
         raise _conflicto(
-            "Esta estancia no está activa: no hay nada que revisar con Mi Sitio."
+            "Esta estancia no está activa: no hay nada que revisar con MiSiX."
         )
 
     habitacion = buscar_habitacion(almacen, estancia.habitacion_id)
@@ -230,12 +231,19 @@ def fijar(
         trabajo.entrada,
         zonas,
         estancia.perfil if estancia else None,
+        # Mantenimiento no toca los objetos personales (SPEC-022).
+        solo_hotel=intervencion.rol == "mantenimiento",
     )
     almacen.guardar_objetos(intervencion.estancia_id, objetos)
     if estancia and estancia.perfil:
         # Lo que deja el huésped manda: el perfil se actualiza solo (SPEC-020).
+        # Mantenimiento no ha mirado lo personal: lo que haya anotado de antes
+        # no cuenta como visto en esta captura (SPEC-022).
         estancia.perfil, cambios = cambios_del_perfil(
-            estancia.id, estancia.perfil, objetos, intervencion.zonas
+            estancia.id,
+            estancia.perfil,
+            objetos_que_ve(intervencion.rol, objetos),
+            intervencion.zonas,
         )
         if cambios:
             almacen.guardar_estancia(estancia)
@@ -243,6 +251,10 @@ def fijar(
     intervencion.fase = "salida"
     intervencion.zonas_capturadas = []
     almacen.guardar_intervencion(intervencion)
+    trabajo.fijar_referencias_perfil(
+        objetos, estancia.perfil if estancia else None, intervencion.zonas
+    )
+    almacen.guardar_trabajo(intervencion.id, trabajo)
     return _checklist(almacen, intervencion, trabajo)
 
 

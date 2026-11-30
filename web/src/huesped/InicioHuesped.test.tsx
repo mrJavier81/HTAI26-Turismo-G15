@@ -116,7 +116,7 @@ describe("InicioHuesped", () => {
     guardarPreferenciaVoz("desactivada");
     await pintar();
 
-    expect(document.title).toBe("Tu habitación · Mi Sitio");
+    expect(document.title).toBe("Tu habitación · MiSiX");
     expect(contenedor.querySelector("h1")?.textContent).toBe("Tu habitación");
     expect(contenedor.querySelector(".resumen")?.textContent).toBe(
       "Habitación 214. Todavía no hay ninguna revisión.",

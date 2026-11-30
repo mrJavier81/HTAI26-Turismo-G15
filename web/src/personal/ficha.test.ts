@@ -309,9 +309,9 @@ describe("anuncioFicha", () => {
     ).toMatch(/ Hay una intervención abierta, en la captura de salida\.$/);
   });
 
-  it("sin estancia activa, dice que no tiene Mi Sitio", () => {
+  it("sin estancia activa, dice que no tiene MiSiX", () => {
     expect(anuncioFicha(habitacion, ficha({ estancia_id: null }))).toBe(
-      "Habitación 214. Esta habitación no tiene Mi Sitio.",
+      "Habitación 214. Esta habitación no tiene MiSiX.",
     );
   });
 
@@ -320,7 +320,7 @@ describe("anuncioFicha", () => {
       "Etiqueta leída. Ficha de la habitación 214: 1 imprescindible, 2 zonas de paso, avisar antes de entrar.",
     );
     expect(anuncioFicha(habitacion, ficha({ estancia_id: null }), true)).toBe(
-      "Etiqueta leída. Habitación 214. Esta habitación no tiene Mi Sitio.",
+      "Etiqueta leída. Habitación 214. Esta habitación no tiene MiSiX.",
     );
   });
 });

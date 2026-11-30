@@ -155,6 +155,10 @@ def test_abrir_en_una_estancia_que_no_esta_activa_da_409(cliente):
     respuesta = cliente.post("/estancias/est-vuelta/intervenciones", headers=LIMPIEZA)
 
     assert respuesta.status_code == 409
+    # El nombre de la app, tal como se ve en la web (SPEC-029).
+    assert respuesta.json()["detail"] == (
+        "Esta estancia no está activa: no hay nada que revisar con MiSiX."
+    )
 
 
 def test_la_ficha_muestra_la_intervencion_abierta(cliente):

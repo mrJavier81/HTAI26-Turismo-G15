@@ -6,8 +6,7 @@ export function NoEncontrada() {
   return (
     <Pantalla titulo="Página no encontrada">
       <p>
-        Esta dirección no existe en Mi Sitio. Puede que el enlace esté mal
-        escrito.
+        Esta dirección no existe en MiSiX. Puede que el enlace esté mal escrito.
       </p>
       <p>
         <Link className="enlace-suelto" to="/">

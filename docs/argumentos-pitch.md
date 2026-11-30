@@ -1,12 +1,12 @@
 # Argumentos para el pitch
 
-El banco de argumentos de Mi Sitio: frases, datos y momentos que pueden servir en los tres minutos del pitch. No es el guion: el guion sale de aquí y va en `docs/pitch.md` (SPEC-016).
+El banco de argumentos de MiSiX: frases, datos y momentos que pueden servir en los tres minutos del pitch. No es el guion: el guion sale de aquí y va en `docs/pitch.md` (SPEC-016).
 
 Cada spec que aporte algo que se pueda contar lo añade en [«Por spec»](#por-spec) al cerrarse. **Solo lo comprobado.** Lo que esté por medir se marca así.
 
 ## La idea en una frase
 
-> Mi Sitio es un servicio que cualquier hotel puede ofrecer con un móvil y unas etiquetas: limpieza hace una foto por zona al entrar y otra al salir, la app ve qué se ha movido y no deja cerrar la habitación hasta que lo imprescindible y los caminos están en su sitio. Después, el huésped escanea la puerta y oye «Todo en su sitio».
+> MiSiX es un servicio que cualquier hotel puede ofrecer con un móvil y unas etiquetas: limpieza hace una foto por zona al entrar y otra al salir, la app ve qué se ha movido y no deja cerrar la habitación hasta que lo imprescindible y los caminos están en su sitio. Después, el huésped escanea la puerta y oye «Todo en su sitio».
 
 ## Lo que sabemos del pitch
 
@@ -29,8 +29,8 @@ Cada spec que aporte algo que se pueda contar lo añade en [«Por spec»](#por-s
 
 Usarlos demuestra que hemos escuchado (fuente: [la transcripción del reto](claude_transcipcion_ideas.md)).
 
-- **«La habitación que recuerda»**: es el nombre del reto. Mi Sitio es la forma de que la habitación recuerde.
-- **«Cuando se actúa sobre un 10 %, acabas llegando al 90 %.»** Mi Sitio sirve a personas ciegas o con baja visión, mayores, con movilidad reducida… y a cualquiera que sea despistado.
+- **«La habitación que recuerda»**: es el nombre del reto. MiSiX es la forma de que la habitación recuerde.
+- **«Cuando se actúa sobre un 10 %, acabas llegando al 90 %.»** MiSiX sirve a personas ciegas o con baja visión, mayores, con movilidad reducida… y a cualquiera que sea despistado.
 - **Benidorm, primer Destino Turístico Inteligente del mundo.** Su eje de accesibilidad pasó del 62 % al **83 % en 2024**, y fue **mejor destino accesible e inclusivo de España** en los premios de FITUR de 2024.
 - **El turismo accesible es de los más fieles.** Argumento directo de negocio para el hotel.
 - **NaviLens:** Benidorm fue la primera ciudad en apostar por NaviLens; la segunda, Nueva York. Hoy usamos QR; mañana, las mismas etiquetas con NaviLens.
@@ -40,7 +40,7 @@ Usarlos demuestra que hemos escuchado (fuente: [la transcripción del reto](clau
 
 ## Para el hotel: por qué lo compraría
 
-- **Poco tiempo extra para el personal.** La propuesta estima uno o dos minutos más por habitación, y solo en las que tienen Mi Sitio. *Por medir con cronómetro (SPEC-016): hasta entonces, decirlo como estimación.*
+- **Poco tiempo extra para el personal.** La propuesta estima uno o dos minutos más por habitación, y solo en las que tienen MiSiX. *Por medir con cronómetro (SPEC-016): hasta entonces, decirlo como estimación.*
 - **Pocos toques.** Una foto por zona y «Aceptar»; botones grandes que se pulsan con guantes (56 px o más para el personal).
 - **Barato.** El móvil del personal y unas etiquetas impresas. No hay que instalar nada en la habitación ni integrarlo con el sistema del hotel; si se quiere, tiene una API.
 - **Sirve a un hotel de 20 habitaciones y a uno de 500**, y a otros destinos además de Benidorm.
@@ -82,7 +82,7 @@ La mentora pidió no hablar de código en el pitch. Esto es para quien pregunte 
 | Pregunta | Respuesta corta |
 | --- | --- |
 | ¿Lo habéis probado con personas ciegas? | No hemos podido. Lo hemos probado con VoiceOver y TalkBack sin mirar la pantalla, y es lo siguiente que haríamos con un hotel |
-| ¿No es más trabajo para limpieza? | Una foto por zona al entrar y al salir, y solo en las habitaciones con Mi Sitio. *Dato medido: por añadir* |
+| ¿No es más trabajo para limpieza? | Una foto por zona al entrar y al salir, y solo en las habitaciones con MiSiX. *Dato medido: por añadir* |
 | ¿Y si la IA falla? | Siempre hay salida manual: elegir la zona, añadir el objeto o confirmar con «Hecho» |
 | ¿Qué pasa con las fotos? | No salen del móvil. Al servidor solo llega qué objeto está en qué zona y en qué posición |
 | ¿Por qué QR y no NaviLens? | El QR funciona hoy con cualquier móvil. Las mismas etiquetas pueden ser NaviLens, que Benidorm ya usa |
@@ -106,4 +106,6 @@ Lo añade cada spec al cerrarse, si aporta algo que se pueda contar: el argument
 | 018 | **Recorrido guiado sin acompañante**, con referencias táctiles («hasta tocar el pie de la cama») y no en pasos, que no sirven a quien va en silla de ruedas | Probado en el móvil | Lucía entra y la app la lleva hasta su mesilla |
 | 021 | **Un tropiezo menos de noche:** con una silla en el camino de la cama al baño no se puede cerrar la habitación, y la app dice qué hay y qué hacer: «Hay una silla en el paso de la cama al baño. Apártala y repite la foto». La foto del paso tampoco sale del móvil | Pruebas de la API y de la pantalla; recorrido en Edge con la API real y el detector real, con el registro de red: solo sube `{ despejado, obstaculos }`. probado en el móvil con una silla real | Se deja una silla en el paso y la app no deja cerrar |
 | 025 | **Para el hotel, dar de alta a un huésped es un paso:** recepción elige habitación y fechas y le da un código de seis cifras. Desde el panel ve cuándo se revisó cada habitación y cuántos avisos ha recibido el huésped, pero nunca sus preferencias ni dónde deja sus cosas | Pruebas de la API (otro rol no puede entrar; el resumen no lleva perfil ni texto de avisos) y auditoría de accesibilidad del panel | Marta crea la estancia y el código pasa al móvil de Lucía |
+| 022 | **También después de una reparación:** mantenimiento cambia el mando y el huésped oye qué se ha cambiado y dónde está: «Se ha sustituido el mando; está en la mesilla derecha, delante a la izquierda». Y mantenimiento no llega a saber qué son las cosas del huésped: las ve como «no tocar» | Pruebas de la API y de la pantalla; recorrido en Edge con la API real y el registro de red: ninguna respuesta a mantenimiento dice qué es lo personal. **Por comprobar:** oír el cierre con lector de pantalla | Variante del final, tras una reparación |
 | 028 | Nunca información falsa: «No se ha encontrado el mando» en vez de «Todo en su sitio» | Pruebas y Chrome de Android | Variante del final |
+| 023 | Al salir, el huésped decide si guarda las ubicaciones de sus objetos para volver con ellas. El hotel borra los datos de la estancia | Prueba de ida y vuelta con la API y recorrido con teclado | Al salir copia o escucha el código de vinculación y vuelve al menú. En la siguiente visita vincula su reserva y usa ese código para recuperar sus ubicaciones |

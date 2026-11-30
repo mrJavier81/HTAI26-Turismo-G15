@@ -1,9 +1,10 @@
 """El almacén en memoria: diccionarios que se rellenan con la semilla al arrancar."""
 
+import secrets
 from collections.abc import Callable
 
 from app.almacen.base import EstanciaGuardada
-from app.contrato import Aviso, Intervencion, ObjetoEstancia
+from app.contrato import Aviso, Intervencion, ObjetoEstancia, ObjetoPerfil
 from app.dominio.estancia import objetos_iniciales
 from app.dominio.intervencion import TrabajoIntervencion
 from app.dominio.perfil import CambioPerfil
@@ -20,6 +21,7 @@ class AlmacenMemoria:
     def reiniciar(self) -> None:
         semilla = self._cargar()
         self._habitaciones = {h.id: h for h in semilla.habitaciones}
+        self._perfiles_para_volver: dict[str, list[ObjetoPerfil]] = {}
         self._estancias = {e.id: e for e in semilla.estancias}
         # Antes de la primera intervención: los objetos del hotel en su sitio.
         self._objetos = {
@@ -62,6 +64,26 @@ class AlmacenMemoria:
         self._estancias[estancia.id] = estancia.model_copy(deep=True)
 
     # --- Objetos ---
+
+    def guardar_para_volver(self, objetos: list[ObjetoPerfil]) -> str:
+        while True:
+            codigo = "MS-" + "".join(
+                secrets.choice("23456789ABCDEFGHJKLMNPQRSTUVWXYZ") for _ in range(6)
+            )
+            if codigo not in self._perfiles_para_volver:
+                self._perfiles_para_volver[codigo] = [
+                    o.model_copy(deep=True) for o in objetos
+                ]
+                return codigo
+
+    def recuperar_para_volver(self, codigo: str) -> list[ObjetoPerfil] | None:
+        objetos = self._perfiles_para_volver.get(codigo)
+        return None if objetos is None else [o.model_copy(deep=True) for o in objetos]
+
+    def borrar_intervenciones(self, estancia_id: str) -> None:
+        for intervencion in self.intervenciones(estancia_id):
+            self._trabajos.pop(intervencion.id, None)
+            del self._intervenciones[intervencion.id]
 
     def objetos(self, estancia_id: str) -> list[ObjetoEstancia]:
         return [o.model_copy(deep=True) for o in self._objetos.get(estancia_id, [])]

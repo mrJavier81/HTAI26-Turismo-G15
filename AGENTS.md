@@ -38,7 +38,7 @@ Viene de las bases del reto. Detalle en [`specs/FUNDAMENTOS.md`](specs/FUNDAMENT
 1. Repasa los criterios uno a uno. Di cuáles has comprobado y cómo, y cuáles no has podido comprobar (por ejemplo, los que piden un móvil o un lector de pantalla). No des por bueno lo que no has comprobado.
 2. Pasa las pruebas, el lint y la build.
 3. Marca las tareas verificadas y pon `estado: hecha` cuando se hayan comprobado todos los criterios.
-4. **Piensa en el pitch.** Si la spec aporta algo que ayude a vender Mi Sitio (al hotel, al huésped o al jurado), añádelo en «Por spec» de [`docs/argumentos-pitch.md`](docs/argumentos-pitch.md): el argumento en una frase, lo que lo respalda y el momento del vídeo en que se ve. Solo lo comprobado, y sin hablar de código. Si no aporta nada que contar, no lo fuerces.
+4. **Piensa en el pitch.** Si la spec aporta algo que ayude a vender MiSiX (al hotel, al huésped o al jurado), añádelo en «Por spec» de [`docs/argumentos-pitch.md`](docs/argumentos-pitch.md): el argumento en una frase, lo que lo respalda y el momento del vídeo en que se ve. Solo lo comprobado, y sin hablar de código. Si no aporta nada que contar, no lo fuerces.
 5. No fusiones PR: lo hace una persona después de la revisión.
 
 ## Git

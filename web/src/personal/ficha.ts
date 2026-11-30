@@ -115,7 +115,7 @@ export function anuncioFicha(
 ): string {
   const inicio = leidaQr ? "Etiqueta leída. " : "";
   if (ficha.estancia_id === null) {
-    return `${inicio}${habitacion.nombre}. Esta habitación no tiene Mi Sitio.`;
+    return `${inicio}${habitacion.nombre}. Esta habitación no tiene MiSiX.`;
   }
   const { insignias } = ficha;
   const partes = [

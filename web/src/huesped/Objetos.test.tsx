@@ -113,7 +113,7 @@ describe("Objetos", () => {
   it("criterio 1: áreas, zonas y objetos con encabezados y la posición en palabras", async () => {
     await pintar();
 
-    expect(document.title).toBe("Tus objetos · Mi Sitio");
+    expect(document.title).toBe("Tus objetos · MiSiX");
     expect(contenedor.querySelector("h1")?.textContent).toBe("Tus objetos");
     const encabezados = [...contenedor.querySelectorAll("h2, h3")].map(
       (h) => `${h.tagName} ${h.textContent}`,

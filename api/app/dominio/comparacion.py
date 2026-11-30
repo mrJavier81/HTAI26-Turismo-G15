@@ -186,12 +186,14 @@ def _item(
 
     motivo = None
     nueva_zona_id = None
+    nota = None
     if isinstance(confirmacion, ConfirmacionHecho):
         estado = "hecho"
     elif isinstance(confirmacion, ConfirmacionJustificado):
         estado = "justificado"
         motivo = confirmacion.motivo
         nueva_zona_id = confirmacion.nueva_zona_id
+        nota = _nota(confirmacion)
 
     # `visto.texto` e `instruccion` necesitan los nombres de las zonas, que
     # `comparar` no recibe: los rellena SPEC-005 con `textos.texto_ubicacion`
@@ -213,6 +215,16 @@ def _item(
         instruccion=None,
         motivo=motivo,
         nueva_zona_id=nueva_zona_id,
-        # La rellena SPEC-022 con la nota de la confirmación.
-        nota=None,
+        nota=nota,
     )
+
+
+def _nota(confirmacion: ConfirmacionJustificado) -> str | None:
+    """La nota de un «No disponible», sin espacios de sobra (SPEC-022).
+
+    Solo acompaña a `en_reparacion` (contrato, §6): con otro motivo no se
+    guarda, para que al huésped no le llegue un texto que nadie ha repasado.
+    """
+    if confirmacion.motivo != "en_reparacion":
+        return None
+    return (confirmacion.nota or "").strip() or None

@@ -570,8 +570,8 @@ async function flujoHuesped(origen) {
   });
 
   // Un código que no existe: el error.
-  const campo = page.getByLabel("Código de tu estancia");
-  await enfocar(campo, "Código de tu estancia");
+  const campo = page.getByLabel("Código de estancia");
+  await enfocar(campo, "Código de estancia");
   await page.keyboard.type("000000");
   await page.keyboard.press("Enter");
   await page.locator(".error-campo").waitFor();
@@ -615,7 +615,7 @@ async function flujoHuesped(origen) {
   });
 
   // El código bueno, pegado y con un espacio en medio.
-  await enfocar(campo, "Código de tu estancia");
+  await enfocar(campo, "Código de estancia");
   await page.keyboard.press("Control+A");
   let pegado = null;
   try {
@@ -642,25 +642,11 @@ async function flujoHuesped(origen) {
     porRuta: true,
   });
 
-  // El diálogo de borrar: entra el foco, no sale, y al cerrar vuelve.
-  await pulsar(boton("Borrar mis datos ahora"), "Borrar mis datos ahora");
-  await page.locator("dialog[open]").waitFor();
-  pantallaActual = "Privacidad, diálogo de borrar";
   comprobar(
-    "7",
-    "Al abrir el diálogo el foco entra en él, en «Cancelar»",
-    await esFoco(boton("Cancelar")),
-  );
-  await parada("Privacidad, diálogo de borrar", {
-    pantalla: "/huesped/privacidad",
-    grupo: "huesped",
-  });
-  await page.keyboard.press("Escape");
-  await page.locator("dialog[open]").waitFor({ state: "detached" });
-  comprobar(
-    "7",
-    "Al cerrar el diálogo con Escape el foco vuelve a «Borrar mis datos ahora»",
-    await esFoco(boton("Borrar mis datos ahora")),
+    "11",
+    "Al vincular solo se pide consentimiento, sin borrado ni elección de guardado",
+    (await boton("Borrar mis datos ahora").count()) === 0 &&
+      (await page.getByRole("radio").count()) === 0,
   );
 
   await pulsar(boton("Aceptar y continuar"), "Aceptar y continuar");
@@ -842,12 +828,27 @@ async function flujoHuesped(origen) {
     grupo: "huesped",
     porRuta: true,
   });
-  await pulsar(boton("Guardar mi elección"), "Guardar mi elección");
+  // El diálogo de borrar: entra el foco, no sale, y al cerrar vuelve.
+  await pulsar(boton("Borrar mis datos ahora"), "Borrar mis datos ahora");
+  await page.locator("dialog[open]").waitFor();
+  pantallaActual = "Privacidad, diálogo de borrar";
   comprobar(
-    "15",
-    "Al guardar la elección, lo anuncia",
-    /Elección guardada/.test((await anuncios()).educado),
+    "7",
+    "Al abrir el diálogo el foco entra en él, en «Cancelar»",
+    await esFoco(boton("Cancelar")),
   );
+  await parada("Privacidad, diálogo de borrar", {
+    pantalla: "/huesped/privacidad",
+    grupo: "huesped",
+  });
+  await page.keyboard.press("Escape");
+  await page.locator("dialog[open]").waitFor({ state: "detached" });
+  comprobar(
+    "7",
+    "Al cerrar el diálogo con Escape el foco vuelve a «Borrar mis datos ahora»",
+    await esFoco(boton("Borrar mis datos ahora")),
+  );
+
   await pulsar(enlace("Volver a tu habitación"), "Volver a tu habitación");
   await esperarPantalla("Tu habitación");
 
@@ -1190,10 +1191,145 @@ async function flujoPersonal() {
   await esperarPantalla("Habitación 214");
 }
 
+// --- Mantenimiento (SPEC-022) -----------------------------------------------
+
+/**
+ * Lo que mantenimiento tiene de más: elegir las zonas en la ficha y, en el
+ * cierre, «Sustituido» y «No disponible» con su nota. Las capturas son las de
+ * limpieza, que ya se han recorrido.
+ */
+async function flujoMantenimiento() {
+  const personal = { grupo: "personal" };
+  const ficha = { pantalla: "/personal/habitacion/:habitacion", ...personal };
+  const cierre = { pantalla: "/personal/intervencion/:id/cierre", ...personal };
+
+  await pulsar(enlace("Cambiar de rol"), "Cambiar de rol");
+  await esperarPantalla("¿Con qué rol entras?");
+  await pulsar(boton("Mantenimiento"), "Mantenimiento");
+  await esperarPantalla("Escanea la puerta");
+  await enfocar(
+    page.getByLabel("Número de habitación"),
+    "Número de habitación",
+  );
+  await page.keyboard.type("214");
+  await page.keyboard.press("Enter");
+  await esperarPantalla("Habitación 214");
+  await parada("Ficha de mantenimiento: elegir las zonas", ficha);
+
+  // Sin ninguna zona marcada: el error.
+  const casillas = page.locator(".elegir-zonas input[type=checkbox]");
+  await pulsar(boton("Empezar"), "Empezar");
+  pantallaActual = "Ficha de mantenimiento, sin zonas";
+  comprobar(
+    "11",
+    "Sin zonas, el foco va a la primera casilla",
+    await esFoco(casillas),
+  );
+  comprobar(
+    "11",
+    "El error de las zonas está unido a las casillas, dice cómo arreglarlo y se anuncia",
+    (await casillas
+      .first()
+      .evaluate((el) =>
+        /Marca al menos una/.test(
+          document.getElementById(el.getAttribute("aria-describedby") ?? "")
+            ?.textContent ?? "",
+        ),
+      )) && (await anuncios()).urgente.length > 0,
+  );
+  await parada("Ficha de mantenimiento, sin zonas", ficha);
+
+  // Las casillas se marcan con la barra espaciadora.
+  await pulsar(
+    page.getByRole("checkbox", { name: "Escritorio" }),
+    "Escritorio",
+    "Space",
+  );
+  comprobar(
+    "11",
+    "Al marcar una zona, el error desaparece y la casilla sigue marcada",
+    (await page.locator(".elegir-zonas .error-campo").count()) === 0 &&
+      (await page.getByRole("checkbox", { name: "Escritorio" }).isChecked()),
+  );
+  await pulsar(boton("Empezar"), "Empezar");
+  await esperarPantalla("Captura de entrada");
+  pantallaActual = "Entrada de mantenimiento";
+  comprobar(
+    "13",
+    "La captura de entrada solo ofrece la zona elegida",
+    (await boton(/^Escritorio/).count()) === 1 &&
+      (await boton(/^Lavabo/).count()) === 0,
+  );
+  await capturarVacia("Escritorio");
+  await pulsar(boton(/Fijar referencia/), "Fijar referencia");
+  await pulsar(
+    enlace("Empezar la captura de salida"),
+    "Empezar la captura de salida",
+  );
+  await esperarPantalla("Captura de salida");
+  await capturarVacia("Escritorio");
+  await pulsar(enlace("Ir al cierre"), "Ir al cierre");
+  await esperarPantalla("Confirmaciones y cierre");
+  await parada("Cierre de mantenimiento: las dos acciones", cierre);
+
+  // «No disponible» abre la nota: un campo con su etiqueta a la vista.
+  await pulsar(boton(/^No disponible/), "No disponible");
+  const nota = page.getByLabel("Nota para el huésped (opcional)");
+  pantallaActual = "Cierre de mantenimiento: la nota";
+  comprobar(
+    "11",
+    "La nota tiene su etiqueta a la vista y una ayuda unida al campo",
+    (await nota.count()) === 1 &&
+      (await nota.evaluate(
+        (el) =>
+          (
+            document.getElementById(el.getAttribute("aria-describedby") ?? "")
+              ?.textContent ?? ""
+          ).trim().length > 0,
+      )),
+  );
+  await parada("Cierre de mantenimiento: la nota", cierre);
+
+  await enfocar(nota, "la nota");
+  await page.keyboard.type("vuelve mañana");
+  await page.keyboard.press("Enter");
+  await asentar();
+  pantallaActual = "Cierre de mantenimiento: las dos acciones";
+  comprobar(
+    "7",
+    "Al marcar «No disponible», el foco pasa al ítem resuelto",
+    (await page.evaluate(leerFoco))?.etiqueta === "li",
+  );
+  comprobar(
+    "15",
+    "Al marcar «No disponible», lo anuncia",
+    /no disponible/.test((await anuncios()).educado),
+    (await anuncios()).educado,
+  );
+  while ((await boton(/Despejado/).count()) > 0) {
+    await pulsar(boton(/Despejado/), "Despejado");
+  }
+  await pulsar(boton(/Habitación revisada/), "Habitación revisada");
+  await titulo(/Aviso enviado|aviso/i, 2).waitFor();
+  pantallaActual = "Cierre de mantenimiento: habitación cerrada";
+  const aviso = (await page.locator(".aviso-huesped").textContent()) ?? "";
+  comprobar(
+    "15",
+    "El aviso de mantenimiento dice lo que no está disponible, con su nota",
+    /^Mantenimiento ha terminado/.test(aviso) &&
+      /no está disponible: vuelve mañana\./.test(aviso),
+    aviso,
+  );
+  await parada("Cierre de mantenimiento: habitación cerrada", cierre);
+
+  await pulsar(enlace("Volver a la ficha"), "Volver a la ficha");
+  await esperarPantalla("Habitación 214");
+}
+
 // --- Lo demás: la entrada desde un QR y la página que no existe --------------
 
 async function otrasPantallas(origen) {
-  // Con el rol de limpieza, el QR de la puerta abre la ficha.
+  // Con un rol del personal, el QR de la puerta abre la ficha.
   await page.goto(`${origen}q/214/puerta`);
   await esperarPantalla("Habitación 214");
   pantallaActual = "Entrada desde un QR";
@@ -1246,6 +1382,139 @@ async function flujoRecepcion(origen) {
 }
 
 // --- Arranque y resumen -----------------------------------------------------
+
+async function salidaYVuelta(origen) {
+  await page.goto(`${origen}huesped/checkout`);
+  // Los recorridos anteriores pueden haber dejado el móvil desvinculado.
+  if (await titulo("Vincula tu estancia", 1).isVisible()) {
+    await page.goto(`${origen}huesped/vincular?codigo=214001`);
+    await esperarPantalla("Privacidad y tus datos");
+    await pulsar(
+      boton("Aceptar y continuar"),
+      "Aceptar en la estancia de origen",
+    );
+    await esperarPantalla("Tu habitación");
+    await pulsar(enlace("Finalizar mi estancia"), "Check-out desde el inicio");
+  }
+  await esperarPantalla("Finalizar mi estancia");
+  const grupo = { pantalla: "/huesped/checkout", grupo: "huesped" };
+  await parada("Check-out", { ...grupo, porRuta: true });
+  const borrar = page.getByRole("radio", { name: "Borrar todo" });
+  comprobar(
+    "11",
+    "Borrar todo está marcado al abrir",
+    await borrar.isChecked(),
+  );
+  await enfocar(borrar, "Borrar todo");
+  await page.keyboard.press("ArrowDown");
+  await pulsar(boton("Revisar y finalizar"), "Revisar la elección");
+  await parada("Confirmar el check-out", grupo);
+  await pulsar(boton("Guardar perfil y finalizar"), "Guardar y salir");
+  await esperarPantalla("Tu código de vinculación");
+  const codigo = await page.locator(".codigo-perfil").innerText();
+  await focoEnTitulo(1, "Al mostrar el resultado del check-out");
+  comprobar(
+    "10",
+    "El resultado solo muestra el código de vinculación",
+    (await page.getByLabel("Código de estancia").count()) === 0,
+  );
+  const deletreado = await page.locator("main p.solo-lector").innerText();
+  comprobar(
+    "14",
+    "El código se anuncia carácter a carácter",
+    deletreado.startsWith("eme. ese. guion. ") &&
+      deletreado.split(". ").length === codigo.length &&
+      (await anuncios()).educado.endsWith(deletreado),
+  );
+  await pulsar(
+    boton("Volver a escuchar el código"),
+    "Repetir el código de vinculación",
+  );
+  comprobar(
+    "14",
+    "Se repite el código deletreado",
+    (await anuncios()).educado === deletreado,
+  );
+  await pulsar(
+    page.locator(".deletreo-perfil summary"),
+    "Leer carácter por carácter",
+  );
+  const nombres = await page.locator(".deletreo-perfil li").allTextContents();
+  comprobar(
+    "14",
+    "Cada carácter se puede recorrer en un elemento separado",
+    nombres.length === codigo.length && nombres.join(". ") + "." === deletreado,
+  );
+  await parada("Código de vinculación con deletreo abierto", grupo);
+  await pulsar(
+    boton("Copiar código de vinculación"),
+    "Copiar código de vinculación",
+  );
+  comprobar(
+    "14",
+    "Se copia el código exacto y se anuncia sin mover el foco",
+    (await page.evaluate(() => navigator.clipboard.readText())) === codigo &&
+      (await anuncios()).educado === "Código de vinculación copiado." &&
+      (await esFoco(boton("Copiar código de vinculación"))),
+  );
+  await pulsar(enlace("Volver al menú principal"), "Volver al menú principal");
+  await esperarPantalla("¿Con qué rol entras?");
+  await pulsar(boton("Huésped"), "Huésped");
+  await esperarPantalla("Vincula tu estancia");
+  await enfocar(
+    page.getByLabel("Código de estancia"),
+    "Código de la estancia terminada",
+  );
+  await page.keyboard.type("214001");
+  await page.keyboard.press("Enter");
+  await page.locator(".error-campo").waitFor();
+  comprobar(
+    "11",
+    "El código caducado muestra el error",
+    (await page.locator(".error-campo").innerText()).includes("terminado"),
+  );
+  await page.keyboard.press("Control+A");
+  await page.keyboard.type("214002");
+  await page.keyboard.press("Enter");
+  await esperarPantalla("Privacidad y tus datos");
+  await pulsar(boton("Aceptar y continuar"), "Aceptar en la nueva estancia");
+  await esperarPantalla("¿Tienes un código de vinculación?");
+  await parada("Cargar perfil en la nueva estancia", {
+    pantalla: "/huesped/vincular",
+    grupo: "huesped",
+  });
+  const campo = page.getByLabel("Código de vinculación", { exact: true });
+  await enfocar(campo, "Código de vinculación");
+  await page.keyboard.type("MS-ERRADO");
+  await page.keyboard.press("Enter");
+  await page.locator("#error-perfil").waitFor();
+  comprobar(
+    "11",
+    "El código incorrecto se conserva y el campo recibe el foco",
+    (await campo.inputValue()) === "MS-ERRADO" && (await esFoco(campo)),
+  );
+  await page.keyboard.press("Control+A");
+  await page.keyboard.type(codigo);
+  await page.keyboard.press("Enter");
+  await page.waitForURL("**/huesped/objetos");
+  await page.goto(`${origen}huesped/checkout`);
+  await esperarPantalla("Finalizar mi estancia");
+  await pulsar(boton("Revisar y finalizar"), "Revisar el borrado");
+  await pulsar(boton("Borrar todo y finalizar"), "Confirmar el borrado");
+  await esperarPantalla("Estancia finalizada");
+  await focoEnTitulo(1, "Al confirmar el borrado");
+  comprobar(
+    "11",
+    "Al borrar se anuncia el cierre sin mostrar un código",
+    (await anuncios()).educado.includes("borrado") &&
+      (await page.locator(".codigo-perfil").count()) === 0,
+  );
+  await pulsar(
+    enlace("Volver al menú principal"),
+    "Volver al menú principal tras borrar",
+  );
+  await esperarPantalla("¿Con qué rol entras?");
+}
 
 async function abrirNavegador() {
   const canales = process.env.A11Y_NAVEGADOR
@@ -1393,7 +1662,9 @@ async function main() {
 
     await flujoHuesped(origen);
     await flujoPersonal();
+    await flujoMantenimiento();
     await otrasPantallas(origen);
+    await salidaYVuelta(origen);
     await flujoRecepcion(origen);
     fallos = resumir();
   } finally {

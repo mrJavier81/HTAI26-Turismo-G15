@@ -133,11 +133,11 @@ describe("adónde va el huésped", () => {
       "/huesped/",
       "/huesped/privacidad",
       "/huesped/objetos",
-      "/huesped/checkout",
     ]) {
       expect(destinoHuesped(ruta, null)).toBe("/huesped/vincular");
     }
     expect(destinoHuesped("/huesped/vincular", null)).toBeNull();
+    expect(destinoHuesped("/huesped/checkout", null)).toBeNull();
   });
 
   it("al vincular la primera vez, lleva a privacidad", () => {

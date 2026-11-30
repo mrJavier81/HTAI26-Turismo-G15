@@ -363,8 +363,10 @@ a.boton {
 }
 
 /* El motivo de un importante sin resolver: el radio a su tamaño y toda la
-   fila, de 56 px o más, para tocarla. */
-.motivo-pendiente {
+   fila, de 56 px o más, para tocarla. Lo mismo, con casillas, para las zonas
+   en las que va a trabajar mantenimiento (SPEC-022). */
+.motivo-pendiente,
+.elegir-zonas {
   min-width: 0;
   margin: var(--espacio) 0;
   padding: var(--espacio-s) var(--espacio);
@@ -372,7 +374,12 @@ a.boton {
   border-radius: var(--radio);
 }
 
-.motivo-pendiente legend {
+.ficha-accion .elegir-zonas {
+  margin: 0;
+}
+
+.motivo-pendiente legend,
+.elegir-zonas legend {
   padding: 0 var(--espacio-s);
   font-weight: 600;
 }
@@ -386,7 +393,8 @@ a.boton {
   cursor: pointer;
 }
 
-.opcion-motivo input[type="radio"] {
+.opcion-motivo input[type="radio"],
+.opcion-motivo input[type="checkbox"] {
   flex: none;
   width: 1.5rem;
   height: 1.5rem;
@@ -394,6 +402,29 @@ a.boton {
   margin: 0;
   padding: 0;
   accent-color: var(--color-primario);
+}
+
+/* La nota de «No disponible» (SPEC-022): la etiqueta encima, el campo a todo
+   el ancho y el botón debajo. */
+.nota-no-disponible {
+  display: grid;
+  gap: var(--espacio-s);
+  margin: var(--espacio-s) 0 0;
+  padding-left: var(--espacio);
+  border-left: 4px solid var(--color-borde);
+}
+
+.nota-no-disponible label {
+  font-weight: 600;
+}
+
+.nota-no-disponible p {
+  margin: 0;
+}
+
+.nota-no-disponible input,
+.nota-no-disponible button {
+  width: 100%;
 }
 
 /* El aviso que ha recibido el huésped, tal cual. */

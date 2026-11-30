@@ -2,7 +2,7 @@
 
 Lo que vale para todas las specs. Si una spec contradice este documento, gana este documento, o se cambia este documento por PR.
 
-El detalle funcional está en [la propuesta](../docs/Mi%20Sitio%20-%20Propuesta.md). Esto es solo lo que hace falta para construir la demo entre cuatro sin pisarse.
+El detalle funcional está en [la propuesta](../docs/MiSiX%20-%20Propuesta.md). Esto es solo lo que hace falta para construir la demo entre cuatro sin pisarse.
 
 ## Qué vamos a enseñar
 

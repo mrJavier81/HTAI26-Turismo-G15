@@ -21,6 +21,7 @@ import type {
   ClaseObstaculo,
   CuerpoConfirmacion,
   Habitacion,
+  Intervencion,
   ItemChecklist,
   Motivo,
   PasoChecklist,
@@ -45,7 +46,6 @@ import {
   errorSinMotivo,
   ESTADO_PASO,
   INTERVENCION_CERRADA,
-  MOTIVOS,
   MOTIVOS_PENDIENTE,
   NO_SE_PUEDE_CERRAR,
   nombrePaso,
@@ -60,6 +60,15 @@ import {
 } from "./confirmaciones";
 import type { EstadoIntervencion } from "./ficha";
 import { FotoPaso } from "./FotoPaso";
+import {
+  admiteAccionesDeMantenimiento,
+  cuerpoNoDisponible,
+  cuerpoSustituido,
+  LARGO_NOTA,
+  motivosDe,
+  NO_DISPONIBLE,
+  SUSTITUIDO,
+} from "./mantenimiento";
 import {
   borrarCapturas,
   leerCapturas,
@@ -272,6 +281,7 @@ function Revision({
         anuncioConfirmacion(
           nuevo.items.find((i) => i.objeto_id === item.objeto_id) ?? item,
           nuevo.items,
+          nuevo.intervencion.rol,
         ),
     );
   }
@@ -390,6 +400,7 @@ function Revision({
                   id={idItem(item)}
                   item={item}
                   zonas={habitacion.zonas}
+                  rol={checklist.intervencion.rol}
                   fallo={fallo?.donde === idItem(item) ? fallo.texto : null}
                   onConfirmar={(cuerpo) => confirmar(item, cuerpo)}
                 />
@@ -508,6 +519,8 @@ interface PropsItem {
   id: string;
   item: ItemChecklist;
   zonas: Zona[];
+  /** De quién es la intervención: mantenimiento tiene dos acciones más. */
+  rol: Intervencion["rol"];
   fallo: string | null;
   onConfirmar: (cuerpo: CuerpoConfirmacion) => void;
 }
@@ -515,13 +528,21 @@ interface PropsItem {
 /**
  * Un ítem con su estado y, mientras siga sin resolver, sus dos acciones:
  * «Hecho» (un toque) y «Cambio justificado» (el motivo y, si la pide, la zona).
+ *
+ * En una intervención de mantenimiento, los objetos del hotel llevan además
+ * «Sustituido» (un toque) y «No disponible» (con una nota opcional), también
+ * cuando la foto los ha visto en su sitio (SPEC-022).
  */
-function ItemCierre({ id, item, zonas, fallo, onConfirmar }: PropsItem) {
+function ItemCierre({ id, item, zonas, rol, fallo, onConfirmar }: PropsItem) {
   const [justificando, setJustificando] = useState(false);
+  const [retirando, setRetirando] = useState(false);
+  const [nota, setNota] = useState("");
   const idPanel = useId();
+  const idRetirar = useId();
   const estado = ESTADO_ITEM[item.estado];
   const imprescindible = item.nivel === "imprescindible";
   const sinResolver = !resuelto(item);
+  const deMantenimiento = admiteAccionesDeMantenimiento(item, rol);
   const nueva = zonaNueva(item, zonas);
   // Hay un «Hecho» por ítem: el lector de pantalla oye también de cuál es.
   const deQuien = (
@@ -540,9 +561,10 @@ function ItemCierre({ id, item, zonas, fallo, onConfirmar }: PropsItem) {
       />
       <p className={`estado-item estado-item-${item.estado}`}>
         <span aria-hidden="true">{estado.icono} </span>
-        {palabraEstado(item)}
+        {palabraEstado(item, rol)}
       </p>
       {nueva && <p>Zona nueva: {nueva.nombre}.</p>}
+      {item.nota && <p>Nota para el huésped: {item.nota}.</p>}
 
       {sinResolver && (
         <>
@@ -578,6 +600,7 @@ function ItemCierre({ id, item, zonas, fallo, onConfirmar }: PropsItem) {
               <PanelJustificar
                 item={item}
                 zonas={zonas}
+                rol={rol}
                 onElegir={(motivo, nuevaZonaId) =>
                   onConfirmar({
                     objeto_id: item.objeto_id,
@@ -587,6 +610,66 @@ function ItemCierre({ id, item, zonas, fallo, onConfirmar }: PropsItem) {
                   })
                 }
               />
+            )}
+          </div>
+        </>
+      )}
+
+      {deMantenimiento && (
+        <>
+          <div className="acciones">
+            <button
+              type="button"
+              className="boton-secundario"
+              onClick={() => onConfirmar(cuerpoSustituido(item))}
+            >
+              <span aria-hidden="true">{SUSTITUIDO.icono}</span>{" "}
+              {SUSTITUIDO.texto}
+              {deQuien}
+            </button>
+            <button
+              type="button"
+              className="boton-secundario"
+              aria-expanded={retirando}
+              aria-controls={idRetirar}
+              onClick={() => setRetirando((abierto) => !abierto)}
+            >
+              <span aria-hidden="true">{NO_DISPONIBLE.icono}</span>{" "}
+              {NO_DISPONIBLE.texto}
+              {deQuien}
+              <span aria-hidden="true">{retirando ? " ▾" : " ▸"}</span>
+            </button>
+          </div>
+          <div id={idRetirar} hidden={!retirando}>
+            {retirando && (
+              <form
+                className="nota-no-disponible"
+                onSubmit={(evento) => {
+                  evento.preventDefault();
+                  onConfirmar(cuerpoNoDisponible(item, nota));
+                }}
+              >
+                <label htmlFor={`${idRetirar}-nota`}>
+                  Nota para el huésped (opcional)
+                </label>
+                <input
+                  id={`${idRetirar}-nota`}
+                  type="text"
+                  value={nota}
+                  maxLength={LARGO_NOTA}
+                  autoComplete="off"
+                  aria-describedby={`${idRetirar}-ayuda`}
+                  onChange={(evento) => setNota(evento.target.value)}
+                />
+                <p id={`${idRetirar}-ayuda`}>
+                  Por ejemplo: «vuelve mañana». El huésped la oirá en el aviso:
+                  no pongas nombres. {LARGO_NOTA} caracteres como mucho.
+                </p>
+                <button type="submit">
+                  Marcar como no disponible
+                  {deQuien}
+                </button>
+              </form>
             )}
           </div>
         </>
@@ -605,15 +688,17 @@ function ItemCierre({ id, item, zonas, fallo, onConfirmar }: PropsItem) {
 interface PropsPanel {
   item: ItemChecklist;
   zonas: Zona[];
+  rol: Intervencion["rol"];
   onElegir: (motivo: Motivo, nuevaZonaId: string | null) => void;
 }
 
 /**
  * Los cinco motivos. Los que no llevan zona se mandan al tocarlos; los que la
  * llevan abren debajo las zonas, y se mandan al tocar una. Sin botón de
- * guardar: dos o tres toques en total.
+ * guardar: dos o tres toques en total. Mantenimiento ve tres: los otros dos
+ * son sus botones (SPEC-022).
  */
-function PanelJustificar({ item, zonas, onElegir }: PropsPanel) {
+function PanelJustificar({ item, zonas, rol, onElegir }: PropsPanel) {
   const [conZona, setConZona] = useState<Motivo | null>(null);
   const base = useId();
   const destinos = zonasNuevas(item, zonas);
@@ -622,7 +707,7 @@ function PanelJustificar({ item, zonas, onElegir }: PropsPanel) {
     <fieldset className="grupo-opciones">
       <legend>Motivo del cambio</legend>
       <ul className="opciones">
-        {MOTIVOS.map((datos) => {
+        {motivosDe(rol).map((datos) => {
           if (datos.zona === "no") {
             return (
               <li key={datos.motivo}>

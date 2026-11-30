@@ -1,8 +1,8 @@
 ---
 id: SPEC-029
 titulo: "Cambio de nombre y de logo: de Mi Sitio a MiSiX"
-estado: libre
-owner: —
+estado: en curso
+owner: fabian
 prioridad: P1
 area: web
 estimacion: 3h

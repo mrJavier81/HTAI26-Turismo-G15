@@ -27,7 +27,7 @@ from app.contrato import (
     RespuestaCerrar,
     Rol,
 )
-from app.dominio.avisos import registrar_aviso
+from app.dominio.avisos import avisar_cambios_del_perfil, registrar_aviso
 from app.dominio.intervencion import (
     TrabajoIntervencion,
     aplicar_cierre,
@@ -37,6 +37,7 @@ from app.dominio.intervencion import (
     objetos_sin_encontrar,
     todo_en_su_sitio,
 )
+from app.dominio.perfil import cambios_del_perfil
 from app.dominio.textos import aviso_cierre
 from app.rutas.dependencias import AlmacenDep, solo
 from app.rutas.estancias import ahora
@@ -233,6 +234,14 @@ def fijar(
         solo_hotel=intervencion.rol == "mantenimiento",
     )
     almacen.guardar_objetos(intervencion.estancia_id, objetos)
+    if estancia and estancia.perfil:
+        # Lo que deja el huésped manda: el perfil se actualiza solo (SPEC-020).
+        estancia.perfil, cambios = cambios_del_perfil(
+            estancia.id, estancia.perfil, objetos, intervencion.zonas
+        )
+        if cambios:
+            almacen.guardar_estancia(estancia)
+            avisar_cambios_del_perfil(almacen, cambios, habitacion.zonas)
     intervencion.fase = "salida"
     intervencion.zonas_capturadas = []
     almacen.guardar_intervencion(intervencion)

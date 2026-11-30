@@ -694,6 +694,23 @@ async function flujoHuesped(origen) {
     (await anuncios()).educado.length > 0,
   );
 
+  // Deshacer lo anotado en el perfil (SPEC-020): con teclado, se oye lo
+  // deshecho y, al desaparecer el botón, el foco pasa al título «Avisos».
+  await pulsar(
+    boton(
+      "Deshacer: He anotado el cepillo de dientes a la izquierda del lavabo.",
+    ),
+    "Deshacer",
+  );
+  comprobar(
+    "15",
+    "«Deshacer» anuncia lo deshecho por la región aria-live",
+    (await anuncios()).educado ===
+      "Deshecho. El cepillo de dientes vuelve a la derecha del lavabo.",
+    (await anuncios()).educado,
+  );
+  await focoEnTitulo(2, "Al deshacer un aviso");
+
   // Sin cámara, el lector QR lo dice y no deja el foco en el aire. Aquí no hay
   // entrada manual, así que no la ofrece.
   await pulsar(boton("Abrir lector QR"), "Abrir lector QR");

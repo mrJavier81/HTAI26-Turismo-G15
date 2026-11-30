@@ -55,8 +55,20 @@ const FRASES_ZONA_MOCK: Record<string, string> = {
   lavabo: "Lavabo: vaso.",
 };
 
-/** Avisos fijos del mock (SPEC-014). En la API los crea el cierre (SPEC-005). */
+/**
+ * Avisos fijos del mock (SPEC-014). En la API los crea el cierre (SPEC-005) y,
+ * los que se pueden deshacer, la captura de entrada cuando ve un objeto en otro
+ * sitio del que pedía el perfil (SPEC-020).
+ */
 const AVISOS_MOCK: Aviso[] = [
+  {
+    id: "av-mock-perfil",
+    estancia_id: "est-demo",
+    fecha: "2026-12-03T10:15:00+00:00",
+    tipo: "perfil_actualizado",
+    texto: "He anotado el cepillo de dientes a la izquierda del lavabo.",
+    se_puede_deshacer: true,
+  },
   {
     id: "av-mock-1",
     estancia_id: "est-demo",
@@ -66,6 +78,67 @@ const AVISOS_MOCK: Aviso[] = [
     se_puede_deshacer: false,
   },
 ];
+
+/** El aviso fijo de cierre: el modelo del que devuelve `cerrar`. */
+const AVISO_CIERRE_MOCK = AVISOS_MOCK.find(
+  (aviso) => aviso.tipo === "intervencion_cerrada",
+)!;
+
+/** Lo que dice la API al deshacer cada aviso fijo que se puede deshacer. */
+const DESHECHO_MOCK: Record<string, string> = {
+  "av-mock-perfil":
+    "Deshecho. El cepillo de dientes vuelve a la derecha del lavabo.",
+};
+
+// --- Deshacer avisos (SPEC-020) ---
+//
+// El mock recuerda en el dispositivo qué avisos se han deshecho y cuándo.
+
+const CLAVE_DESHECHOS = "mi-sitio:mock-deshechos";
+let deshechosEnMemoria: Record<string, string> = {};
+
+function leerDeshechos(): Record<string, string> {
+  try {
+    const texto = localStorage.getItem(CLAVE_DESHECHOS);
+    return texto ? (JSON.parse(texto) as Record<string, string>) : {};
+  } catch {
+    return deshechosEnMemoria;
+  }
+}
+
+function guardarDeshechos(deshechos: Record<string, string>): void {
+  deshechosEnMemoria = deshechos;
+  try {
+    localStorage.setItem(CLAVE_DESHECHOS, JSON.stringify(deshechos));
+  } catch {
+    // Queda en memoria mientras la página está abierta.
+  }
+}
+
+/** Los avisos fijos con lo deshecho aplicado, y un aviso por cada deshecho. */
+function avisosMock(): Aviso[] {
+  const deshechos = leerDeshechos();
+  const fijos = AVISOS_MOCK.map((aviso) => ({
+    ...structuredClone(aviso),
+    se_puede_deshacer: aviso.se_puede_deshacer && !(aviso.id in deshechos),
+  }));
+  const nuevos = Object.entries(deshechos).flatMap(([id, fecha]) => {
+    const original = AVISOS_MOCK.find((aviso) => aviso.id === id);
+    return original
+      ? [
+          {
+            id: `${id}-deshecho`,
+            estancia_id: original.estancia_id,
+            fecha,
+            tipo: "perfil_actualizado" as const,
+            texto: DESHECHO_MOCK[id],
+            se_puede_deshacer: false,
+          },
+        ]
+      : [];
+  });
+  return [...fijos, ...nuevos];
+}
 
 function buscarHabitacion(habitacionId: string): HabitacionSemilla {
   const habitacion = semilla.habitaciones.find((h) => h.id === habitacionId);
@@ -924,7 +997,7 @@ export function crearClienteMock(): ClienteApi {
         return {
           intervencion,
           aviso: {
-            ...structuredClone(AVISOS_MOCK[0]),
+            ...structuredClone(AVISO_CIERRE_MOCK),
             id: `av-${intervencion.id}`,
             estancia_id: intervencion.estancia_id,
             fecha: intervencion.cerrada_en ?? new Date().toISOString(),
@@ -935,15 +1008,15 @@ export function crearClienteMock(): ClienteApi {
         };
       }),
 
-    // Sin `desde`, todos; con `desde`, ninguno nuevo: los fijos ya se han dado.
+    // Sin `desde`, todos; con `desde`, solo los posteriores.
     avisos: (estanciaId, desde) =>
       responder(() => {
         buscarEstancia(estanciaId);
-        return desde
-          ? []
-          : structuredClone(
-              AVISOS_MOCK.filter((aviso) => aviso.estancia_id === estanciaId),
-            );
+        const limite = desde ? Date.parse(desde) : -Infinity;
+        return avisosMock()
+          .filter((aviso) => aviso.estancia_id === estanciaId)
+          .filter((aviso) => Date.parse(aviso.fecha) > limite)
+          .sort((a, b) => Date.parse(a.fecha) - Date.parse(b.fecha));
       }),
 
     perfil: (estanciaId) =>
@@ -956,7 +1029,32 @@ export function crearClienteMock(): ClienteApi {
         guardarPerfilMock(estanciaId, perfil);
         return structuredClone(perfil);
       }),
-    deshacerAviso: noEstaEnElMock("deshacerAviso"),
+    deshacerAviso: (avisoId) =>
+      responder(() => {
+        const aviso = avisosMock().find((a) => a.id === avisoId);
+        if (!aviso) {
+          throw new FalloApi(
+            404,
+            "No encuentro ese aviso. Vuelve al inicio para ver los avisos al día.",
+          );
+        }
+        if (!aviso.se_puede_deshacer) {
+          throw new FalloApi(
+            409,
+            "Este aviso ya está deshecho o no se puede deshacer.",
+          );
+        }
+        // Después de los fijos, aunque el reloj del móvil vaya por detrás.
+        const ultimo = Math.max(...AVISOS_MOCK.map((a) => Date.parse(a.fecha)));
+        const fecha = new Date(Math.max(Date.now(), ultimo + 60_000));
+        guardarDeshechos({
+          ...leerDeshechos(),
+          [avisoId]: fecha.toISOString(),
+        });
+        return avisosMock().filter(
+          (a) => a.id === avisoId || a.id === `${avisoId}-deshecho`,
+        );
+      }),
     checkout: noEstaEnElMock("checkout"),
     cargarPerfil: noEstaEnElMock("cargarPerfil"),
   };

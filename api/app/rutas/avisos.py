@@ -1,12 +1,18 @@
 """Avisos al huésped (contrato, §6 «Avisos»)."""
 
 from datetime import datetime
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Header, HTTPException, status
 
 from app.contrato import Aviso, ErrorApi
-from app.dominio.avisos import avisos_desde
-from app.rutas.dependencias import AlmacenDep, EstanciaDelHuesped
+from app.dominio.avisos import NoSePuedeDeshacer, avisos_desde, deshacer_aviso
+from app.rutas.dependencias import (
+    AlmacenDep,
+    EstanciaDelHuesped,
+    RolHuesped,
+    comprobar_codigo,
+)
 
 router = APIRouter(tags=["avisos"])
 
@@ -28,6 +34,41 @@ def avisos(
     """
     limite = _fecha(desde) if desde else None
     return avisos_desde(almacen.avisos(estancia.id), limite)
+
+
+@router.post(
+    "/avisos/{aviso_id}/deshacer",
+    responses={
+        401: {"model": ErrorApi},
+        403: {"model": ErrorApi},
+        404: {"model": ErrorApi},
+        409: {"model": ErrorApi},
+    },
+)
+def deshacer(
+    aviso_id: str,
+    _rol: RolHuesped,
+    almacen: AlmacenDep,
+    x_codigo_estancia: Annotated[str | None, Header()] = None,
+) -> list[Aviso]:
+    """Deshace un aviso `perfil_actualizado` (SPEC-020).
+
+    La entrada del perfil vuelve a como estaba; la habitación no se toca.
+    Devuelve el aviso, ya sin poder deshacer, y el que dice lo deshecho.
+    """
+    aviso = almacen.aviso(aviso_id)
+    estancia = almacen.estancia(aviso.estancia_id) if aviso else None
+    if aviso is None or estancia is None:
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND,
+            "No encuentro ese aviso. Vuelve al inicio para ver los avisos al día.",
+        )
+    comprobar_codigo(estancia, x_codigo_estancia)
+    habitacion = almacen.habitacion(estancia.habitacion_id)
+    try:
+        return deshacer_aviso(almacen, aviso, estancia, habitacion.zonas)
+    except NoSePuedeDeshacer as error:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(error)) from None
 
 
 def _fecha(texto: str) -> datetime:

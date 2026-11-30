@@ -1,0 +1,116 @@
+/* Panel de recepción (SPEC-025). Colores, foco y botones en tokens.css. */
+
+.gestion-bloque {
+  margin: var(--espacio-l) 0;
+}
+
+.gestion-form {
+  display: grid;
+  gap: var(--espacio);
+  justify-items: start;
+}
+
+.gestion-campo {
+  display: grid;
+  gap: var(--espacio-s);
+  width: 100%;
+}
+
+.gestion-campo label {
+  font-weight: 600;
+}
+
+.gestion-campo select,
+.gestion-campo input {
+  width: 100%;
+  max-width: 16rem;
+}
+
+.gestion-campo [aria-invalid="true"] {
+  border-color: var(--color-error);
+}
+
+.gestion-campo p,
+.gestion-form > p {
+  margin: 0;
+}
+
+.gestion-bloque .ayuda {
+  color: var(--color-texto-suave);
+}
+
+/* Error: color, icono y palabras; nunca solo color (1.4.1) */
+.gestion-bloque .error-campo {
+  color: var(--color-error);
+  font-weight: 600;
+}
+
+.gestion-bloque .mensaje {
+  margin: var(--espacio) 0;
+  padding: var(--espacio-s) var(--espacio);
+  background: var(--color-superficie);
+  border-left: 4px solid var(--color-primario);
+  border-radius: var(--radio);
+}
+
+.gestion-codigo {
+  margin-top: var(--espacio-l);
+  padding: var(--espacio);
+  background: var(--color-superficie);
+  border: 2px solid var(--color-ok);
+  border-radius: var(--radio);
+}
+
+.gestion-codigo p {
+  margin: 0 0 var(--espacio-s);
+}
+
+.codigo-grande {
+  display: inline-block;
+  font-size: 2rem;
+  letter-spacing: 0.15em;
+  font-variant-numeric: tabular-nums;
+}
+
+.gestion-lista {
+  display: grid;
+  gap: var(--espacio);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gestion-lista article {
+  padding: var(--espacio);
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+}
+
+.gestion-lista h3 {
+  margin: 0 0 var(--espacio-s);
+}
+
+.gestion-lista dl {
+  display: grid;
+  gap: var(--espacio-s);
+  margin: 0;
+}
+
+.gestion-lista dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--espacio-s);
+}
+
+.gestion-lista dt {
+  font-weight: 600;
+}
+
+.gestion-lista dt::after {
+  content: ":";
+}
+
+.gestion-lista dd {
+  margin: 0;
+}

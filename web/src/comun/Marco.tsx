@@ -19,7 +19,7 @@ export function Marco() {
   return (
     <>
       <header className="cabecera">
-        <p className="marca">Mi Sitio</p>
+        <p className="marca">MiSiX</p>
         <nav aria-label="General" className="cabecera-nav">
           {rol && <p>Entras como: {NOMBRE_ROL[rol]}</p>}
           <Link to="/">Cambiar de rol</Link>

@@ -9,6 +9,7 @@ import type {
   Aviso,
   Checklist,
   CuerpoCerrar,
+  Intervencion,
   ItemChecklist,
   Motivo,
   PasoChecklist,
@@ -74,11 +75,23 @@ export function zonaNueva(item: ItemChecklist, zonas: Zona[]): Zona | null {
 
 // --- Estados ---
 
-/** La palabra del estado, con su motivo: «Justificado: retirado para lavar». */
-export function palabraEstado(item: ItemChecklist): string {
+/**
+ * La palabra del estado, con su motivo: «Justificado: retirado para lavar».
+ *
+ * En una intervención de mantenimiento, `en_reparacion` se llama como su
+ * botón: «Justificado: no disponible» (SPEC-022).
+ */
+export function palabraEstado(
+  item: ItemChecklist,
+  rol: Intervencion["rol"] = "limpieza",
+): string {
   const palabra = ESTADO_ITEM[item.estado].palabra;
   if (item.estado !== "justificado" || !item.motivo) return palabra;
-  return `${palabra}: ${DATOS_MOTIVO[item.motivo].texto.toLowerCase()}`;
+  const motivo =
+    rol === "mantenimiento" && item.motivo === "en_reparacion"
+      ? "no disponible"
+      : DATOS_MOTIVO[item.motivo].texto.toLowerCase();
+  return `${palabra}: ${motivo}`;
 }
 
 /** Cada estado de una zona de paso, con icono y palabra: nunca solo color. */
@@ -105,7 +118,13 @@ export function pasoSinDespejar(paso: PasoChecklist): boolean {
 
 // --- Importantes que se quedan sin resolver ---
 
-/** La lista corta de la spec. Va sin texto libre: se manda la etiqueta. */
+/**
+ * La lista corta de la spec. Va sin texto libre: se manda la etiqueta.
+ *
+ * El servidor reconoce las dos primeras por su texto (SPEC-028): si cambian
+ * aquí, cambian también en `ETIQUETAS_NO_ENCONTRADO` de
+ * `api/app/dominio/textos.py`. Una prueba de la API lo comprueba.
+ */
 export const MOTIVOS_PENDIENTE: readonly string[] = [
   "No lo encuentro",
   "El huésped se lo ha llevado",
@@ -164,9 +183,10 @@ export function errorSinMotivo(item: ItemChecklist): string {
 export function anuncioConfirmacion(
   item: ItemChecklist,
   items: ItemChecklist[],
+  rol: Intervencion["rol"] = "limpieza",
 ): string {
   // Con coma: «justificado: retirado para lavar» tras el nombre sonaría a dos listas.
-  const palabra = palabraEstado(item).toLowerCase().replace(": ", ", ");
+  const palabra = palabraEstado(item, rol).toLowerCase().replace(": ", ", ");
   return `${NOMBRE_CLASE[item.clase]}: ${palabra}. ${fraseProgreso(items)}.`;
 }
 

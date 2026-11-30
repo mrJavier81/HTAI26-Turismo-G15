@@ -7,17 +7,28 @@ from fastapi import APIRouter, HTTPException, Response, status
 from app.almacen import Almacen
 from app.contrato import (
     Consentimiento,
+    CuerpoCargarPerfil,
+    CuerpoCheckout,
     CuerpoConsentimiento,
     CuerpoVincular,
     ErrorApi,
     Estado,
     Estancia,
     ItemChecklist,
+    Perfil,
+    RespuestaCheckout,
     RespuestaVincular,
     UltimaIntervencion,
 )
+from app.dominio.checkout import objetos_para_volver
 from app.dominio.estancia import como_estancia, como_habitacion, objetos_iniciales
-from app.dominio.textos import resumen_voz
+from app.dominio.perfil import PERFIL_VACIO, con_niveles_del_perfil, error_del_perfil
+from app.dominio.textos import (
+    CODIGO_VINCULACION_DESCONOCIDO,
+    frases_objeto,
+    frases_zona,
+    resumen_voz,
+)
 from app.rutas.dependencias import AlmacenDep, EstanciaDelHuesped, RolHuesped
 from app.rutas.habitaciones import buscar_habitacion
 
@@ -57,16 +68,18 @@ def vincular(
 
 def ultima_intervencion(
     almacen: Almacen, estancia_id: str
-) -> tuple[UltimaIntervencion | None, list[ItemChecklist] | None]:
-    """La última intervención cerrada de la estancia y los ítems con que se cerró.
+) -> tuple[UltimaIntervencion | None, list[ItemChecklist] | None, list[str]]:
+    """La última intervención cerrada de la estancia y cómo se cerró.
 
-    Sin intervenciones cerradas, `(None, None)`.
+    Con ella van los ítems del checklist del cierre y los `objeto_id` que se
+    cerraron sin encontrar (SPEC-028). Sin intervenciones cerradas,
+    `(None, None, [])`.
     """
     cerradas = [
         i for i in almacen.intervenciones(estancia_id) if i.cerrada_en is not None
     ]
     if not cerradas:
-        return None, None
+        return None, None, []
     ultima = max(cerradas, key=lambda i: i.cerrada_en)
     trabajo = almacen.trabajo(ultima.id)
     final = trabajo.checklist_cierre
@@ -77,20 +90,27 @@ def ultima_intervencion(
             todo_en_su_sitio=bool(trabajo.todo_en_su_sitio),
         ),
         final.items if final else None,
+        trabajo.no_encontrados,
     )
 
 
 @router.get("/estancias/{estancia_id}/estado", responses=DEL_HUESPED)
 def estado(estancia: EstanciaDelHuesped, almacen: AlmacenDep) -> Estado:
     habitacion = buscar_habitacion(almacen, estancia.habitacion_id)
-    ultima, items = ultima_intervencion(almacen, estancia.id)
+    ultima, items, no_encontrados = ultima_intervencion(almacen, estancia.id)
+    objetos = almacen.objetos(estancia.id)
     return Estado(
         estancia_id=estancia.id,
         habitacion_id=habitacion.id,
         # El resumen cuenta lo mismo que el aviso del último cierre (SPEC-006).
-        resumen_voz=resumen_voz(habitacion, ultima, items),
+        resumen_voz=resumen_voz(
+            habitacion, ultima, items, no_encontrados=no_encontrados
+        ),
         ultima_intervencion=ultima,
-        objetos=almacen.objetos(estancia.id),
+        objetos=objetos,
+        # «¿Dónde está…?» y «¿Qué hay aquí?», listas para decir (SPEC-017).
+        frases_objeto=frases_objeto(objetos, habitacion.zonas),
+        frases_zona=frases_zona(habitacion.zonas, objetos),
     )
 
 
@@ -121,3 +141,85 @@ def borrar_datos(estancia: EstanciaDelHuesped, almacen: AlmacenDep) -> Response:
     almacen.guardar_objetos(estancia.id, objetos_iniciales(habitacion, None))
     almacen.borrar_avisos(estancia.id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# --- Perfil desde casa · SPEC-019 ---
+
+
+@router.get("/estancias/{estancia_id}/perfil", responses=DEL_HUESPED)
+def leer_perfil(estancia: EstanciaDelHuesped) -> Perfil:
+    """El perfil de la estancia. Sin perfil, uno vacío."""
+    return estancia.perfil or PERFIL_VACIO
+
+
+@router.put(
+    "/estancias/{estancia_id}/perfil",
+    responses={**DEL_HUESPED, 422: {"model": ErrorApi}},
+)
+def guardar_perfil(
+    cuerpo: Perfil, estancia: EstanciaDelHuesped, almacen: AlmacenDep
+) -> Perfil:
+    """Guarda el perfil y lo lleva a los objetos de la estancia.
+
+    Antes de la primera intervención, los objetos se rehacen con el perfil:
+    los que tienen zona aparecen ahí, sin confirmar. Después, lo que deja el
+    huésped manda: solo cambian el nivel y la noche.
+    """
+    habitacion = buscar_habitacion(almacen, estancia.habitacion_id)
+    error = error_del_perfil(cuerpo, habitacion)
+    if error:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, error)
+
+    estancia.perfil = cuerpo
+    almacen.guardar_estancia(estancia)
+    if almacen.intervenciones(estancia.id):
+        objetos = con_niveles_del_perfil(almacen.objetos(estancia.id), cuerpo)
+    else:
+        objetos = objetos_iniciales(habitacion, cuerpo)
+    almacen.guardar_objetos(estancia.id, objetos)
+    return cuerpo
+
+
+@router.post("/estancias/{estancia_id}/checkout", responses=DEL_HUESPED)
+def checkout(
+    cuerpo: CuerpoCheckout, estancia: EstanciaDelHuesped, almacen: AlmacenDep
+) -> RespuestaCheckout | None:
+    codigo = None
+    if cuerpo.perfil == "guardar":
+        referencias = [
+            referencia
+            for intervencion in almacen.intervenciones(estancia.id)
+            for referencia in almacen.trabajo(intervencion.id).referencias_perfil
+        ]
+        codigo = almacen.guardar_para_volver(
+            objetos_para_volver(estancia.perfil, referencias)
+        )
+    estancia.estado = "finalizada"
+    estancia.perfil = None
+    estancia.consentimiento = None
+    almacen.guardar_estancia(estancia)
+    almacen.guardar_objetos(estancia.id, [])
+    almacen.borrar_intervenciones(estancia.id)
+    almacen.borrar_avisos(estancia.id)
+    return RespuestaCheckout(codigo_perfil=codigo) if codigo else None
+
+
+@router.post("/estancias/{estancia_id}/perfil/cargar", responses=DEL_HUESPED)
+def cargar_perfil(
+    cuerpo: CuerpoCargarPerfil, estancia: EstanciaDelHuesped, almacen: AlmacenDep
+) -> Perfil:
+    objetos = almacen.recuperar_para_volver(cuerpo.codigo_perfil.strip().upper())
+    if objetos is None:
+        raise HTTPException(404, CODIGO_VINCULACION_DESCONOCIDO)
+    if almacen.intervenciones(estancia.id):
+        raise HTTPException(
+            409,
+            "La habitación ya tiene una intervención. Consulta tu perfil desde el inicio.",
+        )
+    perfil = PERFIL_VACIO.model_copy(deep=True)
+    perfil.objetos = objetos
+    habitacion = buscar_habitacion(almacen, estancia.habitacion_id)
+    estancia.perfil = perfil
+    almacen.guardar_estancia(estancia)
+    almacen.guardar_objetos(estancia.id, objetos_iniciales(habitacion, perfil))
+    return perfil

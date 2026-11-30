@@ -27,15 +27,18 @@ from app.contrato import (
     RespuestaCerrar,
     Rol,
 )
-from app.dominio.avisos import registrar_aviso
+from app.dominio.avisos import avisar_cambios_del_perfil, registrar_aviso
 from app.dominio.intervencion import (
     TrabajoIntervencion,
     aplicar_cierre,
     con_confirmacion,
     construir_checklist,
     fijar_referencia,
+    objetos_que_ve,
+    objetos_sin_encontrar,
     todo_en_su_sitio,
 )
+from app.dominio.perfil import cambios_del_perfil
 from app.dominio.textos import aviso_cierre
 from app.rutas.dependencias import AlmacenDep, solo
 from app.rutas.estancias import ahora
@@ -161,7 +164,7 @@ def abrir(
         return abierta
     if estancia.estado != "activa":
         raise _conflicto(
-            "Esta estancia no está activa: no hay nada que revisar con Mi Sitio."
+            "Esta estancia no está activa: no hay nada que revisar con MiSiX."
         )
 
     habitacion = buscar_habitacion(almacen, estancia.habitacion_id)
@@ -228,11 +231,30 @@ def fijar(
         trabajo.entrada,
         zonas,
         estancia.perfil if estancia else None,
+        # Mantenimiento no toca los objetos personales (SPEC-022).
+        solo_hotel=intervencion.rol == "mantenimiento",
     )
     almacen.guardar_objetos(intervencion.estancia_id, objetos)
+    if estancia and estancia.perfil:
+        # Lo que deja el huésped manda: el perfil se actualiza solo (SPEC-020).
+        # Mantenimiento no ha mirado lo personal: lo que haya anotado de antes
+        # no cuenta como visto en esta captura (SPEC-022).
+        estancia.perfil, cambios = cambios_del_perfil(
+            estancia.id,
+            estancia.perfil,
+            objetos_que_ve(intervencion.rol, objetos),
+            intervencion.zonas,
+        )
+        if cambios:
+            almacen.guardar_estancia(estancia)
+            avisar_cambios_del_perfil(almacen, cambios, habitacion.zonas)
     intervencion.fase = "salida"
     intervencion.zonas_capturadas = []
     almacen.guardar_intervencion(intervencion)
+    trabajo.fijar_referencias_perfil(
+        objetos, estancia.perfil if estancia else None, intervencion.zonas
+    )
+    almacen.guardar_trabajo(intervencion.id, trabajo)
     return _checklist(almacen, intervencion, trabajo)
 
 
@@ -346,12 +368,16 @@ def cerrar(
     momento = datetime.now(UTC)
     fecha = momento.isoformat(timespec="seconds")
     habitacion = _habitacion(almacen, intervencion)
+    # De los motivos solo queda esto: qué objetos se han buscado y no están
+    # (SPEC-028). El texto no se guarda ni se le reenvía al huésped.
+    no_encontrados = objetos_sin_encontrar(checklist.items, motivos)
     objetos = aplicar_cierre(
         almacen.objetos(intervencion.estancia_id),
         checklist.items,
         habitacion.zonas,
         rol,
         fecha,
+        no_encontrados,
     )
     intervencion.fase = "cerrada"
     intervencion.cerrada_en = fecha
@@ -359,8 +385,11 @@ def cerrar(
     trabajo.checklist_cierre = checklist.model_copy(
         update={"intervencion": intervencion}
     )
+    trabajo.no_encontrados = no_encontrados
     # El texto se compone antes de guardar nada: si fallara, no queda a medias.
-    texto = aviso_cierre(intervencion, checklist.items, habitacion.zonas)
+    texto = aviso_cierre(
+        intervencion, checklist.items, habitacion.zonas, no_encontrados
+    )
     almacen.guardar_objetos(intervencion.estancia_id, objetos)
     almacen.guardar_trabajo(intervencion_id, trabajo)
     almacen.guardar_intervencion(intervencion)

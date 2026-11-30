@@ -116,13 +116,17 @@ describe("InicioHuesped", () => {
     guardarPreferenciaVoz("desactivada");
     await pintar();
 
-    expect(document.title).toBe("Tu habitación · Mi Sitio");
+    expect(document.title).toBe("Tu habitación · MiSiX");
     expect(contenedor.querySelector("h1")?.textContent).toBe("Tu habitación");
     expect(contenedor.querySelector(".resumen")?.textContent).toBe(
       "Habitación 214. Todavía no hay ninguna revisión.",
     );
+    // Del más reciente al más antiguo.
     const avisos = [...contenedor.querySelectorAll(".avisos li")];
-    expect(avisos).toHaveLength(1);
+    expect(avisos).toHaveLength(2);
+    expect(avisos[1].textContent).toContain(
+      "He anotado el cepillo de dientes a la izquierda del lavabo.",
+    );
     expect(avisos[0].textContent).toContain(
       "Limpieza terminada a las 11:42. Todo en su sitio.",
     );
@@ -205,7 +209,76 @@ describe("InicioHuesped", () => {
 
     expect(await anunciado()).toBe(
       "Habitación 214. Todavía no hay ninguna revisión. " +
+        "He anotado el cepillo de dientes a la izquierda del lavabo. " +
         "Limpieza terminada a las 11:42. Todo en su sitio.",
     );
+  });
+
+  // --- SPEC-020: deshacer lo que se ha anotado en el perfil ---
+
+  const NOMBRE_DESHACER =
+    "Deshacer: He anotado el cepillo de dientes a la izquierda del lavabo.";
+
+  function botonesDeshacer() {
+    return [
+      ...contenedor.querySelectorAll<HTMLButtonElement>(".avisos button"),
+    ];
+  }
+
+  it("SPEC-020, criterio 7: el aviso del perfil lleva «Deshacer» con su nombre completo", async () => {
+    guardarPreferenciaVoz("desactivada");
+    await pintar();
+
+    const botones = botonesDeshacer();
+    expect(botones).toHaveLength(1);
+    expect(botones[0].tagName).toBe("BUTTON");
+    expect(botones[0].type).toBe("button");
+    expect(botones[0].textContent).toBe("Deshacer");
+    expect(botones[0].getAttribute("aria-label")).toBe(NOMBRE_DESHACER);
+    // Solo en el aviso que se puede deshacer, no en el de limpieza.
+    expect(botones[0].closest("li")?.textContent).toContain("He anotado");
+  });
+
+  it("SPEC-020, criterio 8: al deshacer se oye lo deshecho y el foco no se pierde", async () => {
+    guardarPreferenciaVoz("desactivada");
+    await pintar();
+
+    botonesDeshacer()[0].focus();
+    await act(async () => botonesDeshacer()[0].click());
+
+    expect(await anunciado()).toBe(
+      "Deshecho. El cepillo de dientes vuelve a la derecha del lavabo.",
+    );
+    expect(botonesDeshacer()).toHaveLength(0);
+    expect(document.activeElement?.textContent).toBe("Avisos");
+    const avisos = [...contenedor.querySelectorAll(".avisos li")];
+    expect(avisos).toHaveLength(3);
+    expect(avisos[0].textContent).toContain(
+      "Deshecho. El cepillo de dientes vuelve a la derecha del lavabo.",
+    );
+  });
+
+  it("SPEC-020: tras deshacer, el sondeo no repite el aviso «Deshecho»", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      guardarPreferenciaVoz("desactivada");
+      await pintar();
+      await act(async () => botonesDeshacer()[0].click());
+      expect(await anunciado()).toContain("Deshecho.");
+
+      // Otra frase, para ver si la siguiente vuelta vuelve a decir algo.
+      await act(async () => {
+        const { anunciar } = await import("../voz/anunciar");
+        anunciar("marca");
+      });
+      expect(await anunciado()).toBe("marca");
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10_500);
+      });
+
+      expect(await anunciado()).toBe("marca");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

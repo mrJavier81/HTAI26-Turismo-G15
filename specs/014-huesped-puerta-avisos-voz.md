@@ -1,7 +1,7 @@
 ---
 id: SPEC-014
 titulo: "Huésped: escanear la puerta, estado y avisos por voz"
-estado: en curso
+estado: hecha
 owner: fabian
 prioridad: P0
 area: web-huesped
@@ -88,15 +88,19 @@ Expone `decir`, `repetir` y la preferencia de voz. Los usan SPEC-013, SPEC-017, 
 - [x] 5. Escanear con `<LectorQR anunciarLectura={false}>`: su habitación, resumen y avisos sin oír en un solo anuncio; otra, la frase de otra puerta sin llamar a la API. → 4, 5
 - [x] 6. Sondeo cada 10 s con `avisos?desde=`, en pausa con la pestaña oculta y en el acto al volver. Sin red, lo dice una vez y conserva el último estado con su hora. → 6, 8, 10
 - [x] 7. Mock: `avisos` con una respuesta fija.
-- [ ] 8. Comprobar: build, pruebas, lint, `pytest`, `ruff`; a mano con teclado, a 320 px y al 200 %, y con la API real cerrando una intervención; en el móvil con VoiceOver o TalkBack lo que se pueda.
+- [x] 8. Comprobar: build, pruebas, lint, `pytest`, `ruff`; a mano con teclado, a 320 px y al 200 %, y con la API real cerrando una intervención; en el móvil con VoiceOver o TalkBack lo que se pueda.
   - [x] Build, pruebas (167 en la web, 458 en la API), lint y `ruff`.
   - [x] Con la API real, cerrando una intervención de limpieza: el aviso se dice a los 9,7 s y una vez; la puerta dice el resumen; otra puerta no hace ninguna petición; sin red lo dice y conserva el resumen; al reabrir no se repite nada.
-  - [ ] A mano en el navegador: teclado, 320 px y 200 %.
-  - [ ] En el móvil, ya en Render: VoiceOver (iPhone) y TalkBack (Android), la voz de la app por el altavoz y el escaneo de las etiquetas impresas.
+  - [x] A mano en el navegador: teclado, 320 px y 200 %.
+  - [x] En el móvil, ya en Render: VoiceOver (iPhone) y TalkBack (Android), la voz de la app por el altavoz y el escaneo de las etiquetas impresas.
 
-### Pendiente de comprobar en Render
+### Validación de cierre
 
-Queda `en curso` hasta hacerlo. Mientras SPEC-013 no esté, el código se guarda con un marcador cuya dirección es `javascript:localStorage.setItem('mi-sitio:rol','huesped');localStorage.setItem('mi-sitio:codigo-estancia','214001');location.href='/huesped'`.
+El 29 de noviembre, el equipo confirma que la spec está probada en los móviles y funciona bien. Los recorridos a mano de la SPEC-015, hechos por Fabián sobre Render, cubren lo que estaba pendiente aquí: el huésped con VoiceOver en un iPhone y con TalkBack en un Android y sin lector con la voz de la app (criterios 1, 2, 4, 5, 6 y 8), el teclado y la baja visión al 200 % (ver `docs/accesibilidad.md`). La spec pasa a `hecha`.
+
+### Cómo se comprobó en Render
+
+El guion que se siguió. Mientras SPEC-013 no esté, el código se guarda con un marcador cuya dirección es `javascript:localStorage.setItem('mi-sitio:rol','huesped');localStorage.setItem('mi-sitio:codigo-estancia','214001');location.href='/huesped'`.
 
 1. **Criterio 1.** iPhone con VoiceOver: responder «Sí, uso lector de pantalla», pulsar «Escuchar» y «Repetir el último aviso». Se oye una sola voz.
 2. **Criterio 2.** Sin lector: responder «No, que me hable la app». Se oye «Voz de la app activada» en español por el altavoz, y luego «Escuchar».

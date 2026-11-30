@@ -42,7 +42,7 @@ git fetch origin && git merge origin/develop
 
 ### 5. Cerrar
 
-Repasa los criterios de aceptación uno a uno. Pasa las pruebas, el lint y la build. Si todos los criterios están comprobados, pon `estado: hecha` en la spec. Después, rellena la descripción del PR y márcalo como listo para revisar.
+Repasa los criterios de aceptación uno a uno. Pasa las pruebas, el lint y la build. Si todos los criterios están comprobados, pon `estado: hecha` en la spec. Si la spec aporta algo que ayude a vender MiSiX en el pitch, añádelo en «Por spec» de [docs/argumentos-pitch.md](docs/argumentos-pitch.md). Después, rellena la descripción del PR y márcalo como listo para revisar.
 
 ### 6. Revisar y mergear
 

@@ -1,7 +1,7 @@
 ---
 id: SPEC-002
 titulo: La web por HTTPS en un móvil
-estado: en curso
+estado: hecha
 owner: Jossanbro
 prioridad: P0
 area: infra
@@ -65,14 +65,15 @@ El equipo ha elegido Render para la web estática y FastAPI, con HTTPS y desplie
 
 ## Plan y tareas
 
-- [ ] Confirmar D2 con el equipo: verificar el acceso de Render al repositorio privado y dejar ngrok preparado como respaldo.
+- [x] Confirmar D2 con el equipo: verificar el acceso de Render al repositorio privado y dejar ngrok preparado como respaldo.
 - [x] Configurar la web estática y el servicio FastAPI desde la raíz del repositorio para conservar el acceso a `datos/semilla.json`. Usar `VITE_API_URL` con la URL HTTPS de la API y `VITE_API_MOCK=0`. Configurar la reescritura de rutas de la web a `index.html` y probar la apertura directa de `/dev/camara`.
 - [x] Completar `BancoCamara` en la ruta existente. Pedir la cámara trasera al pulsar un botón, mostrar el vídeo local, anunciar los estados y errores de permiso, y detener las pistas al parar o salir de la pantalla.
 - [x] Mostrar el resultado de `GET /salud` en `/dev/camara` mediante el cliente existente. Permitir reintentar si la API tarda en arrancar o falla la conexión.
 - [x] Documentar las URLs en el README y los pasos en `docs/despliegue.md`. Revisar que las variables necesarias estén en `.env.example` y que las credenciales queden fuera del repositorio.
-- [ ] Comprobar vídeo, permisos y salud en Safari de iPhone y Chrome de Android, y recorrer la pantalla con teclado. Verificar que otra persona puede redesplegar en menos de diez minutos y que la URL se mantiene. Pasar pruebas, lint y build antes de marcar la spec como hecha y solicitar revisión.
+- [x] Comprobar vídeo, permisos y salud en Safari de iPhone y Chrome de Android, y recorrer la pantalla con teclado. Verificar que otra persona puede redesplegar en menos de diez minutos y que la URL se mantiene. Pasar pruebas, lint y build antes de marcar la spec como hecha y solicitar revisión.
 
 ## Validación de cierre
 
 - Render sirve `/dev/camara` por HTTPS y la API pública devuelve `{"estado":"ok"}`. Jossanbro confirmó que la cámara funciona en la web.
-- Queda por registrar el dispositivo y navegador de la prueba, la comprobación en el otro móvil si corresponde, el recorrido con teclado y lector de pantalla y el resultado del redespliegue cronometrado por otra persona.
+- El 29 de noviembre, Saúl confirma que la web funciona por HTTPS en los móviles con la cámara y `GET /salud`, y da la spec por cerrada. Las pruebas, el lint y la build pasan en `develop` (309 pruebas en la web y 497 en la API).
+- Los recorridos de la SPEC-015, hechos sobre Render en un iPhone con VoiceOver y en un Android con TalkBack, usan este mismo despliegue.

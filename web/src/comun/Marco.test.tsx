@@ -92,6 +92,12 @@ describe("Marco", () => {
     contenedor.remove();
   });
 
+  it("la cabecera dice el nombre de la app, «MiSiX» (SPEC-029)", () => {
+    expect(contenedor.querySelector("header .marca")?.textContent).toBe(
+      "MiSiX",
+    );
+  });
+
   it("al cambiar de pantalla, vacía las regiones aria-live", async () => {
     await pulsar("Leer la 216");
     await pulsar("Fallar");

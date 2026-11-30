@@ -4,6 +4,8 @@ Cada prueba lleva el número del criterio que comprueba. La lógica pura tiene
 sus propias pruebas en test_intervencion_dominio.py.
 """
 
+import re
+
 import pytest
 
 from app.contrato import Aviso, Checklist, Estado, Intervencion, RespuestaCerrar
@@ -153,6 +155,10 @@ def test_abrir_en_una_estancia_que_no_esta_activa_da_409(cliente):
     respuesta = cliente.post("/estancias/est-vuelta/intervenciones", headers=LIMPIEZA)
 
     assert respuesta.status_code == 409
+    # El nombre de la app, tal como se ve en la web (SPEC-029).
+    assert respuesta.json()["detail"] == (
+        "Esta estancia no está activa: no hay nada que revisar con MiSiX."
+    )
 
 
 def test_la_ficha_muestra_la_intervencion_abierta(cliente):
@@ -533,6 +539,57 @@ def test_un_paso_con_obstaculos(cliente):
     assert paso["obstaculos"] == ["maleta"]
 
 
+def test_spec021_1_una_silla_en_el_paso_da_la_instruccion(cliente):
+    id = en_salida(cliente)
+
+    respuesta = cliente.put(
+        f"/intervenciones/{id}/pasos/cama-bano",
+        json={"despejado": False, "obstaculos": ["silla"]},
+        headers=LIMPIEZA,
+    )
+
+    pasos = {p["paso_id"]: p for p in respuesta.json()["pasos"]}
+    assert pasos["cama-bano"]["estado"] == "obstaculo"
+    assert pasos["cama-bano"]["instruccion"] == (
+        "Hay una silla en el paso de la cama al baño. Apártala y repite la foto."
+    )
+    assert pasos["entrada-cama"]["instruccion"] is None
+
+
+def test_spec021_2_y_4_la_silla_bloquea_hasta_repetir_la_foto(cliente):
+    id = en_salida(cliente)
+    capturar(cliente, id, "salida", ENTRADA)
+    despejar_pasos(cliente, id)
+    cliente.put(
+        f"/intervenciones/{id}/pasos/cama-bano",
+        json={"despejado": False, "obstaculos": ["silla"]},
+        headers=LIMPIEZA,
+    )
+
+    bloqueada = cliente.post(
+        f"/intervenciones/{id}/cerrar", json={"motivos": {}}, headers=LIMPIEZA
+    )
+    assert bloqueada.status_code == 409
+    assert bloqueada.json()["bloqueos"] == [
+        "Hay una silla en el paso de la cama al baño."
+    ]
+
+    # Se aparta la silla y se repite la foto.
+    repetida = cliente.put(
+        f"/intervenciones/{id}/pasos/cama-bano",
+        json={"despejado": True, "obstaculos": []},
+        headers=LIMPIEZA,
+    )
+    paso = {p["paso_id"]: p for p in repetida.json()["pasos"]}["cama-bano"]
+    assert (paso["estado"], paso["instruccion"]) == ("despejado", None)
+    assert repetida.json()["puede_cerrar"] is True
+
+    cerrada = cliente.post(
+        f"/intervenciones/{id}/cerrar", json={"motivos": {}}, headers=LIMPIEZA
+    )
+    assert cerrada.status_code == 200, cerrada.text
+
+
 def test_un_paso_que_no_existe_da_404(cliente):
     id = en_salida(cliente)
 
@@ -573,6 +630,40 @@ def test_confirmar_justificado(cliente):
     vaso = next(i for i in respuesta.json()["items"] if i["objeto_id"] == "obj-vaso")
     assert vaso["estado"] == "justificado"
     assert vaso["motivo"] == "retirado_para_lavar"
+
+
+def test_justificado_acepta_una_nota(cliente):
+    id = en_salida(cliente)
+
+    respuesta = confirmar(
+        cliente,
+        id,
+        "obj-telefono",
+        "justificado",
+        motivo="en_reparacion",
+        nueva_zona_id=None,
+        nota="vuelve mañana",
+    )
+
+    assert respuesta.status_code == 200, respuesta.text
+    assert estados(respuesta.json())["obj-telefono"] == "justificado"
+    assert all("nota" in item for item in respuesta.json()["items"])
+
+
+def test_justificado_con_una_nota_de_mas_de_80_caracteres_da_422(cliente):
+    id = en_salida(cliente)
+
+    respuesta = confirmar(
+        cliente,
+        id,
+        "obj-telefono",
+        "justificado",
+        motivo="en_reparacion",
+        nueva_zona_id=None,
+        nota="x" * 81,
+    )
+
+    assert respuesta.status_code == 422
 
 
 def test_justificado_sin_motivo_da_422(cliente):
@@ -731,11 +822,11 @@ def test_el_aviso_y_el_resumen_reciben_los_items_sin_resolver(cliente, monkeypat
 
     llamadas = {}
 
-    def aviso_falso(intervencion, items, zonas):
+    def aviso_falso(intervencion, items, zonas, no_encontrados=()):
         llamadas["aviso"] = (items, zonas)
         return "Aviso de prueba."
 
-    def resumen_falso(habitacion, ultima, items=None, ahora=None):
+    def resumen_falso(habitacion, ultima, items=None, ahora=None, no_encontrados=()):
         llamadas["resumen"] = items
         return "Resumen de prueba."
 
@@ -941,3 +1032,116 @@ def test_de_punta_a_punta_un_objeto_movido_se_recoloca(cliente, almacen):
     mando = objetos(almacen)["obj-mando"]
     assert mando.zona_id == "mesilla-derecha"
     assert mando.situacion == "en_su_sitio"
+
+
+# --- SPEC-028: al huésped le llega que un objeto no se ha encontrado ---
+#
+# Los números de estas pruebas son los criterios de la SPEC-028.
+
+CIERRE = r"Limpieza terminada a las? \d{1,2}:\d{2}\. "
+PUERTA = r"Habitación 214\. Revisada hoy a las? \d{1,2}:\d{2}\. "
+NO_ENCONTRADO = r"No se ha encontrado el teléfono\."
+SIN_CONFIRMAR = r"No se ha podido confirmar el teléfono\."
+
+
+def cerrar_con_motivo(cliente, motivo: str, salida: dict | None = None):
+    """Cierra con el teléfono sin resolver y ese motivo.
+
+    Sin `salida`, el teléfono no se ve en ninguna zona: queda en `falta`.
+    """
+    id = en_salida(cliente)
+    capturar(cliente, id, "salida", salida or {**ENTRADA, "escritorio": []})
+    despejar_pasos(cliente, id)
+    respuesta = cliente.post(
+        f"/intervenciones/{id}/cerrar",
+        json={"motivos": {"obj-telefono": motivo}},
+        headers=LIMPIEZA,
+    )
+    assert respuesta.status_code == 200, respuesta.text
+    return id, respuesta.json()["aviso"]["texto"]
+
+
+def estado_del_huesped(cliente) -> tuple[dict, str]:
+    """El estado que lee el huésped y, aparte, su objeto del teléfono."""
+    respuesta = cliente.get("/estancias/est-demo/estado", headers=HUESPED)
+    assert respuesta.status_code == 200, respuesta.text
+    estado = respuesta.json()
+    telefono = next(o for o in estado["objetos"] if o["id"] == "obj-telefono")
+    return estado | {"telefono": telefono}, respuesta.text
+
+
+@pytest.mark.parametrize(
+    "motivo",
+    [
+        "No lo encuentro",
+        "El huésped se lo ha llevado",
+        " no lo encuentro ",
+        "EL HUÉSPED SE LO HA LLEVADO",
+    ],
+    ids=["7-no-lo-encuentro", "8-se-lo-ha-llevado", "11-espacios", "11-mayusculas"],
+)
+def test_028_cerrar_sin_encontrar_se_lo_dice_al_huesped(cliente, almacen, motivo):
+    _, aviso = cerrar_con_motivo(cliente, motivo)
+    estado, crudo = estado_del_huesped(cliente)
+
+    assert re.fullmatch(CIERRE + NO_ENCONTRADO, aviso), aviso
+    assert re.fullmatch(PUERTA + NO_ENCONTRADO, estado["resumen_voz"])
+    assert estado["telefono"]["situacion"] == "sin_confirmar"
+    assert estado["telefono"]["nota"] == "no se ha encontrado"
+    assert estado["ultima_intervencion"]["todo_en_su_sitio"] is False
+    assert [a.texto for a in almacen.avisos("est-demo")] == [aviso]
+    # Se cuenta el hecho, no lo que supone quien limpia ni lo que ha escrito.
+    for texto in (aviso, crudo):
+        assert "llevado" not in texto.casefold()
+        assert "encuentro" not in texto.casefold()
+
+
+@pytest.mark.parametrize("motivo", ["Otro", "No lo encuentro, creo", "MOTIVO-ESCRITO"])
+def test_028_9_cualquier_otro_motivo_se_oye_como_hasta_ahora(cliente, motivo):
+    id, aviso = cerrar_con_motivo(cliente, motivo)
+    estado, crudo = estado_del_huesped(cliente)
+    checklist = cliente.get(f"/intervenciones/{id}/checklist", headers=LIMPIEZA)
+
+    assert re.fullmatch(CIERRE + SIN_CONFIRMAR, aviso), aviso
+    assert re.fullmatch(PUERTA + SIN_CONFIRMAR, estado["resumen_voz"])
+    assert estado["telefono"]["nota"] == "no se ha podido confirmar"
+    # El texto que llega en `motivos` no sale por ningún sitio.
+    for texto in (aviso, crudo, checklist.text):
+        assert motivo not in texto
+
+
+def test_028_10_visto_en_otro_sitio_no_se_da_por_no_encontrado(cliente):
+    salida = {
+        **ENTRADA,
+        "escritorio": [],
+        "mesilla-izquierda": [det("telefono", 0.5, 0.5)],
+    }
+    id, aviso = cerrar_con_motivo(cliente, "No lo encuentro", salida)
+    estado, _ = estado_del_huesped(cliente)
+    checklist = cliente.get(f"/intervenciones/{id}/checklist", headers=LIMPIEZA)
+
+    assert estados(checklist.json())["obj-telefono"] == "movido"
+    assert re.fullmatch(CIERRE + SIN_CONFIRMAR, aviso), aviso
+    assert re.fullmatch(PUERTA + SIN_CONFIRMAR, estado["resumen_voz"])
+    assert estado["telefono"]["nota"] == "no se ha podido confirmar"
+
+
+def test_028_la_intervencion_siguiente_no_arrastra_lo_no_encontrado(cliente, almacen):
+    primera, _ = cerrar_con_motivo(cliente, "No lo encuentro")
+    # La prueba cierra las dos en el mismo segundo y `cerrada_en` no baja de
+    # ahí: sin esto no se sabría cuál es la última.
+    anterior = almacen.intervencion(primera)
+    anterior.cerrada_en = "2026-01-01T10:00:00+00:00"
+    almacen.guardar_intervencion(anterior)
+
+    # En la siguiente, el teléfono está donde siempre y se ve.
+    id = en_salida(cliente)
+    capturar(cliente, id, "salida", ENTRADA)
+    despejar_pasos(cliente, id)
+    cierre = cliente.post(f"/intervenciones/{id}/cerrar", headers=LIMPIEZA)
+    estado, _ = estado_del_huesped(cliente)
+
+    assert re.fullmatch(CIERRE + r"Todo en su sitio\.", cierre.json()["aviso"]["texto"])
+    assert re.fullmatch(PUERTA + r"Todo en su sitio\.", estado["resumen_voz"])
+    assert estado["telefono"]["situacion"] == "en_su_sitio"
+    assert estado["telefono"]["nota"] is None

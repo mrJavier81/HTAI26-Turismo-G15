@@ -15,7 +15,7 @@ Uso en una ruta:
 """
 
 import secrets
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
 from typing import Annotated, get_args
 
 from fastapi import Depends, Header, HTTPException, Request, status
@@ -27,8 +27,11 @@ ROLES: tuple[Rol, ...] = get_args(Rol)
 PERSONAL: tuple[Rol, ...] = ("recepcion", "limpieza", "mantenimiento")
 
 
-def obtener_almacen(request: Request) -> Almacen:
-    return request.app.state.almacen
+async def obtener_almacen(request: Request) -> AsyncIterator[Almacen]:
+    # El check-out debe borrar la estancia entera, incluso si otra petición
+    # está fijando una captura o deshaciendo un aviso en este mismo almacén.
+    async with request.app.state.turno_almacen:
+        yield request.app.state.almacen
 
 
 AlmacenDep = Annotated[Almacen, Depends(obtener_almacen)]
@@ -78,15 +81,30 @@ def estancia_del_huesped(
         raise HTTPException(
             status.HTTP_404_NOT_FOUND, f"No existe la estancia {estancia_id}."
         )
-    if not x_codigo_estancia or not secrets.compare_digest(
-        x_codigo_estancia.encode(), estancia.codigo.encode()
+    comprobar_codigo(estancia, x_codigo_estancia)
+    return estancia
+
+
+def comprobar_codigo(estancia: EstanciaGuardada, codigo: str | None) -> None:
+    """403 si el código que manda el móvil no es el de la estancia."""
+    if not codigo or not secrets.compare_digest(
+        codigo.encode(), estancia.codigo.encode()
     ):
         raise HTTPException(
             status.HTTP_403_FORBIDDEN,
             "Este móvil no está vinculado a esta estancia. "
             "Vuelve a escribir el código de tu estancia.",
         )
+
+
+def estancia_vigente(
+    estancia: Annotated[EstanciaGuardada, Depends(estancia_del_huesped)],
+) -> EstanciaGuardada:
+    if estancia.estado == "finalizada":
+        raise HTTPException(
+            410, "Esta estancia ha terminado. Vincula tu nueva estancia."
+        )
     return estancia
 
 
-EstanciaDelHuesped = Annotated[EstanciaGuardada, Depends(estancia_del_huesped)]
+EstanciaDelHuesped = Annotated[EstanciaGuardada, Depends(estancia_vigente)]

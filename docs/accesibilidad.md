@@ -1,6 +1,6 @@
 # Accesibilidad: auditoría contra WCAG 2.2 AA
 
-Auditoría de las pantallas P0 de Mi Sitio (SPEC-015), hecha el 29 de noviembre de 2026 sobre la rama `spec/015-accesibilidad`.
+Auditoría de las pantallas P0 de MiSiX (SPEC-015), hecha el 29 de noviembre de 2026 sobre la rama `spec/015-accesibilidad`.
 
 **Resultado.** Los 55 criterios A y AA están revisados: 44 se cumplen y 11 no aplican. Los dos recorridos, el del huésped y el del personal, están hechos enteros con VoiceOver en un iPhone y con TalkBack en un Android. La auditoría encontró seis fallos y un mensaje que despistaba, y los siete están arreglados. Queda por probar el alto contraste del sistema en un móvil y poco más: la lista está en [Pendiente](#pendiente) y los pasos, en [Guion de los recorridos a mano](#guion-de-los-recorridos-a-mano).
 
@@ -182,8 +182,8 @@ Una vez con VoiceOver en Safari (iPhone) y otra con TalkBack en Chrome (Android)
 2. **Se oye** «Vincula tu estancia». Escribe `000000` y pulsa «Vincular». **Se oye** el error entero y el foco vuelve al campo, con lo escrito.
 3. Pega `214001` y pulsa «Vincular». **Se oye** «Privacidad y tus datos».
 4. Responde «Sí, uso lector de pantalla». El foco pasa a «Escuchar». Púlsalo: **se oye** el texto de privacidad una sola vez.
-5. Abre «Borrar mis datos ahora». **Se oye** el diálogo y el foco está en «Cancelar». Cancela: el foco vuelve al botón.
-6. Pulsa «Aceptar y continuar». **Se oye** «Tu habitación».
+5. Pulsa «Aceptar y continuar». **Se oye** «Tu habitación». En la pantalla inicial de Privacidad solo se pide consentimiento para la estancia.
+6. Abre «Privacidad» desde el inicio y pulsa «Borrar mis datos ahora». **Se oye** el diálogo y el foco está en «Cancelar». Cancela y comprueba que el foco vuelve al botón. Pulsa «Volver a tu habitación».
 7. Pulsa «Escuchar» y «Repetir el último aviso». **Se oye** una sola voz cada vez.
 8. Pulsa «Abrir lector QR» y acerca el móvil a la puerta de la 214. **Se oye** el tono y después el estado de la habitación. Con la de la 216, **se oye** «Esta es la 216. Tu habitación es la 214».
 9. Con `/huesped` abierto y sin tocar nada, otra persona cierra una limpieza desde `/personal`. **Se oye** el aviso en 15 segundos o menos, una vez.
@@ -191,6 +191,8 @@ Una vez con VoiceOver en Safari (iPhone) y otra con TalkBack en Chrome (Android)
 11. Pulsa «Cambiar de rol» y recorre la portada hasta el final. **No se oye** nada de lo que se dijo en el inicio del huésped.
 
 Sin lector de pantalla, en cualquiera de los dos móviles: responde «No, que me hable la app» en el paso 4. **Se oye** «Voz de la app activada» por el altavoz, en español, y después los pasos 7 a 9.
+
+Para la salida y la vuelta, sigue el recorrido de la [SPEC-023](../specs/023-checkout-perfil.md#avance-y-verificación). Incluye escuchar y copiar el código de vinculación en su pantalla propia y volver al menú principal con las dos opciones de salida.
 
 ### B. Personal, con TalkBack
 
@@ -222,8 +224,8 @@ El guion ya lo hace entero. Para verlo con tus ojos, en un navegador de escritor
 
 Los 55 criterios A y AA se cumplen o no aplican, y los dos recorridos están hechos con VoiceOver y con TalkBack. Mientras queden comprobaciones en [Pendiente](#pendiente), la frase para el pitch es esta:
 
-> Mi Sitio está revisado contra WCAG 2.2 AA, con estos pendientes: probar el alto contraste del sistema en un móvil y recorrer con lector de pantalla dos pantallas secundarias, la entrada desde un QR y «No encontrada».
+> MiSiX está revisado contra WCAG 2.2 AA, con estos pendientes: probar el alto contraste del sistema en un móvil y recorrer con lector de pantalla dos pantallas secundarias, la entrada desde un QR y «No encontrada».
 
-Cuando estén hechos los tres primeros puntos de [Pendiente](#pendiente), la frase pasa a ser «Mi Sitio cumple WCAG 2.2 AA». Los otros dos son mejoras, no incumplimientos.
+Cuando estén hechos los tres primeros puntos de [Pendiente](#pendiente), la frase pasa a ser «MiSiX cumple WCAG 2.2 AA». Los otros dos son mejoras, no incumplimientos.
 
-Cuando los puntos 1, 2 y 3 de [Pendiente](#pendiente) estén hechos sin fallos y el 4.1.3 pase a «Cumple», la frase pasa a ser «Mi Sitio cumple WCAG 2.2 AA».
+Cuando los puntos 1, 2 y 3 de [Pendiente](#pendiente) estén hechos sin fallos y el 4.1.3 pase a «Cumple», la frase pasa a ser «MiSiX cumple WCAG 2.2 AA».

@@ -6,8 +6,9 @@ Supabase es escribir otra clase que cumpla `Almacen`, sin tocar las rutas.
 
 from typing import Protocol
 
-from app.contrato import Aviso, Intervencion, ObjetoEstancia
+from app.contrato import Aviso, Intervencion, ObjetoEstancia, ObjetoPerfil
 from app.dominio.intervencion import TrabajoIntervencion
+from app.dominio.perfil import CambioPerfil
 from app.semilla import EstanciaSemilla, HabitacionSemilla
 
 EstanciaGuardada = EstanciaSemilla
@@ -31,12 +32,21 @@ class Almacen(Protocol):
 
     def estancia(self, estancia_id: str) -> EstanciaGuardada | None: ...
 
+    def estancias(self) -> list[EstanciaGuardada]:
+        """Todas, para el panel de recepción (SPEC-025)."""
+
     def estancia_por_codigo(self, codigo: str) -> EstanciaGuardada | None: ...
 
     def estancia_activa(self, habitacion_id: str) -> EstanciaGuardada | None:
         """La estancia con `estado: "activa"` en esa habitación, si la hay."""
 
     def guardar_estancia(self, estancia: EstanciaGuardada) -> None: ...
+
+    def guardar_para_volver(self, objetos: list[ObjetoPerfil]) -> str: ...
+
+    def recuperar_para_volver(self, codigo: str) -> list[ObjetoPerfil] | None: ...
+
+    def borrar_intervenciones(self, estancia_id: str) -> None: ...
 
     # --- Objetos de una estancia ---
 
@@ -66,6 +76,15 @@ class Almacen(Protocol):
     def avisos(self, estancia_id: str) -> list[Aviso]:
         """Los de la estancia, en el orden en que se guardaron."""
 
+    def aviso(self, aviso_id: str) -> Aviso | None: ...
+
     def guardar_aviso(self, aviso: Aviso) -> None: ...
 
-    def borrar_avisos(self, estancia_id: str) -> None: ...
+    def borrar_avisos(self, estancia_id: str) -> None:
+        """Borra los avisos de la estancia y lo guardado para deshacerlos."""
+
+    # --- Lo que deshace un aviso `perfil_actualizado` (SPEC-020) ---
+
+    def cambio_de_aviso(self, aviso_id: str) -> CambioPerfil | None: ...
+
+    def guardar_cambio_de_aviso(self, aviso_id: str, cambio: CambioPerfil) -> None: ...

@@ -1,0 +1,111 @@
+/* Perfil desde casa (SPEC-019). Colores y foco en tokens.css; .eleccion y
+   .opcion vienen de huesped.css. */
+
+.objetos-perfil,
+.anadir-objetos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.objetos-perfil > li + li {
+  margin-top: var(--espacio);
+}
+
+.objeto-perfil {
+  display: grid;
+  gap: var(--espacio);
+  padding: var(--espacio);
+  background: var(--color-superficie);
+  border-radius: var(--radio);
+}
+
+.objeto-perfil h3 {
+  margin: 0;
+}
+
+.objeto-perfil .alias {
+  font-weight: 400;
+  color: var(--color-texto-suave);
+}
+
+.objeto-perfil > button {
+  justify-self: start;
+}
+
+.anadir-objetos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-s);
+}
+
+/* La casilla, como el radio: a su tamaño; lo que se toca es la etiqueta. */
+.opcion input[type="checkbox"] {
+  width: 1.5rem;
+  height: 1.5rem;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--color-primario);
+}
+
+.opcion-suelta {
+  margin: var(--espacio) 0;
+}
+
+.campo-perfil {
+  display: grid;
+  gap: var(--espacio-s);
+}
+
+.campo-perfil label {
+  font-weight: 600;
+}
+
+.campo-perfil p {
+  margin: 0;
+}
+
+.campo-perfil select,
+.campo-perfil input {
+  width: 100%;
+  max-width: 22rem;
+}
+
+.seccion-perfil {
+  margin-top: var(--espacio-l);
+}
+
+.resumen-perfil dl {
+  display: grid;
+  gap: var(--espacio-s);
+  margin: 0;
+}
+
+.resumen-perfil dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--espacio-s);
+}
+
+.resumen-perfil dt {
+  font-weight: 600;
+}
+
+.resumen-perfil dt::after {
+  content: ":";
+}
+
+.resumen-perfil dd {
+  margin: 0;
+}
+
+.estado-guardado {
+  display: grid;
+  gap: var(--espacio-s);
+  justify-items: start;
+}
+
+.estado-guardado p {
+  margin: 0;
+}

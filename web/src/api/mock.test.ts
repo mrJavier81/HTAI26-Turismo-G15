@@ -3,6 +3,7 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { Perfil } from "../contrato/tipos";
 import { crearCliente } from "./cliente";
 import { FalloApi } from "./errores";
 import { leerCodigoEstancia } from "./sesion";
@@ -113,9 +114,79 @@ describe("cliente mock", () => {
     const avisos = await cliente.avisos("est-demo");
 
     expect(avisos.map((a) => a.texto)).toEqual([
+      "He anotado el cepillo de dientes a la izquierda del lavabo.",
       "Limpieza terminada a las 11:42. Todo en su sitio.",
     ]);
-    expect(await cliente.avisos("est-demo", avisos[0].fecha)).toEqual([]);
+    expect(avisos.map((a) => a.se_puede_deshacer)).toEqual([true, false]);
+    expect(await cliente.avisos("est-demo", avisos[1].fecha)).toEqual([]);
+  });
+
+  it("deshace el aviso del perfil una sola vez (SPEC-020)", async () => {
+    const cliente = crearCliente();
+    const [perfil, cierre] = await cliente.avisos("est-demo");
+
+    const [original, deshecho] = await cliente.deshacerAviso(perfil.id);
+
+    expect(original).toEqual({ ...perfil, se_puede_deshacer: false });
+    expect(deshecho.texto).toBe(
+      "Deshecho. El cepillo de dientes vuelve a la derecha del lavabo.",
+    );
+    expect(deshecho.se_puede_deshacer).toBe(false);
+    // Llega con `desde` y queda el último, después de los fijos.
+    expect(await cliente.avisos("est-demo", cierre.fecha)).toEqual([deshecho]);
+    expect((await cliente.avisos("est-demo")).at(-1)).toEqual(deshecho);
+
+    const otraVez = await cliente.deshacerAviso(perfil.id).catch((e) => e);
+    expect(otraVez).toMatchObject({ estado: 409 });
+    expect(
+      await cliente.deshacerAviso(cierre.id).catch((e) => e),
+    ).toMatchObject({ estado: 409 });
+    expect(
+      await cliente.deshacerAviso("av-no-existe").catch((e) => e),
+    ).toMatchObject({ estado: 404 });
+  });
+
+  it("lee y guarda el perfil, y lo lleva al estado y a la ficha (SPEC-019)", async () => {
+    const cliente = crearCliente();
+    const semilla = await cliente.perfil("est-demo");
+    expect(semilla.objetos.map((o) => o.clase)).toEqual([
+      "botella",
+      "cepillo",
+      "libro",
+    ]);
+
+    const perfil = {
+      ...semilla,
+      objetos: [
+        {
+          ...semilla.objetos[0],
+          zona_id: "mesilla-derecha",
+          posicion: { lateral: "derecha", fondo: "delante" },
+        },
+      ],
+      preferencias: { avisar_antes: true, no_tocar: ["escritorio"] },
+    } satisfies Perfil;
+    expect(await cliente.guardarPerfil("est-demo", perfil)).toEqual(perfil);
+    expect(await cliente.perfil("est-demo")).toEqual(perfil);
+
+    const { objetos } = await cliente.estado("est-demo");
+    const botella = objetos.find((o) => o.id === "obj-botella");
+    expect(botella).toMatchObject({
+      origen: "personal",
+      zona_id: "mesilla-derecha",
+      situacion: "sin_confirmar",
+    });
+    const ficha = await cliente.ficha("214");
+    expect(ficha.no_tocar).toEqual(["escritorio"]);
+    expect(ficha.insignias.imprescindibles).toBe(1);
+  });
+
+  it("una estancia sin perfil devuelve uno vacío (SPEC-019)", async () => {
+    expect(await crearCliente().perfil("est-vuelta")).toEqual({
+      objetos: [],
+      pasos_despejados: [],
+      preferencias: { avisar_antes: false, no_tocar: [] },
+    });
   });
 
   it("lo que aún no está en el mock falla diciendo dónde añadirlo", async () => {
@@ -297,6 +368,20 @@ describe("cliente mock", () => {
     expect(unPaso.bloqueos).toEqual([
       "Falta confirmar la zona de paso de la entrada a la cama.",
     ]);
+    // SPEC-021: con una silla en el paso, la instrucción y el bloqueo la nombran.
+    const conSilla = await api.marcarPaso(id, "cama-bano", {
+      despejado: false,
+      obstaculos: ["silla"],
+    });
+    const pasoConSilla = conSilla.pasos.find((p) => p.paso_id === "cama-bano");
+    expect(pasoConSilla?.estado).toBe("obstaculo");
+    expect(pasoConSilla?.instruccion).toBe(
+      "Hay una silla en el paso de la cama al baño. Apártala y repite la foto.",
+    );
+    expect(conSilla.bloqueos).toContain(
+      "Hay una silla en el paso de la cama al baño.",
+    );
+    await api.marcarPaso(id, "cama-bano", { despejado: true, obstaculos: [] });
     const otroPaso = await api
       .marcarPaso(id, "pasillo", { despejado: true, obstaculos: [] })
       .catch((e: unknown) => e);

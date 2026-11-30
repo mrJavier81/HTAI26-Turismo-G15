@@ -28,8 +28,8 @@ La privacidad es una condición imprescindible del reto. Esta pantalla es donde 
 - `/huesped/privacidad`:
   - Qué guardamos, qué no, quién lo ve y cuánto tiempo, en lenguaje llano.
   - Botón «Escuchar» que lo lee entero.
-  - Elección: «Solo esta estancia» o «Guardar para próximas veces».
-  - «Borrar mis datos ahora», con confirmación.
+  - Al vincular, «Aceptar y continuar» o «No acepto». La elección de conservar el perfil se hace al finalizar la estancia ([SPEC-023](023-checkout-perfil.md)).
+  - Al volver desde el inicio con el consentimiento ya aceptado, «Borrar mis datos ahora», con confirmación.
 - Enlace a privacidad siempre a mano desde el inicio del huésped.
 
 **No entra**
@@ -50,7 +50,7 @@ La privacidad es una condición imprescindible del reto. Esta pantalla es donde 
    - que limpieza y mantenimiento no ven su nombre;
    - que sus datos se borran al hacer el check-out, salvo que elija guardarlos.
 6. **Consentir.** Sin aceptar no se pasa al inicio. Si no acepta, la app se desvincula y lo dice.
-7. **Elegir.** La elección se guarda en el servidor y se puede cambiar volviendo a la pantalla.
+7. **Consentimiento de la estancia.** La aceptación se guarda en el servidor. Guardar el perfil para otra visita se decide solo al finalizar.
 8. **Borrar.** «Borrar mis datos ahora» pide confirmación en un diálogo accesible; al confirmar, borra, desvincula y dice «Tus datos se han borrado».
 9. **Sin ver la pantalla.** Todo el recorrido se completa con VoiceOver y con TalkBack.
 10. **Con baja visión.** Al 200 % de zoom no hay scroll horizontal ni texto cortado.
@@ -59,11 +59,11 @@ La privacidad es una condición imprescindible del reto. Esta pantalla es donde 
 
 Consume `POST /estancias/vincular`, `PUT /estancias/{id}/consentimiento` y `DELETE /estancias/{id}/datos`.
 
-Expone la estancia vinculada (leerla, guardarla, borrarla) para el resto de pantallas del huésped. Sin estancia vinculada, cualquier ruta `/huesped/…` redirige a `/huesped/vincular`.
+Expone la estancia vinculada (leerla, guardarla, borrarla) para el resto de pantallas del huésped. Sin estancia vinculada, las pantallas de la estancia redirigen a `/huesped/vincular`. El resultado del check-out puede verse tras desvincularse hasta volver al menú.
 
 ## Notas
 
-- El texto sale de las tablas de privacidad de [la propuesta](../docs/Mi%20Sitio%20-%20Propuesta.md#privacidad-y-qué-ve-cada-rol), pero reescrito para oírse: frases cortas, una idea por frase.
+- El texto sale de las tablas de privacidad de [la propuesta](../docs/MiSiX%20-%20Propuesta.md#privacidad-y-qué-ve-cada-rol), pero reescrito para oírse: frases cortas, una idea por frase.
 - `autocomplete="one-time-code"` e `inputmode="numeric"` en el campo.
 - El diálogo de confirmación: elemento `<dialog>`, foco dentro al abrir y de vuelta al botón al cerrar.
 - «Escuchar» usa la voz de SPEC-014. Hasta entonces, vale llamar a `speechSynthesis` directamente.
@@ -88,13 +88,15 @@ La 013 se apoya en la rama de SPEC-014 (`spec/014-huesped-puerta-avisos-voz`), q
 
 ## Plan y tareas
 
+La SPEC-023 actualiza el consentimiento inicial y la vuelta a Privacidad. Sus comprobaciones de teclado y en móvil se registran en la 023.
+
 - [x] **Sesión.** `web/src/api/sesion.ts` guarda, además del código, la `Estancia` vinculada (id, habitación y consentimiento), y ofrece leerla, guardarla y `desvincular()`, que lo borra todo. Hook `useEstanciaVinculada()`. Pruebas: se recuerda al recargar y desvincular borra código y estancia (criterios 3 y 4).
 - [x] **Frase del código incorrecto.** El 404 de `POST /estancias/vincular` dice «Ese código no existe. Revisa las seis cifras del mensaje de tu reserva.» en la API, en su prueba y en el mock (criterio 2). No cambia el contrato.
 - [x] **Mock.** Respuestas fijas para `consentimiento` y `borrarDatos`, sin lógica.
 - [x] **Guardia de `/huesped/…`.** Un marco para las rutas del huésped que fija el rol `huesped` y redirige: sin estancia, a `/huesped/vincular`; sin consentimiento aceptado, a `/huesped/privacidad`. La decisión es una función pura con pruebas (criterios 1 y 6).
 - [x] **`/huesped/vincular`.** Campo con etiqueta visible, `inputmode="numeric"`, `autocomplete="one-time-code"`; quita los espacios al pegar. Con `?codigo=` lo rellena y vincula solo. El error se pinta unido al campo (`aria-describedby`, `aria-invalid`), se anuncia y devuelve el foco al campo sin borrar lo escrito. Si ya está vinculado, no lo vuelve a pedir (criterios 1, 2 y 3).
-- [x] **`/huesped/privacidad`.** Qué guardamos, qué no, quién lo ve y cuánto tiempo, con `<h2>` y frases cortas (criterio 5, con una prueba sobre el HTML). «Escuchar» y «Parar» con la voz de SPEC-014 (`decir` y `callar`), y la pregunta de la voz si aún no se ha respondido. Elección «Solo esta estancia» o «Guardar para próximas veces», «Aceptar y continuar» y «No acepto», que desvincula y lo dice (criterios 6 y 7). «Borrar mis datos ahora» con `<dialog>`, el foco dentro al abrir y de vuelta al cerrar; al confirmar, borra, desvincula y dice «Tus datos se han borrado» (criterio 8).
+- [x] **`/huesped/privacidad`.** Qué guardamos, qué no, quién lo ve y cuánto tiempo, con `<h2>` y frases cortas (criterio 5, con una prueba sobre el HTML). «Escuchar» y «Parar» con la voz de SPEC-014 (`decir` y `callar`), y la pregunta de la voz si aún no se ha respondido. «Aceptar y continuar» y «No acepto», que desvincula y lo dice (criterios 6 y 7). Al volver con la estancia vinculada y el consentimiento aceptado, «Borrar mis datos ahora» con `<dialog>`, el foco dentro al abrir y de vuelta al cerrar; al confirmar, borra, desvincula y dice «Tus datos se han borrado» (criterio 8).
 - [x] **Sobre la rama de SPEC-014.** Traer su rama; olvidar su marca y su último estado al desvincular; usar su voz; su botón «Privacidad» del inicio en lugar de un enlace en la cabecera.
-- [x] **Comprobar en el navegador.** Recorrido entero en Edge a 320 px y con la letra al 200 %: guardia, error, vincular, `?codigo=`, pregunta de la voz, «Escuchar», aceptar, cambiar la elección, «No acepto», diálogo con Escape y borrado. Orden y foco visible con teclado (criterio 10).
+- [x] **Comprobar en el navegador.** Recorrido entero en Edge a 320 px y con la letra al 200 %: guardia, error, vincular, `?codigo=`, pregunta de la voz, «Escuchar», aceptar, «No acepto», diálogo con Escape y borrado. Orden y foco visible con teclado (criterio 10).
 - [x] **Comprobaciones del repo.** `npm run build`, `npm test`, `npm run lint`, `pytest`, `ruff check .` y `ruff format --check .`.
 - [x] **VoiceOver y TalkBack** en móvil, el recorrido entero (criterio 9). En los mismos móviles, sin lector: teclado numérico, pegar y autocompletar el código, y la voz de la app por el altavoz. Lo hace Javier.

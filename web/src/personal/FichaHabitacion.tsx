@@ -4,13 +4,15 @@ import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { api } from "../api/cliente";
 import { FalloApi } from "../api/errores";
 import { Pantalla } from "../comun/Pantalla";
-import type { Ficha, Habitacion } from "../contrato/tipos";
+import { useRol } from "../comun/roles";
+import type { CuerpoIntervencion, Ficha, Habitacion } from "../contrato/tipos";
 import {
   anuncioFicha,
   rutaIntervencion,
   type EstadoFicha,
   type EstadoIntervencion,
 } from "./ficha";
+import { eligeZonas } from "./mantenimiento";
 import { VistaFicha } from "./VistaFicha";
 
 type Carga =
@@ -30,6 +32,7 @@ function comoFallo(error: unknown): FalloApi {
 export function FichaHabitacion() {
   const { habitacion: habitacionId = "" } = useParams();
   const navegar = useNavigate();
+  const rol = useRol();
   const { pathname, state } = useLocation();
   // Si se llega leyendo un QR, el primer aviso de carga lo dice. Se gasta en
   // ese aviso, y se borra del historial para que volver atrás a la ficha no
@@ -78,11 +81,19 @@ export function FichaHabitacion() {
     };
   }, [clave, habitacionId]);
 
-  async function empezar(estanciaId: string, habitacion: Habitacion) {
+  async function empezar(
+    estanciaId: string,
+    habitacion: Habitacion,
+    cuerpo?: CuerpoIntervencion,
+  ) {
     setEmpezando(true);
     setFalloEmpezar(null);
     try {
-      const intervencion = await api.crearIntervencion(estanciaId);
+      // Sin cuerpo, todas las zonas: limpieza. Con él, las que ha elegido
+      // mantenimiento (SPEC-022).
+      const intervencion = await (cuerpo
+        ? api.crearIntervencion(estanciaId, cuerpo)
+        : api.crearIntervencion(estanciaId));
       const destino = rutaIntervencion(intervencion);
       if (destino) {
         const estado: EstadoIntervencion = { habitacion };
@@ -147,8 +158,9 @@ export function FichaHabitacion() {
           ficha={actual.ficha}
           empezando={empezando}
           falloEmpezar={falloEmpezar}
-          onEmpezar={(estanciaId) =>
-            void empezar(estanciaId, actual.habitacion)
+          elegirZonas={eligeZonas(rol)}
+          onEmpezar={(estanciaId, cuerpo) =>
+            void empezar(estanciaId, actual.habitacion, cuerpo)
           }
         />
       )}

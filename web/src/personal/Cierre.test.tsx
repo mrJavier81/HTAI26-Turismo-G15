@@ -9,12 +9,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FalloApi } from "../api/errores";
 import { crearClienteMock } from "../api/mock";
-import type { Habitacion, Intervencion } from "../contrato/tipos";
+import type { Deteccion, Habitacion, Intervencion } from "../contrato/tipos";
+import type { EtiquetaQR } from "../qr/parsearEtiqueta";
 import { borrarCapturas, guardarCaptura, leerCapturas } from "./miniaturas";
 
 const simulado = vi.hoisted(() => ({
   api: null as unknown,
   anunciar: vi.fn<(texto: string, opciones?: { urgente?: boolean }) => void>(),
+  etiqueta: null as EtiquetaQR | null,
+  detectar: vi.fn<(foto: Blob) => Promise<Deteccion[]>>(),
 }));
 vi.mock("../api/cliente", () => ({
   get api() {
@@ -22,6 +25,19 @@ vi.mock("../api/cliente", () => ({
   },
 }));
 vi.mock("../voz/anunciar", () => ({ anunciar: simulado.anunciar }));
+// SPEC-021: el lector QR es un botón que «lee» la etiqueta preparada en la
+// prueba, y el detector devuelve lo que la prueba le diga.
+vi.mock("../qr/LectorQR", () => ({
+  LectorQR: ({ onLeida }: { onLeida: (e: EtiquetaQR) => void }) => (
+    <button type="button" onClick={() => onLeida(simulado.etiqueta!)}>
+      Abrir lector QR
+    </button>
+  ),
+}));
+vi.mock("../deteccion", () => ({
+  detectar: simulado.detectar,
+  ErrorDetector: class extends Error {},
+}));
 
 const { Cierre } = await import("./Cierre");
 
@@ -44,6 +60,8 @@ let raiz: Root;
 beforeEach(async () => {
   localStorage.clear();
   simulado.anunciar.mockReset();
+  simulado.detectar.mockReset();
+  simulado.etiqueta = null;
   mock = crearClienteMock();
   simulado.api = mock;
   habitacion = await mock.habitacion("214");
@@ -180,7 +198,7 @@ describe("confirmaciones", () => {
   it("«Hecho» deja el ítem como «Confirmado a mano» con un toque (criterios 1 y 10)", async () => {
     const confirmar = vi.spyOn(mock, "confirmar");
     await abrir();
-    expect(document.title).toBe("Confirmaciones y cierre · Mi Sitio");
+    expect(document.title).toBe("Confirmaciones y cierre · MiSiX");
     expect(estado("Botella")).toBe("⏳ Pendiente");
     expect(texto()).toContain("Habitación 214 · 0 de 5 en su sitio.");
 
@@ -377,6 +395,188 @@ describe("zonas de paso", () => {
     expect(estado("De la entrada a la cama")).toBe("⏳ Pendiente");
     expect(ultimoAnuncio()).toEqual(["De la cama al baño: despejado."]);
   });
+});
+
+// --- SPEC-021: las zonas de paso con foto ---
+
+const INSTRUCCION_SILLA =
+  "Hay una silla en el paso de la cama al baño. Apártala y repite la foto.";
+const BLOQUEO_SILLA = "Hay una silla en el paso de la cama al baño.";
+
+function det(clase: Deteccion["clase"]): Deteccion {
+  return {
+    clase,
+    confianza: 0.9,
+    posicion: { fondo: "centro", lateral: "centro" },
+    cx: 0.5,
+    cy: 0.5,
+  };
+}
+
+/** El botón abre la cámara del sistema; aquí se entrega la foto al input de esa fila. */
+async function fotoDelPaso(nombre: string, textoBoton = "Hacer foto") {
+  const input =
+    fila(nombre).querySelector<HTMLInputElement>('input[type="file"]')!;
+  const abrirCamara = vi.spyOn(input, "click").mockImplementation(() => {});
+  await pulsar(textoBoton, fila(nombre));
+  expect(abrirCamara).toHaveBeenCalled();
+  const foto = new File(["x"], "paso.jpg", { type: "image/jpeg" });
+  Object.defineProperty(input, "files", { value: [foto], configurable: true });
+  await act(async () => {
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await esperar();
+  return foto;
+}
+
+/** «Revisar con foto» y escanear la etiqueta del paso. */
+async function escanearPaso(nombre: string, etiqueta: EtiquetaQR) {
+  await pulsar("Revisar con foto", fila(nombre));
+  simulado.etiqueta = etiqueta;
+  await pulsar("Abrir lector QR", fila(nombre));
+}
+
+const ETIQUETA_CAMA_BANO: EtiquetaQR = {
+  habitacion: "214",
+  tipo: "paso",
+  id: "cama-bano",
+};
+
+describe("zonas de paso con foto (SPEC-021)", () => {
+  it("con una silla en la foto, lo dice, queda «con obstáculo» y no deja cerrar (criterios 1, 2, 7 y 8)", async () => {
+    await todoEnSuSitio();
+    await despejarPasos("entrada-cama");
+    simulado.detectar.mockResolvedValue([det("silla"), det("mando")]);
+    const marcarPaso = vi.spyOn(mock, "marcarPaso");
+    await abrir();
+
+    await escanearPaso("De la cama al baño", ETIQUETA_CAMA_BANO);
+    const foto = await fotoDelPaso("De la cama al baño");
+
+    // La foto va al detector del móvil; al servidor, solo estado y lista.
+    expect(simulado.detectar).toHaveBeenCalledExactlyOnceWith(foto);
+    expect(marcarPaso).toHaveBeenCalledExactlyOnceWith(
+      intervencion.id,
+      "cama-bano",
+      { despejado: false, obstaculos: ["silla"] },
+    );
+    // Icono, palabra y frase: no solo color.
+    expect(estado("De la cama al baño")).toBe("⚠️ Con obstáculo: silla");
+    expect(fila("De la cama al baño").textContent).toContain(INSTRUCCION_SILLA);
+    expect(ultimoAnuncio()).toEqual([INSTRUCCION_SILLA]);
+    expect(document.activeElement).toBe(fila("De la cama al baño"));
+
+    await revisar();
+
+    expect(await faseEnElServidor()).toBe("salida");
+    expect(
+      [...contenedor.querySelectorAll(".lista-bloqueos li")].map(
+        (li) => li.textContent,
+      ),
+    ).toEqual([BLOQUEO_SILLA]);
+    expect(ultimoAnuncio()).toEqual([
+      `Todavía no se puede cerrar la habitación. ${BLOQUEO_SILLA}`,
+      { urgente: true },
+    ]);
+  });
+
+  it("tras apartar la silla y repetir la foto, el paso queda despejado y se puede cerrar (criterios 3 y 4)", async () => {
+    await todoEnSuSitio();
+    await despejarPasos("entrada-cama");
+    await mock.marcarPaso(intervencion.id, "cama-bano", {
+      despejado: false,
+      obstaculos: ["silla"],
+    });
+    simulado.detectar.mockResolvedValue([det("libro")]);
+    await abrir();
+
+    await fotoDelPaso("De la cama al baño", "Repetir la foto");
+
+    expect(estado("De la cama al baño")).toBe("✅ Despejado");
+    expect(texto()).not.toContain(INSTRUCCION_SILLA);
+    expect(ultimoAnuncio()).toEqual(["De la cama al baño: despejado."]);
+    expect(botones(fila("De la cama al baño"))).toEqual([]);
+    await revisar();
+    expect(await faseEnElServidor()).toBe("cerrada");
+  });
+
+  it("el foco nunca se pierde: va a lo que hay que hacer y, al cancelar, vuelve al botón", async () => {
+    await abrir();
+
+    await pulsar("Revisar con foto", fila("De la cama al baño"));
+    expect(document.activeElement?.textContent).toBe(
+      "Escanea la etiqueta del paso de la cama al baño.",
+    );
+    await pulsar("Seguir sin escanear", fila("De la cama al baño"));
+    expect(document.activeElement?.textContent).toContain(
+      "encuadra solo el suelo del camino",
+    );
+    await pulsar("Cancelar", fila("De la cama al baño"));
+    expect(document.activeElement).toBe(
+      boton("Revisar con foto", fila("De la cama al baño")),
+    );
+  });
+
+  it("se puede seguir sin escanear la etiqueta", async () => {
+    simulado.detectar.mockResolvedValue([]);
+    await abrir();
+
+    await pulsar("Revisar con foto", fila("De la cama al baño"));
+    await pulsar("Seguir sin escanear", fila("De la cama al baño"));
+    await fotoDelPaso("De la cama al baño");
+
+    expect(estado("De la cama al baño")).toBe("✅ Despejado");
+  });
+
+  it("si el detector no está disponible, lo dice y «Despejado» sigue funcionando (criterio 5)", async () => {
+    simulado.detectar.mockRejectedValue(new Error("sin modelo"));
+    const marcarPaso = vi.spyOn(mock, "marcarPaso");
+    await abrir();
+
+    await escanearPaso("De la cama al baño", ETIQUETA_CAMA_BANO);
+    await fotoDelPaso("De la cama al baño");
+
+    const fallo =
+      "No se ha podido analizar la foto. Mira el paso y, si está despejado, pulsa «Despejado».";
+    expect(fila("De la cama al baño").textContent).toContain(fallo);
+    expect(ultimoAnuncio()).toEqual([fallo]);
+    expect(document.activeElement?.textContent).toContain(fallo);
+    expect(marcarPaso).not.toHaveBeenCalled();
+    expect(estado("De la cama al baño")).toBe("⏳ Pendiente");
+
+    await pulsar("Despejado", fila("De la cama al baño"));
+    expect(estado("De la cama al baño")).toBe("✅ Despejado");
+  });
+
+  it.each([
+    [
+      "de una zona",
+      { habitacion: "214", tipo: "zona", id: "escritorio" } as const,
+      "Es la etiqueta de una zona, no de una zona de paso. Escanea la del paso de la cama al baño.",
+    ],
+    [
+      "de otra habitación",
+      { habitacion: "215", tipo: "paso", id: "cama-bano" } as const,
+      "Esta etiqueta es de la habitación 215. Escanea la del paso de la cama al baño de la habitación 214.",
+    ],
+  ])(
+    "una etiqueta %s no vale como etiqueta de paso, y lo dice (criterio 6)",
+    async (_, etiqueta, motivo) => {
+      await abrir();
+
+      await escanearPaso("De la cama al baño", etiqueta);
+
+      expect(fila("De la cama al baño").textContent).toContain(motivo);
+      expect(ultimoAnuncio()).toEqual([motivo]);
+      // Sigue pidiendo la etiqueta: todavía no se puede hacer la foto.
+      expect(() => boton("Hacer foto", fila("De la cama al baño"))).toThrow();
+
+      // Con la buena, sigue.
+      simulado.etiqueta = ETIQUETA_CAMA_BANO;
+      await pulsar("Abrir lector QR", fila("De la cama al baño"));
+      expect(boton("Hacer foto", fila("De la cama al baño"))).toBeTruthy();
+    },
+  );
 });
 
 describe("cierre", () => {
@@ -607,7 +807,7 @@ describe("cierre", () => {
 
     expect(await faseEnElServidor()).toBe("salida");
     expect(texto()).toContain(
-      `Todavía no se puede cerrar la habitación. ${BLOQUEO_BANO}`,
+      "Todavía no se puede cerrar la habitación. Hay una maleta en el paso de la cama al baño.",
     );
     expect(estado("De la cama al baño")).toBe("⚠️ Con obstáculo: maleta");
     expect(boton("Despejado", fila("De la cama al baño"))).toBeTruthy();

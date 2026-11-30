@@ -180,6 +180,8 @@ class ItemChecklist(Modelo):
     instruccion: str | None
     motivo: Motivo | None
     nueva_zona_id: str | None
+    # «vuelve mañana»: la que se mandó con la confirmación (SPEC-022)
+    nota: str | None
 
 
 class PasoChecklist(Modelo):
@@ -187,6 +189,8 @@ class PasoChecklist(Modelo):
     nombre: str
     estado: Literal["pendiente", "despejado", "obstaculo"]
     obstaculos: list[ClaseObstaculo]
+    # «Hay una silla en el paso… Apártala y repite la foto.» (SPEC-021)
+    instruccion: str | None
 
 
 class Checklist(Modelo):
@@ -233,6 +237,8 @@ class Estado(Modelo):
     resumen_voz: str
     ultima_intervencion: UltimaIntervencion | None
     objetos: list[ObjetoEstancia]
+    frases_objeto: dict[str, str]  # objeto_id → «¿Dónde está…?» (SPEC-017)
+    frases_zona: dict[str, str]  # zona_id → «¿Qué hay aquí?» (SPEC-017)
 
 
 class Insignias(Modelo):
@@ -270,6 +276,28 @@ class RespuestaCheckout(Modelo):
     codigo_perfil: str
 
 
+# --- Recepción · SPEC-025 ---
+
+
+class RespuestaCrearEstancia(Modelo):
+    estancia: Estancia
+    codigo: str  # seis cifras, el que el huésped escribe al vincular
+
+
+class ObjetosPorNivel(Modelo):
+    imprescindible: int
+    importante: int
+    secundario: int
+
+
+class ResumenEstancia(Modelo):
+    estancia: Estancia
+    codigo: str
+    ultima_intervencion: UltimaIntervencion | None
+    objetos: ObjetosPorNivel  # cuántos, sin alias ni posición
+    avisos: int  # cuántos ha recibido el huésped, sin su texto
+
+
 # --- §6: cuerpos de las peticiones ---
 
 
@@ -305,6 +333,8 @@ class ConfirmacionJustificado(Modelo):
     tipo: Literal["justificado"]
     motivo: Motivo
     nueva_zona_id: str | None
+    # Opcional. La oye el huésped en el aviso de cierre (SPEC-022).
+    nota: Annotated[str, Field(max_length=80)] | None = None
 
 
 CuerpoConfirmacion = Annotated[
@@ -322,3 +352,9 @@ class CuerpoCheckout(Modelo):
 
 class CuerpoCargarPerfil(Modelo):
     codigo_perfil: str
+
+
+class CuerpoCrearEstancia(Modelo):
+    habitacion_id: str
+    desde: str  # "2026-12-03"
+    hasta: str

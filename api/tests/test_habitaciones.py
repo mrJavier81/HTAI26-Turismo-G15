@@ -48,7 +48,7 @@ def test_habitacion_devuelve_zonas_pasos_riesgos_y_recorrido(cliente):
     ]
     assert [p["id"] for p in habitacion["pasos"]] == ["entrada-cama", "cama-bano"]
     assert [r["id"] for r in habitacion["riesgos"]] == ["escalon-ducha", "puerta-bano"]
-    assert [p["orden"] for p in habitacion["recorrido"]] == [1, 2, 3, 4]
+    assert [p["orden"] for p in habitacion["recorrido"]] == [1, 2, 3, 4, 5, 6]
     assert "objetos_hotel" not in habitacion
 
 
@@ -123,8 +123,9 @@ def test_mantenimiento_ve_lo_personal_solo_con_id_origen_zona_y_situacion(
     ficha = cliente.get("/habitaciones/214/ficha", headers=MANTENIMIENTO).json()
 
     *del_hotel, botella = ficha["objetos"]
+    # Ni siquiera el `id` dice qué es: «obj-botella» sería la clase (SPEC-022).
     assert botella == {
-        "id": "obj-botella",
+        "id": "personal-1",
         "origen": "personal",
         "zona_id": "mesilla-derecha",
         "situacion": "en_su_sitio",

@@ -1,4 +1,4 @@
-# Specs de Mi Sitio
+# Specs de MiSiX
 
 Todo el trabajo del MVP, troceado en specs que se cogen de una en una. Cada spec dice qué hay que construir y cómo se comprueba que está hecho; quien la coge la hace en su rama y entra a `develop` por PR. La entrega validada se promueve a `main`.
 
@@ -55,6 +55,8 @@ Cada una añade una escena a la demo. Se cogen cuando el bucle P0 funcione de pu
 | [021 · Zonas de paso: detección de obstáculos](021-zonas-de-paso-obstaculos.md) | web-personal | 2,5 | 007, 012 |
 | [022 · Mantenimiento: sustituir un objeto y avisar](022-mantenimiento.md) | web-personal | 3 | 005, 012 |
 | [023 · Check-out: guardar o borrar el perfil, y volver con él](023-checkout-perfil.md) | web-huesped | 3,5 | 005, 013 |
+| [028 · Al huésped le llega por qué no se ha confirmado un objeto](028-motivos-al-huesped.md) | api | 2 | 005, 006 |
+| [029 · Cambio de nombre: de Mi Sitio a MiSiX](029-nombre-misix.md) | web | 2 | — |
 
 Las bases del reto piden enseñar tres cosas: cómo se registran las ubicaciones, cómo las recupera el personal tras limpiar y cómo se conservan para una futura estancia. P0 cubre las dos primeras. La tercera es la **023**: si solo da tiempo a una P1, que sea esa.
 

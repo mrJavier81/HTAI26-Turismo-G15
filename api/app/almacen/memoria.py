@@ -1,11 +1,13 @@
 """El almacén en memoria: diccionarios que se rellenan con la semilla al arrancar."""
 
+import secrets
 from collections.abc import Callable
 
 from app.almacen.base import EstanciaGuardada
-from app.contrato import Aviso, Intervencion, ObjetoEstancia
+from app.contrato import Aviso, Intervencion, ObjetoEstancia, ObjetoPerfil
 from app.dominio.estancia import objetos_iniciales
 from app.dominio.intervencion import TrabajoIntervencion
+from app.dominio.perfil import CambioPerfil
 from app.semilla import HabitacionSemilla, Semilla, cargar_semilla
 
 
@@ -19,6 +21,7 @@ class AlmacenMemoria:
     def reiniciar(self) -> None:
         semilla = self._cargar()
         self._habitaciones = {h.id: h for h in semilla.habitaciones}
+        self._perfiles_para_volver: dict[str, list[ObjetoPerfil]] = {}
         self._estancias = {e.id: e for e in semilla.estancias}
         # Antes de la primera intervención: los objetos del hotel en su sitio.
         self._objetos = {
@@ -28,6 +31,7 @@ class AlmacenMemoria:
         self._intervenciones: dict[str, Intervencion] = {}
         self._trabajos: dict[str, TrabajoIntervencion] = {}
         self._avisos: dict[str, list[Aviso]] = {}
+        self._cambios: dict[str, CambioPerfil] = {}
 
     # --- Habitaciones ---
 
@@ -40,6 +44,9 @@ class AlmacenMemoria:
     def estancia(self, estancia_id: str) -> EstanciaGuardada | None:
         estancia = self._estancias.get(estancia_id)
         return estancia.model_copy(deep=True) if estancia else None
+
+    def estancias(self) -> list[EstanciaGuardada]:
+        return [e.model_copy(deep=True) for e in self._estancias.values()]
 
     def estancia_por_codigo(self, codigo: str) -> EstanciaGuardada | None:
         for estancia in self._estancias.values():
@@ -57,6 +64,26 @@ class AlmacenMemoria:
         self._estancias[estancia.id] = estancia.model_copy(deep=True)
 
     # --- Objetos ---
+
+    def guardar_para_volver(self, objetos: list[ObjetoPerfil]) -> str:
+        while True:
+            codigo = "MS-" + "".join(
+                secrets.choice("23456789ABCDEFGHJKLMNPQRSTUVWXYZ") for _ in range(6)
+            )
+            if codigo not in self._perfiles_para_volver:
+                self._perfiles_para_volver[codigo] = [
+                    o.model_copy(deep=True) for o in objetos
+                ]
+                return codigo
+
+    def recuperar_para_volver(self, codigo: str) -> list[ObjetoPerfil] | None:
+        objetos = self._perfiles_para_volver.get(codigo)
+        return None if objetos is None else [o.model_copy(deep=True) for o in objetos]
+
+    def borrar_intervenciones(self, estancia_id: str) -> None:
+        for intervencion in self.intervenciones(estancia_id):
+            self._trabajos.pop(intervencion.id, None)
+            del self._intervenciones[intervencion.id]
 
     def objetos(self, estancia_id: str) -> list[ObjetoEstancia]:
         return [o.model_copy(deep=True) for o in self._objetos.get(estancia_id, [])]
@@ -94,10 +121,31 @@ class AlmacenMemoria:
     def avisos(self, estancia_id: str) -> list[Aviso]:
         return [a.model_copy(deep=True) for a in self._avisos.get(estancia_id, [])]
 
+    def aviso(self, aviso_id: str) -> Aviso | None:
+        for avisos in self._avisos.values():
+            for aviso in avisos:
+                if aviso.id == aviso_id:
+                    return aviso.model_copy(deep=True)
+        return None
+
     def guardar_aviso(self, aviso: Aviso) -> None:
         avisos = self._avisos.setdefault(aviso.estancia_id, [])
-        avisos[:] = [a for a in avisos if a.id != aviso.id]
-        avisos.append(aviso.model_copy(deep=True))
+        copia = aviso.model_copy(deep=True)
+        for i, guardado in enumerate(avisos):
+            if guardado.id == aviso.id:
+                avisos[i] = copia  # actualizar no cambia el orden
+                return
+        avisos.append(copia)
 
     def borrar_avisos(self, estancia_id: str) -> None:
-        self._avisos.pop(estancia_id, None)
+        for aviso in self._avisos.pop(estancia_id, []):
+            self._cambios.pop(aviso.id, None)
+
+    # --- Lo que deshace un aviso ---
+
+    def cambio_de_aviso(self, aviso_id: str) -> CambioPerfil | None:
+        cambio = self._cambios.get(aviso_id)
+        return cambio.model_copy(deep=True) if cambio else None
+
+    def guardar_cambio_de_aviso(self, aviso_id: str, cambio: CambioPerfil) -> None:
+        self._cambios[aviso_id] = cambio.model_copy(deep=True)

@@ -135,12 +135,14 @@ interface ItemChecklist {
   instruccion: string | null; // "Mando: está en el escritorio. Va en la mesilla derecha, delante a la izquierda."
   motivo: Motivo | null;
   nueva_zona_id: string | null;
+  nota: string | null;        // "vuelve mañana": la que se mandó con la confirmación (SPEC-022)
 }
 interface PasoChecklist {
   paso_id: string;
   nombre: string;
   estado: "pendiente" | "despejado" | "obstaculo";
   obstaculos: ClaseObstaculo[];
+  instruccion: string | null; // "Hay una silla en el paso de la cama al baño. Apártala y repite la foto." (SPEC-021)
 }
 interface Checklist {
   intervencion: Intervencion;
@@ -240,6 +242,8 @@ interface Estado {
   resumen_voz: string;        // "Habitación 214. Revisada hoy a las 11:42. Todo en su sitio."
   ultima_intervencion: null | { rol: Rol; cerrada_en: string; todo_en_su_sitio: boolean };
   objetos: ObjetoEstancia[];
+  frases_objeto: Record<string, string>;  // objeto_id → "El mando está en la mesilla derecha, delante a la izquierda. Confirmado hoy a las 11:42."
+  frases_zona: Record<string, string>;    // zona_id → "Mesilla derecha: mando y botella."
 }
 interface Ficha {
   habitacion_id: string;
@@ -263,11 +267,13 @@ Solo limpieza y mantenimiento.
 | `POST /intervenciones/{id}/entrada/fijar` | — | `Checklist` con todo pendiente. 409 si quedan zonas sin capturar |
 | `PUT /intervenciones/{id}/salida/{zona_id}` | `{ "detecciones": Deteccion[] }` | `Checklist` |
 | `PUT /intervenciones/{id}/pasos/{paso_id}` | `{ "despejado": true, "obstaculos": [] }` | `Checklist` |
-| `POST /intervenciones/{id}/confirmaciones` | `{ "objeto_id": "…", "tipo": "hecho" }` o `{ "objeto_id": "…", "tipo": "justificado", "motivo": Motivo, "nueva_zona_id": null }` | `Checklist` |
+| `POST /intervenciones/{id}/confirmaciones` | `{ "objeto_id": "…", "tipo": "hecho" }` o `{ "objeto_id": "…", "tipo": "justificado", "motivo": Motivo, "nueva_zona_id": null }`, con `"nota": "vuelve mañana"` si hace falta | `Checklist` |
 | `GET /intervenciones/{id}/checklist` | — | `Checklist` |
 | `POST /intervenciones/{id}/cerrar` | `{ "motivos": { "<objeto_id>": "frase" } }` | `{ intervencion: Intervencion, aviso: Aviso }`. 409 con `{ detail, bloqueos }` si no se puede cerrar |
 
 Ningún endpoint acepta imágenes. Los cuerpos rechazan campos que no estén en el contrato.
+
+La `nota` de una confirmación `justificado` es opcional y tiene 80 caracteres como mucho. Acompaña a `en_reparacion` («vuelve mañana») y es la única frase del personal que oye el huésped, en el aviso de cierre: no lleva nombres ni nada sobre la persona. Vuelve en el `ItemChecklist` para que se pueda repasar antes de cerrar (SPEC-022).
 
 ### Avisos · SPEC-006
 
@@ -285,6 +291,27 @@ Ningún endpoint acepta imágenes. Los cuerpos rechazan campos que no estén en 
 | `POST /estancias/{id}/checkout` con `{ "perfil": "guardar" }` o `"borrar"` | `{ "codigo_perfil": "MS-7K2P9D" }` o `null` | 023 |
 | `POST /estancias/{id}/perfil/cargar` con `{ "codigo_perfil": "MS-7K2P9D" }` | `Perfil` | 023 |
 
+### Recepción · SPEC-025
+
+Solo `X-Rol: recepcion`. Con otro rol, 403.
+
+| Método y ruta | Devuelve |
+| --- | --- |
+| `POST /estancias` con `{ "habitacion_id": "214", "desde": "2026-12-03", "hasta": "2026-12-06" }` | 201 `RespuestaCrearEstancia`, con la estancia `reservada` y un código de seis cifras que no usa otra estancia. 404 si la habitación no existe; 422 si las fechas no son `AAAA-MM-DD` o `hasta` va antes que `desde` |
+| `GET /estancias` | `ResumenEstancia[]`, de la más reciente a la más antigua por `desde` |
+
+```ts
+interface RespuestaCrearEstancia { estancia: Estancia; codigo: string; }
+interface ObjetosPorNivel { imprescindible: number; importante: number; secundario: number; }
+interface ResumenEstancia {
+  estancia: Estancia;
+  codigo: string;
+  ultima_intervencion: UltimaIntervencion | null;
+  objetos: ObjetosPorNivel;   // cuántos, sin alias ni posición
+  avisos: number;             // cuántos ha recibido el huésped, sin su texto
+}
+```
+
 ## 7. Qué ve cada rol
 
 La API filtra antes de responder; no vale con esconderlo en la pantalla.
@@ -292,7 +319,7 @@ La API filtra antes de responder; no vale con esconderlo en la pantalla.
 | Rol | Ve | No ve |
 | --- | --- | --- |
 | Huésped | Su estancia, su perfil, sus objetos, sus avisos | Nada de otras estancias |
-| Recepción | Habitación, estado, número de objetos y avisos | El alias que el huésped da a sus objetos (no sale de su móvil) |
+| Recepción | Habitación, fechas, estado y código de cada estancia; la última intervención; cuántos objetos por nivel y cuántos avisos | El alias que el huésped da a sus objetos (no sale de su móvil), el perfil, la posición de los objetos y el texto de los avisos |
 | Limpieza | Zonas, objetos con clase, nivel y posición, zonas de paso, «no tocar» | Nombre y código del huésped, motivo, perfil completo |
 | Mantenimiento | Objetos del hotel y zonas de paso. Los personales llegan solo con `origen`, `zona_id` y `situacion`, para pintarlos como «no tocar» | Lo mismo que limpieza, y la clase, el nivel y la posición de los objetos personales |
 

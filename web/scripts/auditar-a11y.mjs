@@ -1244,11 +1244,25 @@ async function salidaYVuelta(origen) {
   await parada("Confirmar el check-out", grupo);
   await pulsar(boton("Guardar perfil y finalizar"), "Guardar y salir");
   await esperarPantalla("Vincula tu estancia");
-  const codigo = await page.locator(".codigo-perfil").innerText();
+  const codigo = await page.locator(".codigo-perfil [aria-hidden]").innerText();
+  const deletreado = await page
+    .locator(".codigo-perfil .solo-lector")
+    .innerText();
   comprobar(
     "14",
     "El código se anuncia carácter a carácter",
-    (await anuncios()).educado.includes([...codigo].join(" ")),
+    deletreado.startsWith("eme. ese. guion. ") &&
+      deletreado.split(". ").length === codigo.length &&
+      (await anuncios()).educado.endsWith(deletreado),
+  );
+  await pulsar(
+    boton("Volver a escuchar el código"),
+    "Repetir el código de perfil",
+  );
+  comprobar(
+    "14",
+    "Se repite el código deletreado",
+    (await anuncios()).educado === deletreado,
   );
   await enfocar(
     page.getByLabel("Código de tu estancia"),

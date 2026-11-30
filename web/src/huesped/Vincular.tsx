@@ -22,9 +22,11 @@ import {
 import { Pantalla } from "../comun/Pantalla";
 import { decir } from "../voz/decir";
 import { CargarPerfil } from "./CargarPerfil";
+import { deletrearCodigo } from "./deletrearCodigo";
 import "./huesped.css";
 
 const SIN_RESPUESTA = "No se ha podido vincular. Vuelve a intentarlo.";
+const VELOCIDAD_CODIGO = 0.75;
 
 /**
  * /huesped/vincular (SPEC-013): el huésped escribe el código de seis cifras
@@ -50,6 +52,7 @@ function VincularEstancia() {
   // Por qué se ha llegado aquí al desvincular: «Tus datos se han borrado».
   const [mensaje] = useState(verMensajePendiente);
   const [codigoPerfil] = useState(verCodigoPerfilPendiente);
+  const codigoDeletreado = codigoPerfil ? deletrearCodigo(codigoPerfil) : null;
 
   const campo = useRef<HTMLInputElement>(null);
   const ocupado = useRef(false);
@@ -61,9 +64,13 @@ function VincularEstancia() {
 
   useEffect(() => {
     if (!mensaje) return;
-    decir(codigoPerfil ? [mensaje, ...codigoPerfil].join(" ") : mensaje);
+    if (codigoDeletreado) {
+      decir(`${mensaje} ${codigoDeletreado}`, { velocidad: VELOCIDAD_CODIGO });
+    } else {
+      decir(mensaje);
+    }
     olvidarMensajePendiente();
-  }, [mensaje, codigoPerfil]);
+  }, [mensaje, codigoDeletreado]);
 
   // El error ya está pintado y unido al campo: el foco vuelve a él.
   useEffect(() => {
@@ -108,12 +115,17 @@ function VincularEstancia() {
   return (
     <Pantalla titulo="Vincula tu estancia">
       {mensaje && <p className="mensaje">{mensaje}</p>}
-      {codigoPerfil && (
+      {codigoDeletreado && (
         <section aria-label="Tu código de perfil">
-          <p className="codigo-perfil">{codigoPerfil}</p>
+          <p className="codigo-perfil">
+            <span aria-hidden="true">{codigoPerfil}</span>
+            <span className="solo-lector">{codigoDeletreado}</span>
+          </p>
           <button
             type="button"
-            onClick={() => decir([...codigoPerfil].join(" "))}
+            onClick={() =>
+              decir(codigoDeletreado, { velocidad: VELOCIDAD_CODIGO })
+            }
           >
             Volver a escuchar el código
           </button>

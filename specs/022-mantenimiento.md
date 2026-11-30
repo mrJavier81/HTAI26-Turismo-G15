@@ -82,4 +82,23 @@ Ese PR es el de la rama `contrato/nota-en-confirmaciones`. Añade la `nota` al c
 - [x] **6. Mock** (`web/src/api/mock.ts`): las zonas al crear la intervención, la ficha y el checklist de mantenimiento sin lo personal, la nota y el aviso. Para `npm run a11y` y para la demo sin API.
 - [x] **7. Comprobación,** repetida con `develop` dentro (contrato y SPEC-020): `pytest` (635), `ruff check .`, `npm test` (438), `npm run lint`, `npm run build` y `npm run a11y`, que ahora recorre mantenimiento solo con teclado (43 paradas, 0 fallos). Los diez criterios, además, en un navegador contra la API de verdad, mirando lo que viaja por la red.
 
-**Falta para cerrar:** recorrer las dos pantallas nuevas en un móvil con VoiceOver y con TalkBack, sobre la web que Render despliega para el PR.
+- [x] **8. La ficha con lector de pantalla** (Fabián, 30 de noviembre de 2026): las casillas de zonas y «Empezar», con VoiceOver en un iPhone y con TalkBack en un Android, en la web que Render despliega para el PR.
+- [ ] **9. El cierre con lector de pantalla.** Pendiente de Render: ver abajo.
+
+## Prueba pendiente: el cierre con lector de pantalla
+
+Los diez criterios están comprobados con pruebas y en un navegador contra la API de esta rama. Falta oír el cierre de mantenimiento con un lector de pantalla, y eso pide Render desde `develop`: la web que Render despliega para el PR usa la API de `develop`, que no tiene la parte de servidor de esta spec hasta que el PR se fusione. Ahí los botones funcionan, pero la nota no vuelve en el ítem y el aviso sale con la frase de antes.
+
+Después del merge, en la web de `develop`, una vez con VoiceOver en Safari y otra con TalkBack en Chrome. Si hay una intervención abierta, ciérrala antes o reinicia la demo (`POST /dev/reiniciar`, avisando en el grupo).
+
+1. Entra como «Mantenimiento», abre la 214, marca «Mesilla derecha» y «Escritorio» y pulsa «Empezar».
+2. En la entrada, en cada zona: «Sin foto: añadir a mano», «Añadir objeto» y «Aceptar». El mando, «Delante a la izquierda» en la mesilla derecha; el teléfono, «A la izquierda» en el escritorio. Después, «Fijar referencia» y «Empezar la captura de salida».
+3. En la salida, repite solo la mesilla derecha, con el mando en la misma casilla. Pulsa «Ir al cierre».
+4. **Se oye** «Confirmaciones y cierre». El mando está «En su sitio» y tiene dos botones: «Sustituido: mando» y «No disponible: mando». El teléfono está «Pendiente» y tiene cuatro. Los iconos no se leen.
+5. Abre «Cambio justificado» del teléfono. **Se oyen** tres motivos, sin «En reparación» ni «Sustituido». Ciérralo.
+6. Pulsa «Habitación revisada». **Se oye** que no se puede cerrar y que faltan las zonas de paso.
+7. Pulsa «Sustituido» en el mando. **Se oye** «Mando: justificado, sustituido. 1 de 2 en su sitio», y el foco se queda en el mando.
+8. Pulsa «No disponible» en el teléfono. **Se oye** que se despliega y, después, el campo «Nota para el huésped (opcional)» con su ayuda. Escribe «vuelve mañana» y pulsa «Marcar como no disponible». **Se oye** «Teléfono: justificado, no disponible. 2 de 2 en su sitio» y, al recorrer el ítem, «Nota para el huésped: vuelve mañana».
+9. Pulsa «Despejado» en las dos zonas de paso y «Habitación revisada». **Se oye** «Aviso enviado al huésped» y el aviso: «Mantenimiento ha terminado a las… Se ha sustituido el mando; está en la mesilla derecha, delante a la izquierda. El teléfono no está disponible: vuelve mañana».
+
+Con los nueve pasos bien en los dos lectores, `estado: hecha`.

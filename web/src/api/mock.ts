@@ -515,7 +515,63 @@ function conConfirmacion(
     instruccion: null,
     motivo: confirmacion.motivo,
     nueva_zona_id: confirmacion.nueva_zona_id,
+    // La nota solo acompaña a «No disponible» (SPEC-022).
+    nota:
+      confirmacion.motivo === "en_reparacion"
+        ? confirmacion.nota?.trim() || null
+        : null,
   };
+}
+
+/**
+ * El aviso de mantenimiento, como lo compone la API (`textos.aviso_cierre`,
+ * SPEC-022), para que la demo sin API diga lo mismo: primero lo sustituido,
+ * con dónde está, y después lo que no está disponible, con su nota. La hora
+ * es fija, como la del aviso de limpieza.
+ */
+function avisoMantenimiento(
+  items: ItemChecklist[],
+  habitacion: HabitacionSemilla,
+): string {
+  const justificados = items.filter((item) => item.estado === "justificado");
+  const sustituidos = justificados
+    .filter((item) => item.motivo === "sustituido")
+    .map((item) => {
+      const zona = habitacion.zonas.find((z) => z.id === item.esperado.zona_id);
+      const sitio = `${zona ? `${zona.articulo} ` : ""}${item.esperado.texto}`;
+      return `Se ha sustituido ${CON_ARTICULO[item.clase]}; está en ${sitio}.`;
+    });
+  const noDisponibles = justificados
+    .filter((item) => item.motivo === "en_reparacion")
+    .map((item) => {
+      const sujeto = CON_ARTICULO[item.clase];
+      const nota = item.nota?.replace(/\.+$/, "").trim();
+      return `${sujeto[0].toUpperCase()}${sujeto.slice(1)} no está disponible${nota ? `: ${nota}` : ""}.`;
+    });
+  const frases = [...sustituidos, ...noDisponibles];
+  return `Mantenimiento ha terminado a las 16:05. ${frases.join(" ") || "Todo en su sitio."}`;
+}
+
+/**
+ * Como la API (contrato, §7): mantenimiento y recepción reciben los objetos
+ * personales solo con `origen`, `zona_id` y `situacion`, y con un `id` que no
+ * dice qué son.
+ */
+function objetosParaRol(objetos: ObjetoEstancia[]): ObjetoEstancia[] {
+  const rol = leerRol();
+  if (rol !== "mantenimiento" && rol !== "recepcion") return objetos;
+  let n = 0;
+  return objetos.map((objeto) => {
+    if (objeto.origen !== "personal") return objeto;
+    n += 1;
+    // Lo que falta no viaja: la ficha lo pinta como «no tocar» (`esReservado`).
+    return {
+      id: `personal-${n}`,
+      origen: objeto.origen,
+      zona_id: objeto.zona_id,
+      situacion: objeto.situacion,
+    } as ObjetoEstancia;
+  });
 }
 
 /**
@@ -530,6 +586,10 @@ function checklistMock(
   const trabajo = leerTrabajos()[intervencion.id];
   const items = structuredClone(ITEMS_MOCK)
     .filter((item) => intervencion.zonas.includes(item.esperado.zona_id))
+    // Como la API: el checklist de mantenimiento no lleva lo personal (SPEC-022).
+    .filter(
+      (item) => intervencion.rol !== "mantenimiento" || item.origen === "hotel",
+    )
     .map((item): ItemChecklist => {
       const capturas = veces[item.esperado.zona_id] ?? 0;
       if (capturas === 0) return item;
@@ -665,7 +725,9 @@ export function crearClienteMock(): ClienteApi {
             pasos_despejados: perfil?.pasos_despejados.length ?? 0,
             avisar_antes: perfil?.preferencias.avisar_antes ?? false,
           },
-          objetos: estancia ? objetosIniciales(habitacion, perfil) : [],
+          objetos: estancia
+            ? objetosParaRol(objetosIniciales(habitacion, perfil))
+            : [],
           pasos: structuredClone(habitacion.pasos),
           no_tocar: [...(perfil?.preferencias.no_tocar ?? [])],
           intervencion_abierta: estancia ? abiertaDe(estancia.id) : null,
@@ -690,20 +752,31 @@ export function crearClienteMock(): ClienteApi {
       }),
     reiniciar: noEstaEnElMock("reiniciar"),
 
-    // Como la API: si ya hay una abierta, devuelve esa. Cubre todas las zonas.
-    crearIntervencion: (estanciaId) =>
+    // Como la API: si ya hay una abierta, devuelve esa. Sin `zonas`, las cubre
+    // todas; con ellas (mantenimiento, SPEC-022), solo esas, en el orden de la
+    // habitación.
+    crearIntervencion: (estanciaId, cuerpo) =>
       responder((): Intervencion => {
         const estancia = buscarEstancia(estanciaId);
         const abierta = abiertaDe(estancia.id);
         if (abierta) return abierta;
         const habitacion = buscarHabitacion(estancia.habitacion_id);
+        const todas = habitacion.zonas.map((zona) => zona.id);
+        const pedidas = cuerpo?.zonas?.length ? cuerpo.zonas : todas;
+        const desconocida = pedidas.find((zonaId) => !todas.includes(zonaId));
+        if (desconocida) {
+          throw new FalloApi(
+            404,
+            `No existe la zona ${desconocida} en esta habitación.`,
+          );
+        }
         const lista = leerIntervenciones();
         const nueva: Intervencion = {
           id: `int-mock-${lista.length + 1}`,
           estancia_id: estancia.id,
           rol: leerRol() === "mantenimiento" ? "mantenimiento" : "limpieza",
           fase: "entrada",
-          zonas: habitacion.zonas.map((zona) => zona.id),
+          zonas: todas.filter((zonaId) => pedidas.includes(zonaId)),
           zonas_capturadas: [],
           iniciada_en: new Date().toISOString(),
           cerrada_en: null,
@@ -825,12 +898,15 @@ export function crearClienteMock(): ClienteApi {
 
     // SPEC-012: como la API, 409 con los bloqueos si no se puede cerrar. Si se
     // puede, cierra y devuelve un aviso fijo: el de verdad lo compone la API.
+    // El de mantenimiento cuenta lo sustituido y lo no disponible (SPEC-022).
     cerrar: (intervencionId, cuerpo) =>
       responder((): RespuestaCerrar => {
+        let items: ItemChecklist[] = [];
         const intervencion = cambiarIntervencion(
           intervencionId,
           (i) => {
             const estado = checklistMock(i, cuerpo.motivos);
+            items = estado.items;
             if (!estado.puede_cerrar) {
               throw new FalloApi(
                 409,
@@ -852,6 +928,9 @@ export function crearClienteMock(): ClienteApi {
             id: `av-${intervencion.id}`,
             estancia_id: intervencion.estancia_id,
             fecha: intervencion.cerrada_en ?? new Date().toISOString(),
+            ...(intervencion.rol === "mantenimiento" && {
+              texto: avisoMantenimiento(items, habitacionDe(intervencion)),
+            }),
           },
         };
       }),

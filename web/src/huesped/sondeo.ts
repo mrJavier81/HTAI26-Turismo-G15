@@ -68,7 +68,16 @@ export interface MotorInicio {
   parar(): void;
   /** Lo que hace al leer una etiqueta. Devuelve lo que ha dicho. */
   escanear(etiqueta: EtiquetaQR): Promise<string>;
+  /**
+   * Deshace un aviso `perfil_actualizado` (SPEC-020) y dice lo deshecho, o
+   * por qué no se ha podido. Devuelve si el aviso ya no se puede deshacer.
+   */
+  deshacer(avisoId: string): Promise<boolean>;
 }
+
+/** Si no hay red al deshacer: el aviso sigue ahí para volver a intentarlo. */
+export const FRASE_DESHACER_SIN_RED =
+  "No he podido deshacerlo porque no hay conexión. Vuelve a intentarlo en un momento.";
 
 /** Sin respuesta, o un error del servidor: se sigue con el último estado conocido. */
 function esSinRed(error: unknown): boolean {
@@ -235,6 +244,13 @@ export function crearMotor(
     if (!oculta() && !vista.fallo) void vuelta();
   }
 
+  /** Sustituye los avisos que cambian y añade los nuevos, sin perder otros cambios. */
+  function aplicarAvisos(avisos: Aviso[]) {
+    const actuales = vista.datos;
+    if (!actuales) return;
+    fijarDatos({ ...actuales, avisos: unirAvisos(actuales.avisos, avisos) });
+  }
+
   return {
     arrancar() {
       document.addEventListener("visibilitychange", alCambiarVisibilidad);
@@ -280,6 +296,31 @@ export function crearMotor(
       marcarOidos(actuales.estanciaId, sinOir);
       return frase;
     },
+
+    async deshacer(avisoId) {
+      const datos = vista.datos;
+      if (!datos) return false;
+      try {
+        const actualizados = await api.deshacerAviso(avisoId);
+        aplicarAvisos(actualizados);
+        // El aviso nuevo («Deshecho…») se dice aquí: el sondeo ya no lo repite.
+        const nuevos = actualizados.filter((aviso) => aviso.id !== avisoId);
+        hablar(nuevos.map((aviso) => aviso.texto).join(" "));
+        marcarOidos(datos.estanciaId, nuevos);
+        return true;
+      } catch (error) {
+        if (esSinRed(error)) {
+          hablar(FRASE_DESHACER_SIN_RED, true);
+          return false;
+        }
+        hablar((error as FalloApi).detail, true);
+        if ((error as FalloApi).estado !== 409) return false;
+        // Ya no se puede deshacer (otro cambio lo ha dejado atrás): sin botón.
+        const aviso = datos.avisos.find((a) => a.id === avisoId);
+        if (aviso) aplicarAvisos([{ ...aviso, se_puede_deshacer: false }]);
+        return true;
+      }
+    },
   };
 }
 
@@ -301,5 +342,11 @@ export function useInicioHuesped(codigo: string) {
     [],
   );
 
-  return { vista, escanear };
+  const deshacer = useCallback(
+    (avisoId: string) =>
+      motor.current?.deshacer(avisoId) ?? Promise.resolve(false),
+    [],
+  );
+
+  return { vista, escanear, deshacer };
 }

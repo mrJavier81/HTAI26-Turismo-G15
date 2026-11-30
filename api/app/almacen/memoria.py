@@ -6,6 +6,7 @@ from app.almacen.base import EstanciaGuardada
 from app.contrato import Aviso, Intervencion, ObjetoEstancia
 from app.dominio.estancia import objetos_iniciales
 from app.dominio.intervencion import TrabajoIntervencion
+from app.dominio.perfil import CambioPerfil
 from app.semilla import HabitacionSemilla, Semilla, cargar_semilla
 
 
@@ -28,6 +29,7 @@ class AlmacenMemoria:
         self._intervenciones: dict[str, Intervencion] = {}
         self._trabajos: dict[str, TrabajoIntervencion] = {}
         self._avisos: dict[str, list[Aviso]] = {}
+        self._cambios: dict[str, CambioPerfil] = {}
 
     # --- Habitaciones ---
 
@@ -94,10 +96,31 @@ class AlmacenMemoria:
     def avisos(self, estancia_id: str) -> list[Aviso]:
         return [a.model_copy(deep=True) for a in self._avisos.get(estancia_id, [])]
 
+    def aviso(self, aviso_id: str) -> Aviso | None:
+        for avisos in self._avisos.values():
+            for aviso in avisos:
+                if aviso.id == aviso_id:
+                    return aviso.model_copy(deep=True)
+        return None
+
     def guardar_aviso(self, aviso: Aviso) -> None:
         avisos = self._avisos.setdefault(aviso.estancia_id, [])
-        avisos[:] = [a for a in avisos if a.id != aviso.id]
-        avisos.append(aviso.model_copy(deep=True))
+        copia = aviso.model_copy(deep=True)
+        for i, guardado in enumerate(avisos):
+            if guardado.id == aviso.id:
+                avisos[i] = copia  # actualizar no cambia el orden
+                return
+        avisos.append(copia)
 
     def borrar_avisos(self, estancia_id: str) -> None:
-        self._avisos.pop(estancia_id, None)
+        for aviso in self._avisos.pop(estancia_id, []):
+            self._cambios.pop(aviso.id, None)
+
+    # --- Lo que deshace un aviso ---
+
+    def cambio_de_aviso(self, aviso_id: str) -> CambioPerfil | None:
+        cambio = self._cambios.get(aviso_id)
+        return cambio.model_copy(deep=True) if cambio else None
+
+    def guardar_cambio_de_aviso(self, aviso_id: str, cambio: CambioPerfil) -> None:
+        self._cambios[aviso_id] = cambio.model_copy(deep=True)

@@ -27,14 +27,14 @@ En la demo sirve para enseñar de dónde sale el código de estancia y qué ve e
 
 - `/gestion`, pensada para pantalla de escritorio.
 - Crear una estancia: habitación y fechas. Devuelve el código de seis cifras.
-- Lista de estancias con su estado, la última intervención y el número de avisos.
-- Detalle de una estancia: objetos por clase y nivel, y avisos.
+- Lista de estancias con su estado, la última intervención, cuántos objetos hay por nivel y el número de avisos.
 
 **No entra**
 
 - Editar el plano, las zonas, los riesgos o el recorrido de una habitación (fase 0 de la propuesta).
 - Imprimir la ficha en braille o letra grande (CU-11).
 - Atender peticiones de ayuda (CU-10).
+- El detalle de una estancia: no da tiempo antes de la entrega. La lista ya enseña cuántos objetos por nivel y cuántos avisos.
 
 ## Criterios de aceptación
 
@@ -54,4 +54,18 @@ Añade `POST /estancias` y `GET /estancias` para el rol de recepción. Cambio de
 
 ## Plan y tareas
 
-- [ ] …
+Con 1:30 h hasta la entrega, se recorta: la lista de estancias ya enseña lo que iba en el detalle (número de objetos por nivel y de avisos). El detalle de una estancia pasa a «No entra».
+
+**PR de contrato** (aparte, primero):
+
+- [ ] `CONTRATO.md` §6: `POST /estancias` con `{ habitacion_id, desde, hasta }` → 201 `{ estancia: Estancia, codigo: string }`, y `GET /estancias` → `ResumenEstancia[]`. Solo `X-Rol: recepcion`; el resto, 403.
+- [ ] `ResumenEstancia`: `estancia`, `codigo`, `ultima_intervencion` (la de `Estado`), `objetos` (cuántos por nivel) y `avisos` (cuántos). Sin perfil, sin alias, sin texto de avisos.
+- [ ] Los mismos tipos en `web/src/contrato/tipos.ts` y `api/app/contrato.py`.
+
+**PR de la spec:**
+
+1. [ ] API: `Almacen.estancias()` y alta de estancia con código de seis cifras libre (habitación + contador). Pruebas: crear y vincular con ese código; 403 para cualquier rol que no sea recepción; el resumen no lleva perfil ni texto de avisos.
+2. [ ] Cliente: `crearEstancia()` y `estancias()` en real y mock, con prueba del mock.
+3. [ ] `/gestion`: formulario (habitación, desde, hasta) con etiquetas visibles y errores unidos a su campo; al crear, el código se anuncia por `anunciar()` y se ve grande. Debajo, una tabla con habitación, fechas, estado, código, última revisión, objetos y avisos. Si el rol no es recepción, se dice y se ofrece volver al selector.
+4. [ ] Prueba de la pantalla (Vitest), `npm run a11y`, recorrido con teclado a mano.
+5. [ ] Build, test, lint, pytest, ruff. Criterios repasados.

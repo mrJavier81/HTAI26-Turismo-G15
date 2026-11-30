@@ -2,6 +2,14 @@
 
 Hackathon pionero en España con el objetivo de resolver retos de inclusión en sectores productivos promoviendo la accesibilidad como palanca de innovación tecnológica y social
 
+## Para el jurado
+
+**Mi Sitio: la habitación que recuerda dónde dejaste tus cosas.**
+
+- **Empieza por la memoria:** [docs/memoria.pdf](docs/memoria.pdf) (o [docs/memoria.md](docs/memoria.md)). Se lee en cinco minutos.
+- **Pruébalo en el móvil, sin instalar nada:** [misitio-web.onrender.com](https://misitio-web.onrender.com/). Elige «Huésped» (código de estancia `214001`) o «Limpieza» (habitación 214). Si lleva rato sin usarse, tarda alrededor de un minuto en despertar.
+- **Para profundizar:** [la propuesta completa](docs/Mi%20Sitio%20-%20Propuesta.md), [la auditoría de accesibilidad](docs/accesibilidad.md) y [los requisitos, una spec por función](specs/README.md).
+
 ## Sector de Turismo
 
 Partimos con el objetivo de facilitar la capacidad de desenvolverse con autonomía, comodidad y seguridad a personas ciegas, con baja visión, o con movilidad reducida, en entornos como habitaciones de hotel, donde es crucial que tengan a su disposición y a su alcance objetos de los que dependan y/o una organización de la habitación que les permita desplazarse sin obstáculos.

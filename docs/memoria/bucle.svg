@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 300" width="880" height="300" role="img" aria-labelledby="t d" font-family="Segoe UI, Arial, sans-serif">
+  <title id="t">El ciclo de cada limpieza en Mi Sitio</title>
+  <desc id="d">1. Captura de entrada: una foto por zona; lo que dejó el huésped es la referencia. 2. Limpieza. 3. Captura de salida: la app compara. 4. Si falta algo imprescindible o hay un obstáculo en el paso, no deja cerrar: se recoloca o se justifica y se repite la foto. 5. Si todo está en su sitio, se cierra y el huésped oye: «Limpieza terminada a las 11:42. Todo en su sitio».</desc>
+  <defs>
+    <marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/>
+    </marker>
+  </defs>
+  <rect width="880" height="300" fill="#ffffff"/>
+
+  <!-- 1 -->
+  <rect x="10" y="40" width="160" height="110" rx="12" fill="#e8f0fb" stroke="#0b4fa3" stroke-width="2"/>
+  <text x="90" y="68" text-anchor="middle" font-size="15" font-weight="700" fill="#0b2e5c">1 · Captura</text>
+  <text x="90" y="86" text-anchor="middle" font-size="15" font-weight="700" fill="#0b2e5c">de entrada</text>
+  <text x="90" y="110" text-anchor="middle" font-size="13" fill="#1f2937">Una foto por zona.</text>
+  <text x="90" y="128" text-anchor="middle" font-size="13" fill="#1f2937">Lo que dejó el</text>
+  <text x="90" y="144" text-anchor="middle" font-size="13" fill="#1f2937">huésped manda</text>
+
+  <line x1="172" y1="95" x2="202" y2="95" stroke="#1f2937" stroke-width="2" marker-end="url(#f)"/>
+
+  <!-- 2 -->
+  <rect x="205" y="40" width="140" height="110" rx="12" fill="#f3f4f6" stroke="#4b5563" stroke-width="2"/>
+  <text x="275" y="78" text-anchor="middle" font-size="15" font-weight="700" fill="#111827">2 · Limpieza</text>
+  <text x="275" y="104" text-anchor="middle" font-size="13" fill="#1f2937">Se limpia como</text>
+  <text x="275" y="122" text-anchor="middle" font-size="13" fill="#1f2937">siempre</text>
+
+  <line x1="347" y1="95" x2="377" y2="95" stroke="#1f2937" stroke-width="2" marker-end="url(#f)"/>
+
+  <!-- 3 -->
+  <rect x="380" y="40" width="160" height="110" rx="12" fill="#e8f0fb" stroke="#0b4fa3" stroke-width="2"/>
+  <text x="460" y="68" text-anchor="middle" font-size="15" font-weight="700" fill="#0b2e5c">3 · Captura</text>
+  <text x="460" y="86" text-anchor="middle" font-size="15" font-weight="700" fill="#0b2e5c">de salida</text>
+  <text x="460" y="110" text-anchor="middle" font-size="13" fill="#1f2937">La app compara</text>
+  <text x="460" y="128" text-anchor="middle" font-size="13" fill="#1f2937">objeto, zona</text>
+  <text x="460" y="144" text-anchor="middle" font-size="13" fill="#1f2937">y posición</text>
+
+  <line x1="542" y1="95" x2="572" y2="95" stroke="#1f2937" stroke-width="2" marker-end="url(#f)"/>
+
+  <!-- 4 decisión -->
+  <polygon points="645,30 720,95 645,160 570,95" fill="#fff7e6" stroke="#8a5300" stroke-width="2"/>
+  <text x="645" y="90" text-anchor="middle" font-size="14" font-weight="700" fill="#5c3700">¿Todo en</text>
+  <text x="645" y="108" text-anchor="middle" font-size="14" font-weight="700" fill="#5c3700">su sitio?</text>
+
+  <line x1="722" y1="95" x2="752" y2="95" stroke="#1f2937" stroke-width="2" marker-end="url(#f)"/>
+  <text x="737" y="85" text-anchor="middle" font-size="13" font-weight="700" fill="#14532d">Sí</text>
+
+  <!-- 5 -->
+  <rect x="755" y="40" width="115" height="110" rx="12" fill="#e7f6ec" stroke="#166534" stroke-width="2"/>
+  <text x="812" y="68" text-anchor="middle" font-size="15" font-weight="700" fill="#14532d">5 · Se cierra</text>
+  <text x="812" y="92" text-anchor="middle" font-size="12.5" fill="#1f2937">El huésped oye:</text>
+  <text x="812" y="110" text-anchor="middle" font-size="12.5" font-style="italic" fill="#1f2937">«Limpieza</text>
+  <text x="812" y="126" text-anchor="middle" font-size="12.5" font-style="italic" fill="#1f2937">terminada. Todo</text>
+  <text x="812" y="142" text-anchor="middle" font-size="12.5" font-style="italic" fill="#1f2937">en su sitio»</text>
+
+  <!-- No: bucle -->
+  <path d="M645,162 L645,230 L460,230 L460,152" fill="none" stroke="#9b1c1c" stroke-width="2" marker-end="url(#f)"/>
+  <text x="660" y="190" font-size="13" font-weight="700" fill="#9b1c1c">No</text>
+  <rect x="300" y="240" width="500" height="50" rx="10" fill="#fdecec" stroke="#9b1c1c" stroke-width="2"/>
+  <text x="550" y="261" text-anchor="middle" font-size="13.5" font-weight="700" fill="#7f1d1d">No deja cerrar si falta algo imprescindible o hay un obstáculo en el paso</text>
+  <text x="550" y="280" text-anchor="middle" font-size="13" fill="#1f2937">Se recoloca o se justifica («retirado para lavar»), y se repite la foto</text>
+</svg>

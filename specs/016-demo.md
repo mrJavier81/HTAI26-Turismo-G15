@@ -90,3 +90,15 @@ Puede cambiar `datos/semilla.json`. Si cambia nombres de zonas u objetos, avisa:
 - [ ] 8. **Ensayos.** Tres ensayos cronometrados y sin leer: lunes por la tarde y martes por la mañana. → 7
 
 Lo que puede hacer el agente: los borradores de las tareas 2 y 3, y el comando y la comprobación del zip de la tarea 7. Lo demás pide personas, móviles y la habitación montada.
+
+### Plan de la memoria (tarea 2), lunes 30 a las 11:45
+
+Prioridad: **visual y concisa**. El jurado no tendrá tiempo de leerla a fondo.
+
+- **Formato.** `docs/memoria.md` y, para el zip, `docs/memoria.pdf`: un `.md` abierto sin visor se ve como texto plano y sin imágenes. Diagramas como SVG, no Mermaid, para que salgan en los dos. Imágenes en `docs/memoria/`.
+- **Cada apartado, media página como mucho:** titular, resumen de dos líneas en cita, un visual (captura, diagrama o tabla) y de tres a cinco puntos. Lo largo se enlaza (propuesta, `accesibilidad.md`, specs), no se repite.
+- **Apartados:** 0 Mi Sitio en una página · 1 El problema · 2 Cómo funciona (diagrama del bucle y capturas) · 3 Lo que piden las bases · 4 Para el hotel: tiempo y coste · 5 Accesibilidad · 6 Privacidad · 7 Se lleva a otro hotel o destino · 8 Lo que queda fuera · 9 Cómo se ha construido y mapa del zip.
+- **Capturas** a 320 px, las que saca `npm run a11y` con el mock. La foto de la habitación simulada, si la hay.
+- **Cuenta como entregado** lo que está en `develop` más SPEC-022, 023 y 027, que se fusionan antes del zip. Si alguna no llega, se quita de la memoria antes de generar el PDF.
+- **Tiempo del personal:** lo cronometra Saúl el lunes a las 11:45; hasta entonces, hueco marcado.
+- **README:** una sección «Para el jurado» al principio, con la memoria y la web desplegada.

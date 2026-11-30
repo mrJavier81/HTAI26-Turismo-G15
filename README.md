@@ -69,7 +69,7 @@ Queda en <http://localhost:5173>.
 
 - Saúl Conejo Mínguez: **[GitHub](https://github.com/saulcone) · [LinkedIn](https://www.linkedin.com/in/saul-conejo-minguez/) · [Portfolio](https://saulcone.github.io/)**
 - Fabián Godoy Silvestre: **[GitHub](https://github.com/fabgs) · [LinkedIn](https://www.linkedin.com/in/fabian-godoy-silvestre/) · [Portfolio](https://fabgs.dev/es/)**
-- José Joaquín Sánchez Brotons: **Pon aquí tu Github/LinkedIn/Portfolio**
+- José Joaquín Sánchez Brotons: **[GitHub](https://github.com/jjsbProjects) · [LinkedIn](https://www.linkedin.com/in/jossanbro/)**
 - Javier Sánchez  Villaescusa: **[LinkedIn](https://www.linkedin.com/in/javier-s%C3%A1nchez-628279356/)**
 
 ---

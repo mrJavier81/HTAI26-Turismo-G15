@@ -180,6 +180,8 @@ class ItemChecklist(Modelo):
     instruccion: str | None
     motivo: Motivo | None
     nueva_zona_id: str | None
+    # «vuelve mañana»: la que se mandó con la confirmación (SPEC-022)
+    nota: str | None
 
 
 class PasoChecklist(Modelo):
@@ -309,6 +311,8 @@ class ConfirmacionJustificado(Modelo):
     tipo: Literal["justificado"]
     motivo: Motivo
     nueva_zona_id: str | None
+    # Opcional. La oye el huésped en el aviso de cierre (SPEC-022).
+    nota: Annotated[str, Field(max_length=80)] | None = None
 
 
 CuerpoConfirmacion = Annotated[

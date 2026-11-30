@@ -8,7 +8,9 @@
 import { anunciar, type OpcionesAnuncio } from "./anunciar";
 import { vozActivada } from "./preferencia";
 
-export type OpcionesDecir = OpcionesAnuncio;
+export interface OpcionesDecir extends OpcionesAnuncio {
+  velocidad?: number;
+}
 
 let ultimo: { texto: string; opciones: OpcionesDecir } | null = null;
 
@@ -36,13 +38,14 @@ function vozEspanola(
   );
 }
 
-function hablar(texto: string): void {
+function hablar(texto: string, velocidad: number): void {
   const voz = sintesis();
   if (!voz) return;
   // Lo nuevo sustituye a lo que estuviera diciendo: no se acumulan frases.
   voz.cancel();
   const frase = new SpeechSynthesisUtterance(texto);
   frase.lang = "es-ES";
+  frase.rate = velocidad;
   const espanola = vozEspanola(voz.getVoices());
   if (espanola) frase.voice = espanola;
   voz.speak(frase);
@@ -58,7 +61,7 @@ function hablar(texto: string): void {
 export function decir(texto: string, opciones: OpcionesDecir = {}): void {
   ultimo = { texto, opciones };
   anunciar(texto, opciones);
-  if (vozActivada()) hablar(texto);
+  if (vozActivada()) hablar(texto, opciones.velocidad ?? 1);
 }
 
 /** Vuelve a decir lo último. Devuelve `false` si todavía no se ha dicho nada. */

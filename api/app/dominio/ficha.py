@@ -70,6 +70,8 @@ def ficha_para_rol(ficha: Ficha, rol: Rol) -> dict[str, Any]:
 
     Los objetos personales llegan a mantenimiento y recepción solo con
     `id`, `origen`, `zona_id` y `situacion`; el resto de campos no se manda.
+    El `id` tampoco es el suyo: «obj-botella» dice la clase, así que sale uno
+    que no dice nada («personal-1»), solo para distinguirlos (SPEC-022).
     """
     if rol in ROLES_QUE_VEN_OBJETOS_PERSONALES:
         return ficha.model_dump(mode="json")
@@ -82,4 +84,7 @@ def ficha_para_rol(ficha: Ficha, rol: Rol) -> dict[str, Any]:
     }
     if not reservados:
         return ficha.model_dump(mode="json")
-    return ficha.model_dump(mode="json", exclude={"objetos": reservados})
+    datos = ficha.model_dump(mode="json", exclude={"objetos": reservados})
+    for n, i in enumerate(reservados, start=1):
+        datos["objetos"][i]["id"] = f"personal-{n}"
+    return datos

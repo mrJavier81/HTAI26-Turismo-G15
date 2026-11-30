@@ -15,10 +15,12 @@ import {
   guardarEstanciaVinculada,
   limpiarCodigo,
   olvidarMensajePendiente,
+  useEstanciaVinculada,
   verMensajePendiente,
 } from "../comun/estanciaVinculada";
 import { Pantalla } from "../comun/Pantalla";
 import { decir } from "../voz/decir";
+import { CargarPerfil } from "./CargarPerfil";
 import "./huesped.css";
 
 const SIN_RESPUESTA = "No se ha podido vincular. Vuelve a intentarlo.";
@@ -29,6 +31,14 @@ const SIN_RESPUESTA = "No se ha podido vincular. Vuelve a intentarlo.";
  * de rutas lo lleva a privacidad la primera vez y al inicio después.
  */
 export function Vincular() {
+  const vinculada = useEstanciaVinculada();
+  if (vinculada?.estado === "reservada" && vinculada.consentimiento?.aceptado) {
+    return <CargarPerfil estanciaId={vinculada.id} />;
+  }
+  return <VincularEstancia />;
+}
+
+function VincularEstancia() {
   const [parametros] = useSearchParams();
   const codigoEnlace = parametros.get("codigo");
 
@@ -102,7 +112,7 @@ export function Vincular() {
       </p>
       <form onSubmit={alEnviar} noValidate>
         <div className="campo">
-          <label htmlFor={idCampo}>Código de tu estancia</label>
+          <label htmlFor={idCampo}>Código de estancia</label>
           <p id={idAyuda} className="ayuda">
             Son seis cifras. Puedes pegarlas.
           </p>

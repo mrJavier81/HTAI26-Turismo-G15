@@ -1,14 +1,14 @@
-# Mi Sitio — Propuesta
+# MiSiX — Propuesta
 
 27 nov 2026 · fabgs
 
 ## Resumen
 
-Con Mi Sitio, la habitación se queda como la deja el huésped. Antes y después de limpiar, el personal escanea las etiquetas de cada zona y la cámara reconoce los objetos. La app no deja cerrar la habitación hasta que todo vuelve a su sitio. El huésped puede preparar un perfil desde casa, pero no está obligado: lo que deja en la habitación siempre manda.
+Con MiSiX, la habitación se queda como la deja el huésped. Antes y después de limpiar, el personal escanea las etiquetas de cada zona y la cámara reconoce los objetos. La app no deja cerrar la habitación hasta que todo vuelve a su sitio. El huésped puede preparar un perfil desde casa, pero no está obligado: lo que deja en la habitación siempre manda.
 
 Esta propuesta une dos documentos del equipo. De *Mi Sitio* (Saúl) vienen el diseño del servicio, las fases, los niveles de importancia, los riesgos y las etiquetas de zona. De *La habitación que recuerda* vienen la referencia automática con la captura antes de limpiar, la detección de objetos con IA y el stack.
 
-| Persona | Rol | Cómo usa Mi Sitio |
+| Persona | Rol | Cómo usa MiSiX |
 | --- | --- | --- |
 | Lucía, 34 años, ciega total | Huésped, 4 noches | iPhone con VoiceOver; todo por voz, gestos y escaneo de etiquetas |
 | Andrés, 68 años, baja visión | Huésped, 3 noches | Android con ampliación y alto contraste; necesita objetos al alcance por la noche |
@@ -83,7 +83,7 @@ Las etiquetas van solo en los muebles (las zonas) y la cámara reconoce los obje
 | Detector de objetos | IA que reconoce en la foto de cada zona los objetos de la lista (mando, teléfono, botella, vaso, cepillo, libro…) | En el móvil | Sistema |
 | Kit de pegatinas personales (opcional) | Solo para objetos que la IA no distingue, como dos neceseres iguales. El nombre real solo lo conoce el móvil del huésped | Se entrega en recepción | Huésped |
 | Plano de la habitación | Cuadrícula con estancias, muebles, zonas de paso y riesgos; casillas de 50 cm por defecto | Panel de gestión, por tipo de habitación | Gestor; el huésped lo explora |
-| Perfil Mi Sitio (opcional) | Objetos con su nivel, su ubicación relativa y las zonas que deben quedar despejadas | Del huésped; el hotel tiene copia durante la estancia | Huésped (edita) y personal (consulta) |
+| Perfil MiSiX (opcional) | Objetos con su nivel, su ubicación relativa y las zonas que deben quedar despejadas | Del huésped; el hotel tiene copia durante la estancia | Huésped (edita) y personal (consulta) |
 | Estado de la habitación | Dónde se vio cada objeto en el último escaneo, quién escaneó y a qué hora | Backend | El sistema calcula los cambios |
 
 ### Cómo se detecta un cambio
@@ -125,7 +125,7 @@ Resultado: cada habitación tiene plano, zonas etiquetadas, riesgos y descripci�
 
 Lucía activa el servicio al reservar y, si quiere, prepara su perfil desde casa en unos 10 minutos. Si no lo hace, el servicio funciona igual: la referencia será lo que ella deje en la habitación.
 
-1. **Activa el servicio.** Marca "Quiero Mi Sitio" y recibe su código de estancia. Si ya tiene perfil, lo carga con su código de perfil.
+1. **Activa el servicio.** Marca "Quiero MiSiX" y recibe su código de estancia. Si ya tiene perfil, lo carga con su código de perfil.
 2. **Elige cómo usar la app.** La app detecta el lector de pantalla y ofrece tres modos:
     - **Lista** (recomendado con lector): estancias → zonas → qué hay en cada una.
     - **Plano táctil**: cada casilla es un elemento con su etiqueta; el móvil vibra al cruzar una pared o un mueble.
@@ -138,7 +138,7 @@ Lucía activa el servicio al reservar y, si quiere, prepara su perfil desde casa
 7. **Indica sus preferencias de servicio:** avisarle antes de limpiar, franja horaria, "no tocar la mesilla".
 8. **Da su consentimiento.** La app explica en voz alta qué se guarda, quién lo ve y cuánto tiempo. Elige "solo esta estancia" o "guardar para próximas veces".
 
-**Qué recibe el hotel:** "Estancia del 3 al 7 · Mi Sitio · 6 objetos · 1 imprescindible · 2 zonas despejadas · avisar antes de limpiar". Ningún dato de salud ni de discapacidad. Si hay perfil, Rosa prepara la habitación según él, la escanea y queda marcada como "lista".
+**Qué recibe el hotel:** "Estancia del 3 al 7 · MiSiX · 6 objetos · 1 imprescindible · 2 zonas despejadas · avisar antes de limpiar". Ningún dato de salud ni de discapacidad. Si hay perfil, Rosa prepara la habitación según él, la escanea y queda marcada como "lista".
 
 ## Fase 2 · Llegada y check-in autónomo
 
@@ -171,7 +171,7 @@ Lucía deshace la maleta y coloca sus cosas como quiere, sin tocar la app. El si
 
 Rosa limpia como siempre, pero escanea al entrar y al salir. El escaneo de entrada fija cómo lo dejó Lucía, y al salir todo tiene que estar igual. Regla de oro: lo que dejó el huésped manda, no el perfil.
 
-1. **Lista del día.** La 214 aparece con la insignia Mi Sitio y tres iconos: un imprescindible, dos zonas despejadas y "avisar antes". Al pulsar "Voy", Lucía recibe: "Limpieza entrará en unos 10 minutos".
+1. **Lista del día.** La 214 aparece con la insignia MiSiX y tres iconos: un imprescindible, dos zonas despejadas y "avisar antes". Al pulsar "Voy", Lucía recibe: "Limpieza entrará en unos 10 minutos".
 2. **Escanea la puerta** con su usuario de limpieza y se abre la ficha: plano con iconos y las zonas con objetos. No aparece el nombre del huésped ni ningún motivo.
 3. **Captura de entrada (~1 min).** En cada zona: escanear la etiqueta y hacer una foto. El detector registra qué hay y dónde. Esto es la **referencia**. Si algo difiere del perfil, se actualiza el perfil, no se "corrige" la habitación.
 4. **Limpia con normalidad.** Puede mover lo que necesite.
@@ -182,7 +182,7 @@ Rosa limpia como siempre, pero escanea al entrar y al salir. El escaneo de entra
 9. **Cerrar.** "Habitación revisada" solo se activa con lo imprescindible y las zonas despejadas confirmados. Lo importante pendiente se cierra con un motivo.
 10. **Aviso al huésped:** "Limpieza terminada a las 11:42. Todo en su sitio" o "Todo en su sitio salvo: la toalla del suelo está colgada en el baño".
 
-**Para el personal:** iconos y fotos en el idioma de cada trabajador, botones grandes que se pulsan con guantes. Unos dos minutos más por habitación, y solo en las que tienen Mi Sitio. La miniatura de referencia se borra al cerrar la habitación.
+**Para el personal:** iconos y fotos en el idioma de cada trabajador, botones grandes que se pulsan con guantes. Unos dos minutos más por habitación, y solo en las que tienen MiSiX. La miniatura de referencia se borra al cerrar la habitación.
 
 ## Fase 5 · Mantenimiento
 
@@ -228,7 +228,7 @@ Hay un diagrama general y uno por fase; al final, el catálogo completo con el a
 flowchart LR
     H["👤 Huésped"]
 
-    subgraph SYS["Mi Sitio"]
+    subgraph SYS["MiSiX"]
         direction TB
         G2(["Activar el servicio y,<br/>si quiere, preparar el perfil<br/>Fase 1"])
         G4(["Entrar y conocer la habitación<br/>sin acompañante · Fase 2"])
@@ -276,7 +276,7 @@ Cada vez que el personal toca la habitación, el caso termina con un aviso al hu
 flowchart LR
     M["👤 Recepción y gestión"]
 
-    subgraph SYS["Mi Sitio · panel de gestión"]
+    subgraph SYS["MiSiX · panel de gestión"]
         direction TB
         CU01(["CU-01 · Preparar tipo<br/>de habitación"])
         CU02(["CU-02 · Vincular etiquetas<br/>de zona y de paso"])
@@ -327,9 +327,9 @@ flowchart LR
 flowchart LR
     H["👤 Huésped"]
 
-    subgraph SYS["Mi Sitio · app del huésped"]
+    subgraph SYS["MiSiX · app del huésped"]
         direction TB
-        CU12(["CU-12 · Activar Mi Sitio<br/>en la reserva"])
+        CU12(["CU-12 · Activar MiSiX<br/>en la reserva"])
         CU13(["CU-13 · Vincular el móvil con<br/>el código de estancia"])
         CU20(["CU-20 · Cargar un perfil<br/>guardado"])
         CU14(["CU-14 · Elegir modo de uso:<br/>lista, plano táctil o voz"])
@@ -371,7 +371,7 @@ flowchart LR
 flowchart LR
     H["👤 Huésped"]
 
-    subgraph SYS["Mi Sitio · app del huésped"]
+    subgraph SYS["MiSiX · app del huésped"]
         direction TB
         CU22(["CU-22 · Escanear la puerta<br/>y oír el estado"])
         CU23(["CU-23 · Hacer el recorrido<br/>guiado"])
@@ -418,7 +418,7 @@ flowchart LR
 flowchart LR
     R["👤 Limpieza"]
 
-    subgraph SYS["Mi Sitio · app del personal"]
+    subgraph SYS["MiSiX · app del personal"]
         direction TB
         CU32(["CU-32 · Consultar la lista<br/>del día"])
         CU33(["CU-33 · Avisar de la entrada<br/>con «Voy»"])
@@ -478,7 +478,7 @@ flowchart LR
 flowchart LR
     J["👤 Mantenimiento"]
 
-    subgraph SYS["Mi Sitio · app del personal"]
+    subgraph SYS["MiSiX · app del personal"]
         direction TB
         CU46(["CU-46 · Atender una incidencia"])
         CU47(["CU-47 · Sustituir un objeto<br/>del hotel"])
@@ -519,7 +519,7 @@ flowchart LR
 flowchart LR
     H["👤 Huésped"]
 
-    subgraph SYS["Mi Sitio · app del huésped"]
+    subgraph SYS["MiSiX · app del huésped"]
         direction TB
         CU49(["CU-49 · Hacer el check-out"])
         CU50(["CU-50 · Revisar si se deja algo"])
@@ -567,7 +567,7 @@ La prioridad es la del apartado *Prioridades*. Un guion indica que ese caso no t
 | CU-09 | Consultar estado y avisos de una estancia | Recepción y gestión | 3 | Extra |
 | CU-10 | Atender petición de ayuda | Recepción y gestión | 3 | — |
 | CU-11 | Imprimir ficha en braille o letra grande | Recepción y gestión | 3 | — |
-| CU-12 | Activar Mi Sitio en la reserva | Huésped | 1 | — |
+| CU-12 | Activar MiSiX en la reserva | Huésped | 1 | — |
 | CU-13 | Vincular el móvil con el código de estancia | Huésped | 1 | — |
 | CU-14 | Elegir modo de uso: lista, plano táctil o voz | Huésped | 1 | Extra (plano táctil) |
 | CU-15 | Explorar la habitación desde casa | Huésped | 1 | — |
@@ -659,7 +659,7 @@ Nunca se guarda el tipo de discapacidad ni ningún dato de salud: es una categor
 
 El riesgo técnico principal es que la IA no reconozca un objeto en la foto. Siempre hay salida manual: el personal lo confirma con "Hecho" y la habitación se puede cerrar.
 
-| Situación | Qué hace Mi Sitio |
+| Situación | Qué hace MiSiX |
 | --- | --- |
 | La IA no reconoce un objeto o está tapado | Lo envía al detector del servidor; si tampoco, confirmación manual con "Hecho" |
 | Dos objetos iguales (dos vasos) | Se distinguen por zona ("vaso del baño", "vaso de la mesilla"); si comparten zona, pegatina personal opcional |

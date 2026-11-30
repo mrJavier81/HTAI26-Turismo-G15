@@ -1,4 +1,4 @@
-# Specs de Mi Sitio
+# Specs de MiSiX
 
 Todo el trabajo del MVP, troceado en specs que se cogen de una en una. Cada spec dice qué hay que construir y cómo se comprueba que está hecho; quien la coge la hace en su rama y entra a `develop` por PR. La entrega validada se promueve a `main`.
 

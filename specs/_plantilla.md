@@ -54,7 +54,7 @@ Pistas de implementación, riesgos y decisiones ya tomadas. Opcional.
 
 ## Para el pitch
 
-Opcional. Si esta spec da un argumento para vender Mi Sitio, en una frase: qué gana el hotel, el huésped o el personal, y en qué momento del vídeo se vería. Al cerrarla, se pasa a `docs/argumentos-pitch.md` con lo que lo respalda.
+Opcional. Si esta spec da un argumento para vender MiSiX, en una frase: qué gana el hotel, el huésped o el personal, y en qué momento del vídeo se vería. Al cerrarla, se pasa a `docs/argumentos-pitch.md` con lo que lo respalda.
 
 ## Plan y tareas
 

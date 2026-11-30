@@ -48,7 +48,7 @@ Es la primera pantalla de la demo de limpieza.
 6. **No tocar.** Las zonas de `no_tocar` salen marcadas, y los objetos que llegan sin clase (rol de mantenimiento) salen como «Objeto personal · no tocar».
 7. **Empezar.** «Empezar» crea la intervención y abre `/personal/intervencion/:id/entrada`.
 8. **Continuar.** Con una intervención abierta, el botón dice «Continuar» y lleva a la entrada o a la salida según su fase.
-9. **Sin Mi Sitio.** Si la habitación no tiene estancia activa, la pantalla dice «Esta habitación no tiene Mi Sitio» y no ofrece nada más.
+9. **Sin MiSiX.** Si la habitación no tiene estancia activa, la pantalla dice «Esta habitación no tiene MiSiX» y no ofrece nada más.
 10. **Con guantes y una mano.** A 320 px de ancho no hay scroll horizontal y los botones miden 56 px o más de alto.
 
 ## Contrato

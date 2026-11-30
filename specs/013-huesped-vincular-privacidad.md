@@ -63,7 +63,7 @@ Expone la estancia vinculada (leerla, guardarla, borrarla) para el resto de pant
 
 ## Notas
 
-- El texto sale de las tablas de privacidad de [la propuesta](../docs/Mi%20Sitio%20-%20Propuesta.md#privacidad-y-qué-ve-cada-rol), pero reescrito para oírse: frases cortas, una idea por frase.
+- El texto sale de las tablas de privacidad de [la propuesta](../docs/MiSiX%20-%20Propuesta.md#privacidad-y-qué-ve-cada-rol), pero reescrito para oírse: frases cortas, una idea por frase.
 - `autocomplete="one-time-code"` e `inputmode="numeric"` en el campo.
 - El diálogo de confirmación: elemento `<dialog>`, foco dentro al abrir y de vuelta al botón al cerrar.
 - «Escuchar» usa la voz de SPEC-014. Hasta entonces, vale llamar a `speechSynthesis` directamente.

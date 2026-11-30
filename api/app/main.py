@@ -19,7 +19,7 @@ async def ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
     yield
 
 
-app = FastAPI(title="Mi Sitio", lifespan=ciclo_de_vida)
+app = FastAPI(title="MiSiX", lifespan=ciclo_de_vida)
 
 # CORS abierto: la demo no tiene login y la web puede servirse desde cualquier host.
 app.add_middleware(

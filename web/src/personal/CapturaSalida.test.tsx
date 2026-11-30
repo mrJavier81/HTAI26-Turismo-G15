@@ -158,7 +158,7 @@ describe("captura de salida", () => {
       "Cepillo de dientes": "⏳ Pendiente",
     });
     expect(texto()).toContain("Habitación 214 · 0 de 5 en su sitio.");
-    expect(document.title).toBe("Captura de salida · Mi Sitio");
+    expect(document.title).toBe("Captura de salida · MiSiX");
   });
 
   it("el checklist va por zonas, con el imprescindible destacado y primero en la suya", async () => {

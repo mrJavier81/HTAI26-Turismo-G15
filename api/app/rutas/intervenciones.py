@@ -164,7 +164,7 @@ def abrir(
         return abierta
     if estancia.estado != "activa":
         raise _conflicto(
-            "Esta estancia no está activa: no hay nada que revisar con Mi Sitio."
+            "Esta estancia no está activa: no hay nada que revisar con MiSiX."
         )
 
     habitacion = buscar_habitacion(almacen, estancia.habitacion_id)

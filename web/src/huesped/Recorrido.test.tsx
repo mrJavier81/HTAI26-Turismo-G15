@@ -139,7 +139,7 @@ describe("Recorrido", () => {
   it("criterio 1: al abrir, enseña y dice la descripción de la habitación", async () => {
     await pintar();
 
-    expect(document.title).toBe("Recorrido guiado · Mi Sitio");
+    expect(document.title).toBe("Recorrido guiado · MiSiX");
     expect(contenedor.querySelector("h1")?.textContent).toBe(
       "Recorrido guiado",
     );

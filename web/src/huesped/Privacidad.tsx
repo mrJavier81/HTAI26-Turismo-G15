@@ -202,7 +202,7 @@ export function Privacidad() {
         <h2 id={idEleccion}>Tu elección</h2>
         {!aceptado && (
           <p>
-            Para usar Mi Sitio tienes que aceptar. Si no aceptas, este móvil se
+            Para usar MiSiX tienes que aceptar. Si no aceptas, este móvil se
             desvincula.
           </p>
         )}

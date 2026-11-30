@@ -11,6 +11,14 @@ def test_salud_devuelve_ok():
     assert respuesta.json() == {"estado": "ok"}
 
 
+def test_la_api_se_llama_misix():
+    """SPEC-029: el título que se ve en /docs es el nombre de la app."""
+    with TestClient(app) as cliente:
+        respuesta = cliente.get("/openapi.json")
+
+    assert respuesta.json()["info"]["title"] == "MiSiX"
+
+
 def test_cors_abierto():
     with TestClient(app) as cliente:
         respuesta = cliente.get(

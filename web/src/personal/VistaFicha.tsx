@@ -1,7 +1,8 @@
-import { useId } from "react";
+import { useId, useState } from "react";
 import { Link } from "react-router";
 
-import type { Ficha, Habitacion } from "../contrato/tipos";
+import type { CuerpoIntervencion, Ficha, Habitacion } from "../contrato/tipos";
+import { anunciar } from "../voz/anunciar";
 import { ICONO_IMPRESCINDIBLE, ICONO_NO_TOCAR } from "./clases";
 import {
   agruparPorZona,
@@ -11,6 +12,11 @@ import {
   rutaIntervencion,
   type EstadoIntervencion,
 } from "./ficha";
+import {
+  cuerpoIntervencion,
+  ERROR_SIN_ZONAS,
+  PREGUNTA_ZONAS,
+} from "./mantenimiento";
 import { ObjetoConNivel } from "./ObjetoConNivel";
 import "./personal.css";
 
@@ -21,7 +27,10 @@ interface Props {
   empezando: boolean;
   /** Qué ha fallado al pulsar «Empezar» y qué hacer. */
   falloEmpezar: string | null;
-  onEmpezar: (estanciaId: string) => void;
+  /** Mantenimiento elige antes las zonas en las que va a trabajar (SPEC-022). */
+  elegirZonas?: boolean;
+  /** Con `elegirZonas`, lleva el cuerpo con las zonas elegidas. */
+  onEmpezar: (estanciaId: string, cuerpo?: CuerpoIntervencion) => void;
 }
 
 /**
@@ -33,9 +42,13 @@ export function VistaFicha({
   ficha,
   empezando,
   falloEmpezar,
+  elegirZonas = false,
   onEmpezar,
 }: Props) {
   const id = useId();
+  const [elegidas, setElegidas] = useState<ReadonlySet<string>>(new Set());
+  /** Se ha pulsado «Empezar» sin ninguna zona marcada. */
+  const [sinZonas, setSinZonas] = useState(false);
   const estanciaId = ficha.estancia_id;
 
   if (estanciaId === null) {
@@ -141,12 +154,58 @@ export function VistaFicha({
           </>
         ) : (
           <>
+            {elegirZonas && (
+              <fieldset className="elegir-zonas">
+                <legend>{PREGUNTA_ZONAS}</legend>
+                {habitacion.zonas.map((zona, n) => (
+                  <label key={zona.id} className="opcion-motivo">
+                    <input
+                      type="checkbox"
+                      id={`${id}-zona-${n}`}
+                      checked={elegidas.has(zona.id)}
+                      aria-describedby={
+                        sinZonas ? `${id}-sin-zonas` : undefined
+                      }
+                      onChange={(evento) => {
+                        const nuevas = new Set(elegidas);
+                        if (evento.target.checked) nuevas.add(zona.id);
+                        else nuevas.delete(zona.id);
+                        setElegidas(nuevas);
+                        if (nuevas.size > 0) setSinZonas(false);
+                      }}
+                    />
+                    <span>{conMayuscula(zona.nombre)}</span>
+                  </label>
+                ))}
+                {sinZonas && (
+                  <p id={`${id}-sin-zonas`} className="error-campo">
+                    <span aria-hidden="true">⚠️ </span>
+                    {ERROR_SIN_ZONAS}
+                  </p>
+                )}
+              </fieldset>
+            )}
             <button
               type="button"
               aria-disabled={empezando}
               aria-describedby={falloEmpezar ? `${id}-fallo` : undefined}
               onClick={() => {
-                if (!empezando) onEmpezar(estanciaId);
+                if (empezando) return;
+                if (!elegirZonas) {
+                  onEmpezar(estanciaId);
+                  return;
+                }
+                if (elegidas.size === 0) {
+                  setSinZonas(true);
+                  anunciar(ERROR_SIN_ZONAS, { urgente: true });
+                  // Como en un formulario: el foco va al primer campo por rellenar.
+                  document.getElementById(`${id}-zona-0`)?.focus();
+                  return;
+                }
+                onEmpezar(
+                  estanciaId,
+                  cuerpoIntervencion(elegidas, habitacion.zonas),
+                );
               }}
             >
               {empezando ? "Empezando…" : "Empezar"}

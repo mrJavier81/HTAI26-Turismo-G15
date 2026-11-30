@@ -1190,10 +1190,145 @@ async function flujoPersonal() {
   await esperarPantalla("Habitación 214");
 }
 
+// --- Mantenimiento (SPEC-022) -----------------------------------------------
+
+/**
+ * Lo que mantenimiento tiene de más: elegir las zonas en la ficha y, en el
+ * cierre, «Sustituido» y «No disponible» con su nota. Las capturas son las de
+ * limpieza, que ya se han recorrido.
+ */
+async function flujoMantenimiento() {
+  const personal = { grupo: "personal" };
+  const ficha = { pantalla: "/personal/habitacion/:habitacion", ...personal };
+  const cierre = { pantalla: "/personal/intervencion/:id/cierre", ...personal };
+
+  await pulsar(enlace("Cambiar de rol"), "Cambiar de rol");
+  await esperarPantalla("¿Con qué rol entras?");
+  await pulsar(boton("Mantenimiento"), "Mantenimiento");
+  await esperarPantalla("Escanea la puerta");
+  await enfocar(
+    page.getByLabel("Número de habitación"),
+    "Número de habitación",
+  );
+  await page.keyboard.type("214");
+  await page.keyboard.press("Enter");
+  await esperarPantalla("Habitación 214");
+  await parada("Ficha de mantenimiento: elegir las zonas", ficha);
+
+  // Sin ninguna zona marcada: el error.
+  const casillas = page.locator(".elegir-zonas input[type=checkbox]");
+  await pulsar(boton("Empezar"), "Empezar");
+  pantallaActual = "Ficha de mantenimiento, sin zonas";
+  comprobar(
+    "11",
+    "Sin zonas, el foco va a la primera casilla",
+    await esFoco(casillas),
+  );
+  comprobar(
+    "11",
+    "El error de las zonas está unido a las casillas, dice cómo arreglarlo y se anuncia",
+    (await casillas
+      .first()
+      .evaluate((el) =>
+        /Marca al menos una/.test(
+          document.getElementById(el.getAttribute("aria-describedby") ?? "")
+            ?.textContent ?? "",
+        ),
+      )) && (await anuncios()).urgente.length > 0,
+  );
+  await parada("Ficha de mantenimiento, sin zonas", ficha);
+
+  // Las casillas se marcan con la barra espaciadora.
+  await pulsar(
+    page.getByRole("checkbox", { name: "Escritorio" }),
+    "Escritorio",
+    "Space",
+  );
+  comprobar(
+    "11",
+    "Al marcar una zona, el error desaparece y la casilla sigue marcada",
+    (await page.locator(".elegir-zonas .error-campo").count()) === 0 &&
+      (await page.getByRole("checkbox", { name: "Escritorio" }).isChecked()),
+  );
+  await pulsar(boton("Empezar"), "Empezar");
+  await esperarPantalla("Captura de entrada");
+  pantallaActual = "Entrada de mantenimiento";
+  comprobar(
+    "13",
+    "La captura de entrada solo ofrece la zona elegida",
+    (await boton(/^Escritorio/).count()) === 1 &&
+      (await boton(/^Lavabo/).count()) === 0,
+  );
+  await capturarVacia("Escritorio");
+  await pulsar(boton(/Fijar referencia/), "Fijar referencia");
+  await pulsar(
+    enlace("Empezar la captura de salida"),
+    "Empezar la captura de salida",
+  );
+  await esperarPantalla("Captura de salida");
+  await capturarVacia("Escritorio");
+  await pulsar(enlace("Ir al cierre"), "Ir al cierre");
+  await esperarPantalla("Confirmaciones y cierre");
+  await parada("Cierre de mantenimiento: las dos acciones", cierre);
+
+  // «No disponible» abre la nota: un campo con su etiqueta a la vista.
+  await pulsar(boton(/^No disponible/), "No disponible");
+  const nota = page.getByLabel("Nota para el huésped (opcional)");
+  pantallaActual = "Cierre de mantenimiento: la nota";
+  comprobar(
+    "11",
+    "La nota tiene su etiqueta a la vista y una ayuda unida al campo",
+    (await nota.count()) === 1 &&
+      (await nota.evaluate(
+        (el) =>
+          (
+            document.getElementById(el.getAttribute("aria-describedby") ?? "")
+              ?.textContent ?? ""
+          ).trim().length > 0,
+      )),
+  );
+  await parada("Cierre de mantenimiento: la nota", cierre);
+
+  await enfocar(nota, "la nota");
+  await page.keyboard.type("vuelve mañana");
+  await page.keyboard.press("Enter");
+  await asentar();
+  pantallaActual = "Cierre de mantenimiento: las dos acciones";
+  comprobar(
+    "7",
+    "Al marcar «No disponible», el foco pasa al ítem resuelto",
+    (await page.evaluate(leerFoco))?.etiqueta === "li",
+  );
+  comprobar(
+    "15",
+    "Al marcar «No disponible», lo anuncia",
+    /no disponible/.test((await anuncios()).educado),
+    (await anuncios()).educado,
+  );
+  while ((await boton(/Despejado/).count()) > 0) {
+    await pulsar(boton(/Despejado/), "Despejado");
+  }
+  await pulsar(boton(/Habitación revisada/), "Habitación revisada");
+  await titulo(/Aviso enviado|aviso/i, 2).waitFor();
+  pantallaActual = "Cierre de mantenimiento: habitación cerrada";
+  const aviso = (await page.locator(".aviso-huesped").textContent()) ?? "";
+  comprobar(
+    "15",
+    "El aviso de mantenimiento dice lo que no está disponible, con su nota",
+    /^Mantenimiento ha terminado/.test(aviso) &&
+      /no está disponible: vuelve mañana\./.test(aviso),
+    aviso,
+  );
+  await parada("Cierre de mantenimiento: habitación cerrada", cierre);
+
+  await pulsar(enlace("Volver a la ficha"), "Volver a la ficha");
+  await esperarPantalla("Habitación 214");
+}
+
 // --- Lo demás: la entrada desde un QR y la página que no existe --------------
 
 async function otrasPantallas(origen) {
-  // Con el rol de limpieza, el QR de la puerta abre la ficha.
+  // Con un rol del personal, el QR de la puerta abre la ficha.
   await page.goto(`${origen}q/214/puerta`);
   await esperarPantalla("Habitación 214");
   pantallaActual = "Entrada desde un QR";
@@ -1362,6 +1497,7 @@ async function main() {
 
     await flujoHuesped(origen);
     await flujoPersonal();
+    await flujoMantenimiento();
     await otrasPantallas(origen);
     fallos = resumir();
   } finally {

@@ -9,7 +9,7 @@ from app.contrato import ObjetoEstancia, Perfil, Posicion
 from app.dominio.perfil import cambios_del_perfil
 from app.dominio.textos import aviso_deshecho, aviso_perfil_actualizado, en_el_sitio
 from app.semilla import cargar_semilla
-from tests.conftest import HUESPED, LIMPIEZA, MANTENIMIENTO
+from tests.conftest import HUESPED, LIMPIEZA
 from tests.test_intervenciones import (
     ENTRADA,
     abrir,
@@ -261,7 +261,7 @@ def test_4_un_aviso_por_objeto(cliente):
     ]
 
 
-def test_mantenimiento_en_una_zona_solo_anota_esa_zona(cliente):
+def test_una_intervencion_en_una_zona_solo_anota_esa_zona(cliente):
     guardar_perfil(
         cliente,
         perfil(
@@ -270,10 +270,12 @@ def test_mantenimiento_en_una_zona_solo_anota_esa_zona(cliente):
         ),
     )
 
+    # Con limpieza: mantenimiento no anota lo personal (SPEC-022, criterio 10).
+    # Lo suyo está en test_mantenimiento.py.
     entrada_y_fijar(
         cliente,
         {"lavabo": ENTRADA["lavabo"]},
-        headers=MANTENIMIENTO,
+        headers=LIMPIEZA,
         zonas=["lavabo"],
     )
 

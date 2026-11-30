@@ -34,6 +34,7 @@ from app.dominio.textos import (
     instruccion,
     instruccion_paso,
     nota_motivo,
+    nota_no_disponible,
     texto_ubicacion,
 )
 
@@ -80,6 +81,7 @@ def fijar_referencia(
     entrada: dict[str, list[Deteccion]],
     zonas: list[Zona],
     perfil: Perfil | None,
+    solo_hotel: bool = False,
 ) -> list[ObjetoEstancia]:
     """Lo visto en la captura de entrada pasa a ser dónde debe estar cada objeto.
 
@@ -91,10 +93,20 @@ def fijar_referencia(
     `zonas` son las de la intervención. Solo se tocan los objetos con la
     referencia en ellas, o sin referencia. Un objeto por clase y zona: si una
     clase sale dos veces en la misma zona, cuenta la de más confianza.
+
+    Con `solo_hotel`, la captura es de mantenimiento (SPEC-022): solo mueve
+    objetos del hotel. Los personales se quedan como estaban y lo que se vea
+    de ellos no crea objetos: no salen en su checklist, así que nadie los
+    confirmaría después.
     """
     por_zona = {zona.id: zona for zona in zonas}
     resultado = [o.model_copy(deep=True) for o in objetos]
-    en_juego = [o for o in resultado if o.zona_id is None or o.zona_id in por_zona]
+    en_juego = [
+        o
+        for o in resultado
+        if (o.zona_id is None or o.zona_id in por_zona)
+        and (o.origen == "hotel" or not solo_hotel)
+    ]
     vistas = _una_por_clase_y_zona(entrada, por_zona)
     asignados: set[str] = set()
     pendientes: list[tuple[str, Deteccion]] = []
@@ -112,6 +124,8 @@ def fijar_referencia(
     for zona_id, deteccion in sorted(pendientes, key=lambda par: -par[1].confianza):
         objeto = _libre(en_juego, asignados, deteccion.clase)
         if objeto is None:
+            if solo_hotel:
+                continue
             objeto = _nuevo_personal(deteccion.clase, resultado, perfil)
             resultado.append(objeto)
         _mover(objeto, por_zona[zona_id], deteccion)
@@ -353,12 +367,17 @@ def _cerrar_objeto(
         objeto.nota = nota_motivo(item.motivo)
         if item.motivo == "en_reparacion":
             objeto.situacion = "no_disponible"
+            if rol == "mantenimiento":
+                # «No disponible», con la nota de quien lo retira (SPEC-022).
+                objeto.nota = nota_no_disponible(item.nota)
         elif item.nueva_zona_id is not None:
             _a_zona_nueva(objeto, item, zonas[item.nueva_zona_id])
             objeto.situacion = "en_su_sitio"
         elif item.motivo in RETIRAN:
             objeto.situacion = "retirado"
         else:  # apartado_del_paso o sustituido, sin zona nueva: donde estaba.
+            if item.motivo == "sustituido" and rol == "mantenimiento":
+                _a_donde_se_vio(objeto, item, zonas)
             objeto.situacion = "en_su_sitio"
     else:
         objeto.situacion = "sin_confirmar"
@@ -366,6 +385,27 @@ def _cerrar_objeto(
         return
     objeto.confirmado_en = fecha
     objeto.confirmado_por = rol
+
+
+def _a_donde_se_vio(
+    objeto: ObjetoEstancia, item: ItemChecklist, zonas: dict[str, Zona]
+) -> None:
+    """Lo sustituido queda anotado donde lo vio la captura de salida (SPEC-022).
+
+    Es lo que el aviso le dice al huésped (`textos.donde_ha_quedado`). Si la
+    captura no lo vio, o lo vio en su mismo tercio, la referencia no cambia.
+    """
+    visto = item.visto
+    if visto is None or visto.zona_id not in zonas:
+        return
+    if visto.zona_id == objeto.zona_id and visto.posicion == objeto.posicion:
+        return
+    objeto.zona_id = visto.zona_id
+    objeto.posicion = visto.posicion.model_copy()
+    # El centro era del sitio anterior: ya no sirve para comparar.
+    objeto.cx = None
+    objeto.cy = None
+    objeto.texto = texto_ubicacion(zonas[visto.zona_id], visto.posicion)
 
 
 def _a_zona_nueva(objeto: ObjetoEstancia, item: ItemChecklist, zona: Zona) -> None:
